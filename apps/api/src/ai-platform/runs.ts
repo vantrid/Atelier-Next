@@ -5,6 +5,7 @@ import {contentDigest} from '../ai.js';
 import {audit,one,type Tx} from '../db.js';
 import {conflict,denied,missing} from '../errors.js';
 import {AGENT_PROFILES} from './tools.js';
+import {agentAllowed} from '../saas/service.js';
 
 export const RUN_AGENT={CHAT:'SHOPPING',RESTOCK:'OPERATIONS',REPORT:'ANALYTICS',PRODUCT:'PRODUCT',MARKETING:'MARKETING',
   OPERATIONS:'OPERATIONS',SUPPLIER:'SUPPLIER',OWNER:'OWNER'} as const;
@@ -50,8 +51,9 @@ export function mayViewWork(actor:Account,kind:WorkKind) {
 export async function agentConfiguration(db:Tx,code:AgentCode):Promise<AiAgentView> {
   const current=await one<Pick<AiAgentView,'enabled'|'maxTools'|'version'|'dailyUnits'>>(db,
     'SELECT enabled,max_tools AS "maxTools",version,daily_units AS "dailyUnits" FROM ai_agent_settings WHERE agent=$1',[code]);
-  return {...AGENT_PROFILES[code],tools:[...AGENT_PROFILES[code].tools],code,promptVersion:'v1',
-    ...(current??{version:0,enabled:AGENT_PROFILES[code].availability==='DEMONSTRATION',maxTools:4,dailyUnits:null})};
+  const config=current??{version:0,enabled:AGENT_PROFILES[code].availability==='DEMONSTRATION',maxTools:4,dailyUnits:null};
+  return {...AGENT_PROFILES[code],tools:[...AGENT_PROFILES[code].tools],code,promptVersion:'v1',...config,
+    enabled:config.enabled&&await agentAllowed(db,code)};
 }
 export async function agents(db:Tx) {
   const rows:AiAgentView[]=[];
@@ -93,6 +95,7 @@ export async function enqueueRun(db:Tx,actor:Account,request:{
     const {inputHash:_,...row}=prior;
     return row;
   }
+  if(request.kind!=='CHAT'&&!await agentAllowed(db,RUN_AGENT[request.kind])) throw denied();
   const created=await one<AiWorkflowRow>(db,`INSERT INTO ai_runs(tenant_id,requested_by,request_id,kind,trigger,trigger_id,
        conversation_id,dedupe_key,input_hash,input) VALUES(current_tenant(),$1,$2,$3,$4,$5,$6,$7,$8,$9)
        ON CONFLICT(tenant_id,dedupe_key) DO NOTHING RETURNING `+ROW,

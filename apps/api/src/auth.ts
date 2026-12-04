@@ -68,9 +68,10 @@ export class Access {
     const shop = await one<{ id: string; industry: Extract<Scope, {realm: 'shop'}>['industry']; verification: string }>(
       this.db.pool,
       `SELECT s.id, s.industry, d.verification FROM shops s JOIN domains d ON d.tenant_id=s.id
-       WHERE d.host=$1 AND s.status='ACTIVE'`, [host]);
+       WHERE d.host=$1 AND d.revoked_at IS NULL AND s.status='ACTIVE'
+         AND (d.verification<>'VERIFIED' OR d.verified_until>clock_timestamp())`, [host]);
     if (!shop || (shop.verification !== 'VERIFIED'
-      && !(shop.verification === 'LOCAL' && host.endsWith('.localhost') && process.env.ATELIER_MODE === 'local'))) throw missing();
+      && !(shop.verification === 'LOCAL' && host.endsWith('.localhost') && ['local','staging'].includes(process.env.ATELIER_MODE??'')))) throw missing();
     return { host, realm: 'shop', id: shop.id, industry: shop.industry };
   }
 

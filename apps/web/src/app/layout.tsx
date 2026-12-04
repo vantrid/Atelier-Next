@@ -4,6 +4,7 @@ import '@fontsource-variable/newsreader';
 import './globals.css';
 import './commerce.css';
 import './ai-platform.css';
+import './saas.css';
 
 export const metadata: Metadata = {
   title: 'Atelier AI Commerce',

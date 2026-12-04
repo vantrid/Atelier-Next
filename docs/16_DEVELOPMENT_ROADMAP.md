@@ -34,3 +34,13 @@ Mỗi Agent cần bộ đánh giá cho dữ kiện, giá, tồn, quyền, hành 
 5. Nghiệm thu kiểm thử cô lập, UAT có người ký, rollback, runbook bảo mật và case dữ liệu mất phục hồi. Đánh giá vận hành trước khi phát hành.
 
 [Điều kiện Giai đoạn 4](PHASE_04_ACCEPTANCE_REPORT.md)
+
+## Kế hoạch Giai đoạn 6
+
+1. Xác nhận baseline staging Giai đoạn 5, release manifest và bộ kiểm hồi quy.
+2. Chốt tên miền, hạ tầng, giá, hợp đồng, merchant Sandbox, Data Controls và RPO/RTO. Chạy diễn tập phục hồi theo hạ tầng đã chọn.
+3. Khi đủ quyền, thử riêng Groq Free Plan bằng dữ liệu fixture tối đa 10 request gồm lượt tiếp nối. Ghi usage thực từ nhà cung cấp và đánh giá theo nhóm trong bộ 128 tình huống.
+4. Kiểm tích hợp Sandbox, đối soát phí, luồng đổi trả, cảnh báo vận hành, accessibility đầy đủ hơn và tải theo hồ sơ pilot.
+5. Kiểm tra release với người phê duyệt, đường rollback, giới hạn hạ tầng và egress, tài liệu hỗ trợ. Mở Live theo phạm vi đã ký và kiểm lại dữ liệu sau phát hành.
+
+Tiêu chí nghiệm thu là UAT có nguồn, kết quả đối soát tại nhà cung cấp, đường phục hồi, bản ghi cấp quyền và evidence phát hành. [Nghiệm thu Giai đoạn 5](PHASE_05_ACCEPTANCE_REPORT.md)

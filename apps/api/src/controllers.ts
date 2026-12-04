@@ -17,6 +17,7 @@ import { audit, bindTenant, Database, one, recentAudit, type Tx } from './db.js'
 import { conflict, denied, Failure, missing, parse, unauthenticated } from './errors.js';
 import { event, initializeShopCommerce, platformSignals } from './commerce/policy.js';
 import { uploadedAsset } from './commerce/media.js';
+import { capacity, serviceAccess } from './saas/service.js';
 
 const accents: Record<typeof THEMES[number], string> = { olive: '#46513b', clay: '#874333', ink: '#32465d' };
 const summaryCols = `s.id,s.slug,s.name,s.industry,s.status,s.ai_limit AS "aiLimit",
@@ -46,9 +47,12 @@ export class StoreController {
   async context(@Req() req: Request): Promise<Context> {
     const scope = await this.access.scope(req);
     if (scope.realm === 'platform') return scope;
-    return this.access.db.inShop(scope.id, async db => ({
-      realm: 'shop', host: scope.host, industry: scope.industry, brand: await brand(db),
-    }));
+    return this.access.db.inShop(scope.id, async db => {
+      const access=await serviceAccess(db);
+      return {realm:'shop',host:scope.host,industry:scope.industry,brand:await brand(db),
+        service:access.managed?{salesAllowed:access.salesAllowed,aiAvailable:access.agents.length>0,
+          maintenance:access.websiteState!=='READY'}:undefined};
+    });
   }
 
   @Post('auth/login')
@@ -106,7 +110,7 @@ export class PlatformController {
   @Get('shops')
   list(@Req() req: Request) {
     return this.access.platform(req, async db => (await db.query<ShopSummary>(
-      'SELECT ' + summaryCols + ' FROM shops s JOIN domains d ON d.tenant_id=s.id ORDER BY s.created_at DESC LIMIT 200')).rows);
+      'SELECT ' + summaryCols + ' FROM shops s JOIN domains d ON d.tenant_id=s.id AND d.primary_host ORDER BY s.created_at DESC LIMIT 200')).rows);
   }
 
   @Post('shops')
@@ -143,9 +147,13 @@ export class PlatformController {
     return this.access.platform(req, async (db, actor) => {
       const target = parse(uuidSchema,id);
       const data = parse(shopUpdateSchema,body);
+      if(!await one(db,'SELECT id FROM shops WHERE id=$1 FOR UPDATE',[target])) throw missing();
+      await bindTenant(db,target);
+      const {plan}=await serviceAccess(db);
+      if(plan&&data.aiLimit>plan.aiUnits) throw conflict('Hạn mức AI vượt hạn mức đi kèm gói.');
       const updated = await one<ShopSummary>(db,
         `UPDATE shops s SET status=$1,ai_limit=$2 FROM domains d
-           WHERE s.id=$3 AND d.tenant_id=s.id RETURNING ${summaryCols}`, [data.status,data.aiLimit,target]);
+           WHERE s.id=$3 AND d.tenant_id=s.id AND d.primary_host RETURNING ${summaryCols}`, [data.status,data.aiLimit,target]);
       if (!updated) throw missing();
       await audit(db,actor.id,target,'shop.settings_changed',requestId(req),'platform');
       return updated;
@@ -190,6 +198,7 @@ export class ShopController {
   addStaff(@Req() req: Request, @Body() body: unknown) {
     return this.secure(req,'OWNER',async (db,actor) => {
       const data = parse(staffCreateSchema,body);
+      await capacity(db,'staff',1);
       const hash = await hashPassword(data.password);
       const result = await one<StaffMember>(db,
         `INSERT INTO shop_users(tenant_id,role,name,email,password_hash,grants)
@@ -205,6 +214,8 @@ export class ShopController {
     return this.secure(req,'OWNER',async (db,actor) => {
       const target = parse(uuidSchema,id);
       const data = parse(staffUpdateSchema,body);
+      if(data.active&&!await one(db,"SELECT id FROM shop_users WHERE role='STAFF' AND id=$1 AND active",[target]))
+        await capacity(db,'staff',1);
       const updated = await one<StaffMember>(db,
         "UPDATE shop_users SET grants=$1,active=$2 WHERE role='STAFF' AND id=$3 RETURNING id,name,email,grants,active",
         [data.grants,data.active,target]);

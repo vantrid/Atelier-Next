@@ -2,6 +2,8 @@
 
 Nền tảng SaaS đa cửa hàng với storefront, khu vực nhân viên, khu vực chủ shop và quản trị nền tảng. Giai đoạn 4 triển khai tám nhóm Agent dùng công cụ nghiệp vụ, chiến dịch Facebook mock, kiểm soát Groq Free Plan và retention 30 ngày. Nếp Studio và Mộc Dịu dùng dữ liệu fixture. Mặc định AI, VNPAY và GHN chạy mô phỏng cục bộ.
 
+Giai đoạn 5 thêm cung cấp website theo gói, registry domain, billing SaaS, hỗ trợ theo ticket và staging TLS. Bản ứng dụng có version 0.5.0, schema 016. Báo cáo phân biệt local, staging, Sandbox và Live. [Nghiệm thu](docs/PHASE_05_ACCEPTANCE_REPORT.md)
+
 ## Khởi chạy trên Windows
 
 Yêu cầu Node.js 24 x64, npm 11 và một terminal ở thư mục dự án. Microsoft Edge có sẵn được dùng cho bài kiểm Playwright. PostgreSQL 18 chạy bằng binary trong dependency của dự án và chỉ lắng nghe loopback. Lần khởi động đầu tạo database, chạy migration và seed. Không cần Docker, Redis, PostgreSQL cài toàn máy hay API key.
@@ -21,6 +23,22 @@ npm.cmd run dev
 | Nhân viên | `/staff` ở host shop | `nepstaff`, `mocstaff` |
 
 Xem email và mật khẩu ngẫu nhiên trong `.atelier/dev/demo-accounts.json` sau khi launcher sẵn sàng. File nằm trong thư mục riêng của workspace, được Git bỏ qua và giữ giữa các lần chạy. Quản trị có thể tạo shop ngành bất kỳ trong danh sách ngành và đặt thông tin khởi tạo cho owner. Người dùng có thể đăng ký tài khoản khách tại host shop.
+
+### Cung cấp website và thử thuê bao
+
+1. Đăng nhập quản trị, mở **Website → Tạo website SaaS**. Chọn một trong ba template, nhập brand và owner, chọn gói và quota. Mẫu đồ gia dụng tạo sẵn danh mục thông số.
+2. Sau khi xác nhận, gửi riêng liên kết thiết lập mật khẩu cho chủ shop. Liên kết có hạn 24 giờ và dùng một lần. Mở **Tên miền** nếu có TXT cần xác minh.
+3. Mở **Thuê bao** để lên lịch đổi gói hoặc gia hạn. Mở **Chứng từ và đối soát** để lập chứng từ nội bộ cho kỳ. Chủ shop dùng **Dịch vụ nền tảng** để xem CSV và tạo thanh toán mock. Quản trị xác nhận kết quả tại chứng từ.
+4. Chủ shop tạo yêu cầu hỗ trợ trong **Dịch vụ nền tảng**. Quản trị mở **Hỗ trợ dịch vụ**, tiếp nhận, trả lời và đóng yêu cầu.
+
+### Staging HTTPS và backup
+
+```powershell
+npm.cmd run build
+npm.cmd run staging
+```
+
+Staging dùng DB, tài khoản và chứng chỉ riêng. Qua trust anchor của chứng chỉ fixture được in khi chạy, kiểm tại `https://atelier.localhost:3443/admin`. `npm.cmd run staging:smoke` tự kiểm trên một cụm staging cô lập và đóng cụm sau khi chạy. Khóa backup nhập cục bộ bằng giá trị ngẫu nhiên 32 byte base64url, tách khỏi tệp. `npm.cmd run db:backup -- .atelier/backups/sample.atbackup` nhận `ATELIER_MIGRATION_URL` và `ATELIER_BACKUP_KEY` trong môi trường máy chủ. Tạo thư mục backups dưới .atelier trước khi chạy. [Triển khai](docs/saas/17_DEPLOYMENT_GUIDE.md) · [Sao lưu và phục hồi](docs/saas/16_BACKUP_RESTORE.md) · [Kiểm release](docs/saas/18_CI_CD.md)
 
 Dừng phiên foreground bằng `Ctrl+C`. API và worker được biên dịch trước khi chạy. Sau khi sửa backend hoặc contract, dừng rồi chạy lại `npm.cmd run dev`. Frontend có hot reload. Cổng mặc định web 3000, API 4310, DB 55432. Dùng [.env.example](.env.example) nếu cần đổi cổng. Kiểm tra sẵn sàng qua `http://127.0.0.1:3000/healthz`. Host trình duyệt nên đúng bảng trên để giữ phạm vi cookie và branding.
 

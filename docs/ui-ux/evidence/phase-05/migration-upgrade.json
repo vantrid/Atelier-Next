@@ -1,0 +1,19 @@
+{
+  "startingMigrations": 12,
+  "applied": [
+    "013_saas_websites.sql",
+    "014_saas_billing.sql",
+    "015_saas_support_intake.sql",
+    "016_saas_operational_checks.sql"
+  ],
+  "preserved": {
+    "shops": 2,
+    "domains": 2,
+    "products": 8,
+    "owners": 2,
+    "agents": 1
+  },
+  "groqDisabled": true,
+  "legacyShopsRetainAccess": true,
+  "repeatMigrations": 0
+}

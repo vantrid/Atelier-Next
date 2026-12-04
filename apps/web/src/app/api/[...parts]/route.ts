@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authority } from '@atelier/contracts';
-import { cookieName, relay, secureCookies } from '@/lib/server';
+import { cookieName, relay, requestAuthority, secureCookies } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 type Args = { params: Promise<{ parts: string[] }> };
@@ -26,7 +25,7 @@ async function boundedBody(req: NextRequest,limit:number) {
 }
 
 async function handler(req: NextRequest, args: Args) {
-  const host = authority(req.headers.get('host'));
+  const host = requestAuthority(req.headers);
   if (!host) return fail(404,'HOST_UNKNOWN','Tên miền không hợp lệ.');
   const parts = (await args.params).parts;
   if (parts.length > 6 || parts.some(part => !/^[a-z0-9-]{1,64}$/.test(part))) {
@@ -40,7 +39,8 @@ async function handler(req: NextRequest, args: Args) {
     if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
       return fail(415,'JSON_REQUIRED','Yêu cầu cần định dạng JSON.');
     }
-    const input = await boundedBody(req,path==='commerce/manage/media'?1_520_000:MAX_BODY);
+    const upload=path==='commerce/manage/media'||/^(?:platform\/)?saas\/support(?:\/[a-f0-9-]{36}\/reply)?$/.test(path);
+    const input = await boundedBody(req,upload?1_520_000:MAX_BODY);
     if (input === null) return fail(413,'PAYLOAD_LIMIT','Dữ liệu gửi lên quá lớn.');
     try { JSON.parse(input); }
     catch { return fail(400,'INVALID_JSON','Dữ liệu JSON không hợp lệ.'); }
@@ -53,6 +53,8 @@ async function handler(req: NextRequest, args: Args) {
       const value = upstream.headers.get(key);
       if (value) heads.set(key,value);
     }
+    if(path.endsWith('/csv')&&upstream.ok&&heads.get('content-type')?.startsWith('text/csv'))
+      heads.set('content-disposition','attachment; filename="atelier-service.csv"');
     if (req.method === 'POST' && path === 'auth/login' && upstream.ok) {
       const data = await upstream.json();
       const response = NextResponse.json({ account: data.account }, {status:upstream.status,headers:heads});

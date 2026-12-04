@@ -91,3 +91,22 @@ Zod DTO ở packages/contracts/src/ai-platform.ts. BFF giữ hostname, cookie, g
 Form và kết quả ở [hợp đồng AI Agents](../packages/contracts/src/ai-agents.ts). Tool, model và tenant không lấy trực tiếp quyền từ prompt. [Ma trận quyền](05_PERMISSION_MATRIX.md)
 
 Platform API shop policy và Agent hỗ trợ `dailyUnits` từ 0 đến 160.000, hoặc null để dùng quota tháng. `dailyUnits=0` chặn giữ thêm đơn vị. Giữ trường cũ trong hợp đồng chuyển tiếp tại giá trị ngân sách 0, fallback false và liveAggregates false. [DTO](../packages/contracts/src/ai-platform.ts)
+
+## API SaaS Giai đoạn 5
+
+| Base | Method và tài nguyên | Quyền và thực thi |
+| --- | --- | --- |
+| /api/platform/saas | GET/POST websites, PATCH websites/:id, POST websites/:id/invite | Platform Admin, idempotency, CAS, kích hoạt dùng một lần |
+| /api/platform/saas | GET/POST domains, POST domains/:id/action | Platform Admin, gói có custom domain, DNS resolver và version |
+| /api/platform/saas | GET/POST plans, POST plans/:id/versions, PATCH plans/:id | Phiên bản gói bất biến và trạng thái mở đăng ký |
+| /api/platform/saas | GET shops, GET shops/:tenant, POST shops/:tenant/subscription | Tenant mục tiêu được chọn sau khi xác thực Platform Admin; phân trang 20 shop |
+| /api/platform/saas | GET/POST pricing, POST shops/:tenant/statements | Bảng giá fixture và chốt kỳ đã bắt đầu |
+| /api/platform/saas | GET statements/:tenant/:id, GET statements/:tenant/:id/csv, POST statements/:tenant/:id/adjust | Chứng từ bất biến, xuất CSV và điều chỉnh |
+| /api/platform/saas | POST payments/:tenant/:id/reconcile | Adapter mock, so khớp amount và chống event trùng |
+| /api/platform/saas | GET summary, GET monitor, POST requests/:tenant/:id/decision | Chỉ số quan sát và yêu cầu dịch vụ |
+| /api/saas | POST activate-owner, GET service, POST requests | Kích hoạt dùng một lần, owner trong host được cấp |
+| /api/saas | GET statements/:id, GET statements/:id/csv, POST payments | Owner, đọc và thanh toán mock theo tenant |
+| /api/saas và /api/platform/saas | GET support, GET support/:id, POST support/:id/reply, GET support/:id/file/:post | Owner hoặc Platform Admin đã tiếp nhận. Owner có POST support và admin có POST support/:id/action. |
+| /api/commerce/manage | GET/POST intakes, POST intakes/:id/review, GET media, DELETE media/:key | Quyền mua hàng/duyệt/catalog, owner xóa tệp chưa dùng |
+
+Tất cả POST/PUT/PATCH/DELETE từ BFF kiểm Origin và JSON cùng host. HTTP ghi nhận trạng thái 409 với xung đột phiên bản, quota, receipt hoặc idempotency. Phiếu CSV có Content-Type và attachment header. [Hợp đồng](../packages/contracts/src/saas.ts) · [Controller](../apps/api/src/saas/controller.ts)

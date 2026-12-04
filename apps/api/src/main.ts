@@ -10,14 +10,18 @@ import { Access } from './auth.js';
 import { ApiErrors } from './errors.js';
 import { CommerceController } from './commerce/controller.js';
 import { AiCenterController,AiPlatformController } from './ai-platform/controller.js';
+import { SaasPlatformController,SaasShopController } from './saas/controller.js';
+import {assertProductionDatabase,assertProductionEnvironment} from './saas/runtime.js';
 
 @Module({
-  controllers: [HealthController, StoreController, PlatformController, ShopController, AiController, CommerceController,AiCenterController,AiPlatformController],
+  controllers: [HealthController, StoreController, PlatformController, ShopController, AiController, CommerceController,
+    AiCenterController,AiPlatformController,SaasPlatformController,SaasShopController],
   providers: [Database, Access],
 })
 class AppModule {}
 
 async function main() {
+  assertProductionEnvironment();
   if (!process.env.ATELIER_EDGE_SECRET || process.env.ATELIER_EDGE_SECRET.length < 32) {
     throw new Error('ATELIER_EDGE_SECRET must contain at least 32 characters.');
   }
@@ -33,7 +37,7 @@ async function main() {
   app.useBodyParser('json', { limit: '1500kb' });
   app.useGlobalFilters(new ApiErrors());
   app.enableShutdownHooks();
-  try { await app.get(Database).assertRuntimeRole(); }
+  try { await app.get(Database).assertRuntimeRole(); await assertProductionDatabase(app.get(Database)); }
   catch (error) { await app.close(); throw error; }
   const port = Number(process.env.ATELIER_API_PORT || 4310);
   await app.listen(port,'127.0.0.1');

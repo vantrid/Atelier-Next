@@ -10,5 +10,5 @@ export async function shopPortal(role: 'STAFF' | 'OWNER') {
   if (user.role !== role) {
     return <main className="screen-message"><h1>Khu vực giới hạn truy cập</h1><p>Vui lòng mở khu vực phù hợp với vai trò tài khoản.</p><a className="button secondary" href="/account">Về tài khoản</a></main>;
   }
-  return <ShopWorkspace user={user} brand={scope.brand}/>;
+  return <ShopWorkspace user={user} brand={scope.brand} service={scope.service}/>;
 }

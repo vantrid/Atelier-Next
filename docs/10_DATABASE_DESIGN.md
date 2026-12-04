@@ -29,3 +29,23 @@ Tồn ghép `(tenant_id, variant_id)`. Source ID trên stock move chỉ về phi
 SQL 010 tạo ai_groq_control và ai_groq_calls. Dữ liệu là hạn mức tổ chức, mã lượt, trạng thái và usage kỹ thuật của fixture. SQL 011 bổ sung ai_campaigns, ai_facebook_pages, ai_marketing_preferences và ai_product_intakes. Các bảng shop bật RLS và khóa ngoại ghép. SQL 012 cắt trần expiry và dọn thông báo hội thoại. Các bảng usage aggregate giữ metadata theo kỳ.
 
 [ERD](diagrams/11_AI_ERD.md) · [Báo cáo migration](PHASE_04_IMPLEMENTATION_REPORT.md)
+
+## ERD và migration SaaS
+
+```mermaid
+erDiagram
+  SHOPS ||--o{ DOMAINS : routes
+  SHOPS ||--o| SAAS_WEBSITES : configures
+  SHOPS ||--o| SAAS_SUBSCRIPTIONS : subscribes
+  SAAS_PLANS ||--|{ SAAS_PLAN_VERSIONS : versions
+  SAAS_SUBSCRIPTIONS ||--|{ SAAS_PERIODS : bills
+  SAAS_PLAN_VERSIONS ||--o{ SAAS_PERIODS : fixes_terms
+  SAAS_PERIODS ||--o| SAAS_STATEMENTS : settles
+  SAAS_PRICING ||--o{ SAAS_STATEMENTS : references
+  SAAS_STATEMENTS ||--o{ SAAS_SERVICE_PAYMENTS : reconciles
+  SAAS_STATEMENTS ||--o{ SAAS_STATEMENT_ADJUSTMENTS : corrects
+  AI_SUPPORT_REQUESTS ||--o{ SAAS_SUPPORT_POSTS : exchanges
+  SUPPLIERS ||--o{ SUPPLIER_CATALOG_INTAKES : sources
+```
+
+Migration 013 mở registry và thuê bao, 014 thêm billing độc lập, 015 thêm hỗ trợ và nguồn SKU, 016 thêm thời hạn DNS và quan sát backup. RLS áp dụng cho profile, invite, kỳ, chứng từ, payment, adjustment, bài hỗ trợ và intake. Khóa ngoại ghép các dòng tenant. Plan, price và tên miền dùng registry chung; API control plane kiểm platform admin trước khi bind tenant. Checkout của khách giữ bảng tiền hàng hiện tại. [Các sơ đồ](diagrams/13_PHASE_05_SAAS.md) · [Chi tiết migration](PHASE_05_IMPLEMENTATION_REPORT.md)

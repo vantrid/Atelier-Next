@@ -10,10 +10,22 @@ import { Feedback, useAction } from './resources';
 import { Status } from './ai-ui';
 import { PlatformOperations,ShopWizard } from './commerce/platform-ui';
 import {PlatformAiCenter} from './ai-platform/platform-center';
+import {WebsiteCenter} from './saas/wizard';
+import {DomainCenter} from './saas/domains-ui';
+import {PlanCenter} from './saas/plans-ui';
+import {SaasSummary,SubscriptionCenter} from './saas/service-ui';
+import {SaasMonitor} from './saas/monitor';
+import {SupportDesk} from './saas/support-ui';
 
 const TABS = [
   {id:'overview',label:'Tổng quan',icon:LayoutDashboard},
   {id:'shops',label:'Cửa hàng',icon:Store},
+  {id:'websites',label:'Website',icon:Store},
+  {id:'domains',label:'Tên miền',icon:ExternalLink},
+  {id:'plans',label:'Gói dịch vụ',icon:LayoutDashboard},
+  {id:'subscriptions',label:'Thuê bao',icon:Building2},
+  {id:'statements',label:'Chứng từ và đối soát',icon:Settings2},
+  {id:'support',label:'Hỗ trợ dịch vụ',icon:Activity},
   {id:'ops',label:'Giám sát hệ thống',icon:Activity},
   {id:'control-ai',label:'Trung tâm AI',icon:Sparkles},
   {id:'audit',label:'Nhật ký nền tảng',icon:Activity},
@@ -25,6 +37,7 @@ export function AdminWorkspace({user,shops,audit,scheme,port}: {user:Account; sh
   const [status,setStatus] = useState('');
   const [editor,setEditor] = useState<ShopSummary | 'new'>();
   const [wizard,setWizard] = useState(false);
+  const router=useRouter();
   const active = shops.filter(shop=>shop.status==='ACTIVE').length;
   const view = shops.filter(shop=>(!status || shop.status===status) &&
     (shop.name + ' ' + shop.host).toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi')));
@@ -47,7 +60,8 @@ export function AdminWorkspace({user,shops,audit,scheme,port}: {user:Account; sh
     <div className="panel-foot">{view.length} / {shops.length} cửa hàng</div>
   </section>;
   return <Workspace name="Nền tảng" user={user} tabs={TABS} active={tab} change={id=>{setTab(id);setEditor(undefined);setWizard(false);}}>
-    <div className="page-title"><div><h1>{tab==='overview'?'Tổng quan nền tảng':tab==='shops'?'Cửa hàng':tab==='ops'?'Vận hành nền tảng':tab==='control-ai'?'Trung tâm AI nền tảng':'Nhật ký nền tảng'}</h1>
+    <div className="page-title"><div><h1>{tab==='overview'?'Tổng quan nền tảng':tab==='ops'?'Vận hành nền tảng':
+      tab==='control-ai'?'Trung tâm AI nền tảng':TABS.find(item=>item.id===tab)?.label}</h1>
       <p>{tab==='audit'?'Các thay đổi trên nền tảng và thời điểm thực hiện.':tab==='control-ai'?'Provider, model, quy trình và mức sử dụng của các cửa hàng.':'Quản lý website và tài khoản chủ cửa hàng.'}</p></div>
       {tab==='overview'&&<button className="button" onClick={()=>setEditor('new')}><Plus size={18}/> Tạo cửa hàng</button>}
       {tab==='shops'&&<button className="button" onClick={()=>{setEditor(undefined);setWizard(true);}}><Plus size={18}/> Tạo website theo bước</button>}
@@ -59,10 +73,15 @@ export function AdminWorkspace({user,shops,audit,scheme,port}: {user:Account; sh
       <Metric title="Đang hoạt động" value={active} icon={Store}/>
       <Metric title="Tạm dừng" value={shops.length-active} icon={CirclePause} note="Tạm ngừng website và tác vụ"/>
       <Metric title="Quota AI đã cấp" value={number(shops.reduce((sum,shop)=>sum+shop.aiLimit,0))} icon={Sparkles} note="Đơn vị thử nghiệm mỗi tháng"/>
-    </div>{table}<PlatformOperations inline/><section className="panel"><div className="panel-heading"><div><h2>Hoạt động gần đây</h2></div><button className="text-button" onClick={()=>setTab('audit')}>Xem nhật ký</button></div><AuditList rows={audit.slice(0,5)}/></section></>}
+    </div><SaasSummary/>{table}<PlatformOperations inline/><section className="panel"><div className="panel-heading"><div><h2>Hoạt động gần đây</h2></div><button className="text-button" onClick={()=>setTab('audit')}>Xem nhật ký</button></div><AuditList rows={audit.slice(0,5)}/></section></>}
     {tab==='shops' && table}
-    {tab==='ops' && <><PlatformOperations/><section className="panel"><h2>Phạm vi triển khai</h2>
-      <p>Hạn mức, số tác vụ và usage lấy từ worker. Provider AI Live, chi phí nhà cung cấp, tên miền Internet và billing thuộc các giai đoạn sau.</p></section></>}
+    {tab==='ops' && <><PlatformOperations/><SaasMonitor/></>}
+    {tab==='websites'&&<WebsiteCenter scheme={scheme} port={port} changed={()=>router.refresh()}/>}
+    {tab==='domains'&&<DomainCenter shops={shops} changed={()=>router.refresh()}/>}
+    {tab==='plans'&&<PlanCenter/>}
+    {tab==='subscriptions'&&<SubscriptionCenter/>}
+    {tab==='statements'&&<SubscriptionCenter initial="statements"/>}
+    {tab==='support'&&<SupportDesk platform userId={user.id}/>}
     {tab==='audit' && <section className="panel"><AuditList rows={audit}/></section>}
     {tab==='control-ai'&&<PlatformAiCenter shops={shops}/>}
   </Workspace>;

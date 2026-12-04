@@ -12,6 +12,7 @@ import { approvalDetails } from './commerce/store-catalog.js';
 import { event } from './commerce/policy.js';
 import { commerceTick } from './commerce/orders.js';
 import { shopPolicy } from './ai-platform/registry.js';
+import {agentAllowed} from './saas/service.js';
 
 type Risk = 'AUTO' | 'APPROVAL_REQUIRED' | 'HUMAN_HANDOFF';
 export const TOOL_REGISTRY = {
@@ -47,6 +48,7 @@ function validInput(tool: ToolName, input: unknown) {
 
 export async function enqueue(db: Tx, actor: Account, tool: ToolName, input: unknown, key: string, trace: string) {
   if (!toolPermission(actor, tool)) throw denied();
+  if(tool==='catalog.proposePublish'&&!await agentAllowed(db,'PRODUCT')) throw denied();
   const args = validInput(tool,input);
   const hash = contentDigest({ tool, args });
   const created = await one<DemoJob>(db,
@@ -121,7 +123,8 @@ async function execute(db: Tx, claimed: Job, limit: number) {
     return;
   }
   const risk = TOOL_REGISTRY[job.tool].risk;
-  if(risk!=='HUMAN_HANDOFF'&&!(await shopPolicy(db)).enabled) {
+  if(risk!=='HUMAN_HANDOFF'&&(!(await shopPolicy(db)).enabled||
+    !await agentAllowed(db,risk==='AUTO'?'SHOPPING':'PRODUCT'))) {
     if(risk==='AUTO') return toHandoff(db,job,'AI_DISABLED');
     return finish(db,job,'CANCELLED',null,'AI_DISABLED');
   }
@@ -201,7 +204,7 @@ export async function decide(db: Tx, actor: Account, id: string,
     `SELECT ${APPROVAL_VIEW}, job_id AS "jobId", product_id AS "productId", expires_at<=clock_timestamp() AS expired
      FROM approvals WHERE id=$1 FOR UPDATE`, [id]);
   if (!approval) throw missing();
-  if(input.decision==='APPROVE'&&!(await shopPolicy(db)).enabled) throw denied();
+  if(input.decision==='APPROVE'&&(!(await shopPolicy(db)).enabled||!await agentAllowed(db,'PRODUCT'))) throw denied();
   if (approval.contentHash !== input.contentHash) throw conflict('Nội dung xét duyệt không trùng với phiên bản đã xem.');
   if (approval.status !== 'PENDING') throw conflict('Yêu cầu đã được xử lý.');
   let status = 'REJECTED';

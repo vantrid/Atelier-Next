@@ -1,0 +1,7 @@
+{
+  "action": "Vào chứng từ rồi mở cửa hàng",
+  "elapsedMs": 2231,
+  "browser": "Microsoft Edge",
+  "viewport": "1440x920",
+  "conditions": "loopback production build, egress off"
+}

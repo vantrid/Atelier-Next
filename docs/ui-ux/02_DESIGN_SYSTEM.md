@@ -22,3 +22,7 @@ Xem [component library](11_COMPONENT_LIBRARY.md), [responsive](13_RESPONSIVE_DES
 Lịch nội dung dùng lưới bảy cột và nút ngày có trạng thái chọn. Office giữ navigation con, native dialog và return focus. Groq Control Center đặt trạng thái và ngân sách cạnh số liệu giới hạn. Khung báo cáo có nhãn kỳ, số điểm thực và mô tả nguồn. Chủ shop vẫn dùng cùng thang màu, text và spacing của tenant.
 
 [UI/UX và ảnh](PHASE_04_UI_UX_REPORT.md)
+
+## Giao diện cung cấp website và billing
+
+Wizard dùng danh sách bước có aria-current, preview theo token thương hiệu và form giữ dữ liệu khi quay lại. Registry và bảng chứng từ dùng vùng cuộn có tên, còn lịch sử và ticket chuyển thành một cột trên mobile. Nút CSV, action mock, xác nhận và dấu hiệu TTL có nhãn chữ. Dialog giữ focus và thao tác Escape như Giai đoạn 2–4. [Nghiên cứu SaaS](PHASE_05_UI_UX_RESEARCH.md)

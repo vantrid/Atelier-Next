@@ -59,3 +59,11 @@ Giai đoạn 4 khóa egress ở Groq GPT-OSS 20B và route smoke với dữ li�
 ## ADR-009 · Agent theo nghiệp vụ và workflow hiện có
 
 Mỗi agent dùng schema, quyền, truy vấn tenant và chứng từ từ domain services. Scheduler và outbox đi qua cùng bảng workflow, checkpoint, phê duyệt và timeline. Các đề xuất sửa dữ liệu nhạy cảm chuyển duyệt hoặc giao cho người xử lý. Tác dụng ngoài hệ thống ở Marketing chỉ ghi chứng từ Facebook mock.
+
+## ADR-010 · Ingress và TLS
+
+Caddy là lựa chọn cho hạ tầng dự kiến. Chứng minh staging trên reverse proxy Node và chứng chỉ OpenSSL cục bộ. API, worker và DB tiếp tục loopback. BFF xác thực ingress secret và chỉ chuyển host đã nhận qua proxy tin cậy. [Phân tích Caddy, Nginx và Traefik](saas/05_TLS_AND_REVERSE_PROXY.md)
+
+## ADR-011 · Phiên bản gói và tách ledger thanh toán
+
+SaaS dùng bảng subscription, kỳ, chứng từ, payment và điều chỉnh riêng. Lưu giá theo điều khoản và usage theo nguồn. PostgreSQL xử lý unique và khóa giao dịch, giữ tiền VND nguyên và đối soát mock có event ID. Entitlement đọc tại API và worker. Quyền hiện hành của shop cũ được giữ khi chưa chỉ định gói. Lưu ảnh WebP trong PostgreSQL cho staging giúp quota và backup cùng transaction, đổi lại cần đánh giá tăng dung lượng và I/O trước pilot. [Billing](saas/12_BILLING_ENGINE.md) · [Lưu trữ](saas/14_MEDIA_STORAGE.md)

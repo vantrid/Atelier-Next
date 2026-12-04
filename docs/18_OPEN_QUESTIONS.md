@@ -26,3 +26,13 @@ Các phương án GĐ2 đã được dùng làm mặc định phát triển và 
 ## Xác nhận Giai đoạn 4
 
 Chủ nền tảng chốt Groq, `openai/gpt-oss-20b`, Free Plan, ngân sách 0 VNĐ, Facebook mock và thời hạn hội thoại tối đa 30 ngày. OQ-03 còn trạng thái tài khoản và hạn mức trong Groq Console, credential phía máy chủ, khu vực xử lý, Data Controls và phạm vi smoke test fixture. OQ-04 còn ngưỡng tài chính và số người duyệt. OQ-09 còn giới hạn khôi phục và vòng đời backup. OQ-01, OQ-02 và OQ-08 tiếp tục chờ chính sách thanh toán, giao nhận, đổi trả và giá vốn.
+
+## Quyết định Giai đoạn 5 đang chờ
+
+| Mã | Chính sách cần chủ nền tảng chốt | Phương án staging |
+| --- | --- | --- |
+| OQ-05 | Giá, đơn vị AI, quota gói, phí vượt, thuế, hóa đơn, merchant, proration, gia hạn, hủy và hoàn phí | VND nguyên, kỳ tháng, giá fixture theo phiên bản, điều chỉnh và thanh toán mock |
+| OQ-06 | Tên miền chính thức, nhà cung cấp, khu vực lưu dữ liệu, hạ tầng và ngân sách | Node HTTPS loopback, Caddy dự kiến, local media, chưa có hợp đồng hạ tầng |
+| OQ-09 | RPO/RTO, lịch snapshot, TTL backup, quyền phục hồi và chính sách pháp lý | Snapshot mã hóa, drill cô lập, dọn chat hết hạn; RPO 24 giờ và RTO 4 giờ là đề xuất |
+| OQ-10 | Quyền thương mại hóa Groq Free Plan theo điều khoản, dữ liệu và phạm vi đánh giá fixture | Egress tắt, giá dự kiến và ledger mock tách nguồn |
+| OQ-11 | Điều khoản dịch vụ, bên ký nghiệm thu, hỗ trợ và kế hoạch pilot | Tài khoản fixture và ticket theo phân công |

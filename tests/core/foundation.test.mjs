@@ -21,6 +21,9 @@ import {actorForRun,enqueueRun} from '../../apps/api/dist/ai-platform/runs.js';
 import {reserve,quota,settleRunAttempt} from '../../apps/api/dist/ai-platform/ledger.js';
 import {reserveGroq,settleGroq} from '../../apps/api/dist/ai-platform/groq-rate.js';
 import {GroqFault} from '../../apps/api/dist/ai-platform/groq.js';
+import {changeDomain,normalizeDomain} from '../../apps/api/dist/saas/domains.js';
+import {monthlyEnd} from '../../apps/api/dist/saas/service.js';
+import {priceUsage} from '../../apps/api/dist/saas/billing.js';
 
 const platform = 'atelier.localhost';
 const nep = 'nep.localhost';
@@ -1095,7 +1098,7 @@ describe('Giai đoạn 4 · Groq và trợ lý khách hàng',()=>{
   });
 
   test('A4-07 · trần 30 ngày xóa cả checkpoint, thông báo và giữ chứng từ đơn',async()=>{
-    expect(instance.applied.slice(9)).toEqual(['010_groq_free_tier.sql','011_agent_business.sql','012_conversation_retention.sql']);
+    expect(instance.applied.slice(9,12)).toEqual(['010_groq_free_tier.sql','011_agent_business.sql','012_conversation_retention.sql']);
     const host=moc,customer=tokens.moccustomer;
     const known=(await api(host,'commerce/orders',{token:customer})).data.rows[0];
     expect(known).toBeTruthy();
@@ -1126,6 +1129,256 @@ describe('Giai đoạn 4 · Groq và trợ lý khách hàng',()=>{
     expect(after.reserved).toBe(before.reserved-64);
     expect(after.used).toBeGreaterThanOrEqual(before.used);
     expect((await api(host,'commerce/orders/'+known.id,{token:customer})).status).toBe(200);
+  });
+});
+
+describe('Giai đoạn 5 · website độc lập và chứng từ SaaS trên PostgreSQL',()=>{
+  const saas='platform/saas';
+  const managedHost='qa-gia-dung.localhost';
+  const ownerPassword='Fixture-runtime-own3r';
+  let site,ownerToken,domainId,domainVersion,challenge,planVersionId,statementId;
+  function creation(planId,extra={}) {
+    return {key:randomUUID(),slug:'qa-gia-dung',name:'Gia dụng kiểm chứng',template:'HOMEWARE_SPEC',planVersionId:planId,
+      timezone:'Asia/Ho_Chi_Minh',aiLimit:9000,trialDays:0,domain:'QA-HOME.EXAMPLE.',
+      owner:{name:'Chủ cửa hàng fixture',email:'owner.qa@fixture.example'},
+      brand:{logo:'Gia dụng QA',headline:'Thiết bị cho nhà bếp',description:'Hồ sơ mẫu tự tạo từ template.',accent:'#32465d',font:'modern',layout:'split'},
+      ...extra};
+  }
+  test('S5-01 · ba ngành, provisioning đồng thời, rollback và kích hoạt một lần',async()=>{
+    const catalog=(await api(platform,saas+'/plans',{token:tokens.admin})).data;
+    const plan=catalog.find(row=>row.code==='business');
+    expect(plan).toBeTruthy();
+    planVersionId=plan.id;
+    const body=creation(plan.id);
+    const replies=await Promise.all([post(platform,saas+'/websites',tokens.admin,body),post(platform,saas+'/websites',tokens.admin,body)]);
+    expect(replies.map(reply=>reply.status)).toEqual([201,201]);
+    const first=replies.find(reply=>!reply.data.replay).data;
+    const replay=replies.find(reply=>reply.data.replay).data;
+    site=first.website;
+    expect(replay.website.id).toBe(site.id);
+    expect(replay.activation===null).toBe(true);
+    expect(site).toMatchObject({host:managedHost,template:'HOMEWARE_SPEC',ownerReady:false});
+    const shopContext=await api(managedHost,'context');
+    expect(shopContext.status).toBe(200);
+    expect(shopContext.data.brand).toMatchObject({name:site.name,logo:'Gia dụng QA',layout:'split'});
+    const publicCatalog=await api(managedHost,'commerce/catalog');
+    expect(publicCatalog.data.categories.map(row=>row.slug)).toContain('thiet-bi-bep');
+    expect((await migrator.query('SELECT DISTINCT industry FROM shops WHERE slug=ANY($1)',[['nep','moc','qa-gia-dung']])).rowCount).toBe(3);
+    const dup=creation(plan.id,{slug:'qa-rollback'});
+    expect((await post(platform,saas+'/websites',tokens.admin,dup)).status).toBe(409);
+    expect((await api('qa-rollback.localhost','context')).status).toBe(404);
+    expect((await migrator.query('SELECT id FROM shops WHERE slug=$1',[dup.slug])).rowCount).toBe(0);
+    const recovered=await post(platform,saas+'/websites',tokens.admin,{...dup,domain:''});
+    expect(recovered.status).toBe(201);
+    expect((await post(platform,saas+'/websites',tokens.admin,{...body,name:'Tên khác'})).status).toBe(409);
+    expect((await api('qa-home.example','context')).status).toBe(404);
+    const input={code:first.activation.code,password:ownerPassword};
+    expect((await post(nep,'saas/activate-owner',undefined,input)).status).toBe(409);
+    expect((await post(managedHost,'saas/activate-owner',undefined,input)).status).toBe(201);
+    expect((await post(managedHost,'saas/activate-owner',undefined,input)).status).toBe(409);
+    ownerToken=await login(managedHost,{email:body.owner.email,password:ownerPassword});
+    const pending=(await api(platform,saas+'/domains',{token:tokens.admin})).data.find(row=>row.host==='qa-home.example');
+    domainId=pending.id;domainVersion=pending.version;challenge=first.domain;
+    expect(JSON.stringify(pending).includes('challenge_hash')).toBe(false);
+  });
+
+  test('S5-02 · tên miền chuẩn hóa, kiểm TXT hết hạn, sai quyền sở hữu và thu hồi',async()=>{
+    expect(normalizeDomain('MỸPHẨM.example.')).toMatch(/^xn--[a-z0-9-]+\.example$/);
+    expect(()=>normalizeDomain('https://qa-home.example/path')).toThrow();
+    expect(()=>normalizeDomain('127.0.0.1')).toThrow();
+    expect((await api(managedHost,'context',{edge:false,extra:{'x-forwarded-host':platform}})).status).toBe(403);
+    expect((await api('unknown.example','context',{extra:{'x-forwarded-host':managedHost}})).status).toBe(404);
+    expect((await api('qa-home.example','context')).status).toBe(404);
+    const adminId=(await migrator.query('SELECT id FROM platform_users LIMIT 1')).rows[0].id;
+    const apply=(action,version,lookup)=>database.transaction(db=>changeDomain(db,domainId,{action,version},adminId,randomUUID(),lookup));
+    await migrator.query("UPDATE domains SET challenge_expires_at=now()-interval '1 second' WHERE registry_id=$1",[domainId]);
+    const expired=await apply('VERIFY',domainVersion,async()=>{throw Error('DNS should not run for expired challenge');});
+    expect(expired.domain.dnsResult).toBe('EXPIRED');
+    const newProof=await apply('REISSUE',expired.domain.version,async()=>[]);
+    const missingTxt=await apply('VERIFY',newProof.domain.version,async()=>[]);
+    expect(missingTxt.domain.dnsResult).toBe('MISSING');
+    const verified=await apply('VERIFY',missingTxt.domain.version,async name=>{
+      expect(name).toBe(challenge.name);
+      return [[newProof.challenge.value.slice(0,15),newProof.challenge.value.slice(15)]];
+    });
+    expect(verified.domain.verification).toBe('VERIFIED');
+    expect((await api('qa-home.example','context')).status).toBe(200);
+    const promoted=await apply('PRIMARY',verified.domain.version,async()=>[]);
+    expect(promoted.domain.primary).toBe(true);
+    const ownershipChanged=await apply('VERIFY',promoted.domain.version,async()=>[['new-owner']]);
+    expect(ownershipChanged.domain).toMatchObject({primary:false,verification:'PENDING',dnsResult:'MISMATCH'});
+    expect((await api('qa-home.example','context')).status).toBe(404);
+    const revoked=await apply('REVOKE',ownershipChanged.domain.version,async()=>[]);
+    expect(revoked.domain.revoked).toBe(true);
+    expect((await api(managedHost,'context')).status).toBe(200);
+  });
+
+  test('S5-03 · giá gói theo phiên bản, tháng nhuận, đổi gói kỳ sau và quota hiệu lực',async()=>{
+    expect(monthlyEnd('2024-01-31',31)).toBe('2024-02-29');
+    expect(monthlyEnd('2025-01-31',31)).toBe('2025-02-28');
+    expect(monthlyEnd('2025-02-28',31)).toBe('2025-03-31');
+    expect(monthlyEnd('2025-03-31',31)).toBe('2025-04-30');
+    const path=saas+'/shops/'+site.id;
+    const state=(await api(platform,path,{token:tokens.admin})).data.service;
+    expect(state).toMatchObject({state:'ACTIVE',aiUnits:9000,customDomain:true});
+    const old=state.plan;
+    const terms={monthlyVnd:550000,staffLimit:1,storageBytes:1000000,aiUnits:3000,agents:['SHOPPING'],
+      customDomain:true,marketing:false,reports:false,integrations:false,supportLevel:'STANDARD',graceDays:3};
+    const custom=await post(platform,saas+'/plans',tokens.admin,{code:'qa-versioned',name:'Gói fixture mới',description:'Kiểm phiên bản',terms});
+    expect(custom.status).toBe(201);
+    const change=await post(platform,saas+'/plans/'+old.planId+'/versions',tokens.admin,{version:old.version,terms});
+    expect(change.status).toBe(201);
+    expect(change.data.version).toBe(old.version+1);
+    expect((await api(managedHost,'saas/service',{token:ownerToken})).data.aiLimit).toBe(9000);
+    const mod=await post(platform,path+'/subscription',tokens.admin,{action:'SCHEDULE_PLAN',version:state.revision,planVersionId:change.data.id});
+    expect(mod.status).toBe(201);
+    expect(mod.data.nextPlanVersionId).toBe(change.data.id);
+    const renewal={action:'RENEW',version:mod.data.revision,key:randomUUID()};
+    const renewed=await post(platform,path+'/subscription',tokens.admin,renewal);
+    expect(renewed.status).toBe(201);
+    expect(renewed.data.periods).toHaveLength(2);
+    expect(renewed.data.periods[0]).toMatchObject({planVersionId:change.data.id,monthlyVnd:550000,startedOn:state.period.endedOn});
+    expect(renewed.data.period.planVersionId).toBe(planVersionId);
+    expect((await post(platform,path+'/subscription',tokens.admin,renewal)).data.periods).toHaveLength(2);
+    expect((await post(managedHost,pathOf('business/campaigns'),ownerToken,{key:randomUUID(),title:'Chưa cấp Marketing',
+      productId:randomUUID(),publishAt:new Date().toISOString()})).status).toBe(409);
+    expect((await api(nep,'saas/service',{token:tokens.nepstaff})).status).toBe(403);
+  });
+
+  test('S5-04 · quyền dịch vụ, nhân viên, dung lượng và giữ đơn cũ khi hết hạn',async()=>{
+    const plans=(await api(platform,saas+'/plans',{token:tokens.admin})).data;
+    const starter=plans.find(row=>row.code==='starter');
+    const path=saas+'/shops/'+registry.nep;
+    const existing=(await migrator.query("SELECT count(*)::int AS total FROM shop_users WHERE tenant_id=$1 AND role='STAFF' AND active",[registry.nep])).rows[0].total;
+    const capped=await post(platform,saas+'/plans',tokens.admin,{code:'qa-staff-cap',name:'Gói kiểm giới hạn',description:'',
+      terms:{monthlyVnd:starter.monthlyVnd,aiUnits:starter.aiUnits,staffLimit:existing+1,storageBytes:starter.storageBytes,
+        agents:starter.agents,customDomain:false,marketing:false,reports:false,integrations:false,supportLevel:'STANDARD',graceDays:7}});
+    expect(capped.status).toBe(201);
+    const started=await post(platform,path+'/subscription',tokens.admin,{action:'START',planVersionId:capped.data.id,key:randomUUID()});
+    expect(started.status).toBe(201);
+    expect((await api(nep,'saas/service',{token:tokens.nepowner})).data.aiLimit).toBe(2500);
+    const createStaff=name=>post(nep,'shop/staff',tokens.nepowner,{name,email:name+'@fixture.example',password:'Staff-fixture-only',grants:[]});
+    const staff=await Promise.all([createStaff('teststaffa'),createStaff('teststaffb')]);
+    expect(staff.map(row=>row.status).sort()).toEqual([201,409]);
+    expect((await api(nep,'commerce/manage/finance',{token:tokens.nepowner})).status).toBe(409);
+    expect((await api(nep,pathOf('agents'),{token:tokens.nepowner})).data.find(row=>row.code==='PRODUCT').enabled).toBe(false);
+    expect((await api(nep,'commerce/orders',{token:tokens.nepcustomer})).data.rows.length).toBeGreaterThan(0);
+    await migrator.query(`UPDATE saas_periods SET started_on=started_on-35,ended_on=ended_on-35,
+      starts_at=starts_at-interval '35 days',ends_at=now()-interval '12 hours' WHERE tenant_id=$1`,[registry.nep]);
+    expect((await api(nep,'saas/service',{token:tokens.nepowner})).data.service.state).toBe('GRACE');
+    await migrator.query("UPDATE saas_periods SET ends_at=now()-interval '12 days' WHERE tenant_id=$1",[registry.nep]);
+    expect((await api(nep,'saas/service',{token:tokens.nepowner})).data.service).toMatchObject({state:'RESTRICTED',aiUnits:0});
+    const deniedQuote=await post(nep,'commerce/quotes',tokens.nepcustomer,{addressId:randomUUID(),delivery:'MANUAL',payment:'COD'});
+    expect(deniedQuote.data.code).toBe('SERVICE_RESTRICTED');
+    expect((await api(nep,'commerce/orders',{token:tokens.nepcustomer})).status).toBe(200);
+    const portal=(await api(nep,'context')).data;
+    expect(portal.service).toEqual({salesAllowed:false,aiAvailable:false,maintenance:false});
+  });
+
+  test('S5-05 · usage loại trừ, chứng từ bất biến, thanh toán và hoàn mock tách tiền hàng',async()=>{
+    const priced={meter:'TOKENS',rateMicrosVnd:170000,includedUnits:3,allowOverage:true,effectiveAt:'2026-01-01T00:00:00.000Z'};
+    expect(priceUsage({...priced,id:randomUUID(),version:1},{tokens:10,requests:0,tasks:0})).toBe(2n);
+    const price=await post(platform,saas+'/pricing',tokens.admin,priced);
+    expect(price.status).toBe(201);
+    const path=saas+'/shops/'+site.id;
+    const {period}= (await api(platform,path,{token:tokens.admin})).data.service;
+    for(const kind of ['MOCK','UNKNOWN','REPORTED']) {
+      await migrator.query(`INSERT INTO ai_usage_signals(tenant_id,period_start,usage_day,agent,model_id,usage_kind,units,input_tokens,output_tokens,estimated_cost,calls)
+        SELECT $1,date_trunc('month',now())::date,$2::date,'SHOPPING',id,$3,15,12,3,0,1 FROM ai_models
+        WHERE model_id='openai/gpt-oss-20b'`,[site.id,period.startedOn,kind]);
+    }
+    const issue={periodId:period.id,dueDays:7,items:[{kind:'DISCOUNT',amountVnd:10000,reason:'Điều chỉnh mẫu'}]};
+    const completed=await post(platform,path+'/statements',tokens.admin,issue);
+    expect(completed.status).toBe(201);
+    statementId=completed.data.id;
+    expect(completed.data).toMatchObject({amountVnd:480000,balanceVnd:480000,usage:{mock:1,unknown:1,unreconciled:1,eligible:0}});
+    expect(completed.data.lines.find(line=>line.kind==='AI').amountVnd).toBe(0);
+    expect((await post(platform,path+'/statements',tokens.admin,issue)).data.id).toBe(statementId);
+    expect((await post(platform,path+'/statements',tokens.admin,{...issue,dueDays:5})).status).toBe(409);
+    expect((await api(moc,'saas/statements/'+statementId,{token:tokens.mocowner})).status).toBe(404);
+    const pay={statementId,key:randomUUID()};
+    const waiting=await post(managedHost,'saas/payments',ownerToken,pay);
+    expect(waiting.status).toBe(201);
+    expect(waiting.data).toMatchObject({adapter:'SERVICE_MOCK',state:'PENDING',amountVnd:480000});
+    expect((await post(managedHost,'saas/payments',ownerToken,pay)).data.id).toBe(waiting.data.id);
+    const reconciliation=saas+'/payments/'+site.id+'/'+waiting.data.id+'/reconcile';
+    const event={eventId:randomUUID(),result:'SUCCEEDED',amountVnd:480000};
+    expect((await post(platform,reconciliation,tokens.admin,{...event,amountVnd:1})).status).toBe(409);
+    expect((await post(platform,reconciliation,tokens.admin,event)).data.state).toBe('SUCCEEDED');
+    expect((await post(platform,reconciliation,tokens.admin,event)).data.state).toBe('SUCCEEDED');
+    expect((await post(platform,reconciliation,tokens.admin,{...event,eventId:randomUUID()})).status).toBe(409);
+    const adjust=saas+'/statements/'+site.id+'/'+statementId+'/adjust';
+    const refund={key:randomUUID(),kind:'REFUND',paymentId:waiting.data.id,amountVnd:20000,reason:'Hoàn thử một phần'};
+    expect((await post(platform,adjust,tokens.admin,{...refund,amountVnd:480001})).status).toBe(409);
+    const adjusted=await post(platform,adjust,tokens.admin,refund);
+    expect(adjusted.status).toBe(201);
+    expect((await post(platform,adjust,tokens.admin,refund)).data.id).toBe(adjusted.data.id);
+    const detail=await api(managedHost,'saas/statements/'+statementId,{token:ownerToken});
+    expect(detail.data).toMatchObject({balanceVnd:0,refundVnd:20000,settledVnd:480000,state:'SETTLED'});
+    expect((await migrator.query('SELECT order_id FROM order_payments WHERE tenant_id=$1',[site.id])).rowCount).toBe(0);
+    const pdfAlternative=await api(managedHost,'saas/statements/'+statementId+'/csv',{token:ownerToken});
+    expect(pdfAlternative.headers.get('content-type')).toContain('text/csv');
+  });
+
+  test('S5-09 · sản phẩm hoàn toàn mới, biến thể mới và SKU bổ sung có kiểm nguồn',async()=>{
+    const orderOwner=ownerToken;
+    const vendor=(await post(managedHost,'commerce/manage/suppliers',orderOwner,{name:'Nhà cung cấp đồ gia dụng fixture',
+      contact:'Kho mẫu',email:'',note:'Nguồn được kiểm',active:true})).data;
+    const catalog=(await api(managedHost,'commerce/catalog')).data;
+    const path='commerce/manage/intakes';
+    const source={key:randomUUID(),supplierId:vendor.id,vendorSku:'CUP-A-22',sourceRef:'Bảng thông số QC-22',
+      sku:'WARE-BASE',unitCost:85000,name:'Ấm thử nghiệm có nguồn',description:'Ấm có công suất 1200 W theo bảng QC-22.',
+      price:190000,categoryId:catalog.categories[0].id,productId:null,options:{'cong-suat':'1200 W'}};
+    const response=await post(managedHost,path,orderOwner,source);
+    expect(response.status).toBe(201);
+    const draft=response.data;
+    expect(draft).toMatchObject({kind:'NEW_PRODUCT',state:'REVIEW',targetProduct:null,targetVariant:null});
+    expect((await post(managedHost,path,orderOwner,source)).data.id).toBe(draft.id);
+    expect((await migrator.query('SELECT id FROM variants WHERE sku=$1',[source.sku])).rowCount).toBe(0);
+    const decide=(entry,extra={})=>post(managedHost,path+'/'+entry.id+'/review',orderOwner,
+      {decision:'APPROVE',version:entry.version,digest:entry.digest,reason:'Đã đối chiếu chứng từ NCC',...extra});
+    expect((await decide(draft,{digest:'0'.repeat(64)})).status).toBe(409);
+    const publishedDraft=await decide(draft);
+    expect(publishedDraft.status).toBe(201);
+    expect(publishedDraft.data.state).toBe('APPROVED');
+    const item=publishedDraft.data.targetProduct;
+    expect((await api(managedHost,'commerce/products/'+item)).status).toBe(404);
+    const variant=(await migrator.query('SELECT on_hand,sku FROM variants WHERE id=$1',[publishedDraft.data.targetVariant])).rows[0];
+    expect(variant).toEqual({on_hand:0,sku:'WARE-BASE'});
+    const newColor=await post(managedHost,path,orderOwner,{...source,key:randomUUID(),sku:'WARE-TWO',vendorSku:'CUP-B-22',
+      productId:item,options:{'cong-suat':'1500 W'}});
+    expect(newColor.data.kind).toBe('NEW_VARIANT');
+    expect((await decide(newColor.data)).status).toBe(201);
+    const restock=await post(managedHost,path,orderOwner,{...source,key:randomUUID(),price:null,name:'',description:''});
+    expect(restock.data.kind).toBe('EXISTING');
+    expect((await decide(restock.data)).data.targetVariant).toBe(publishedDraft.data.targetVariant);
+    expect((await migrator.query('SELECT id FROM variants WHERE product_id=$1',[item])).rowCount).toBe(2);
+    expect((await api(moc,path,{token:tokens.mocowner})).data.some(row=>row.id===draft.id)).toBe(false);
+  });
+
+  test('S5-10 · ticket theo phạm vi, ảnh riêng, giới hạn dung lượng và đóng yêu cầu',async()=>{
+    const photo=(await readFile('assets/demo-media/nep-hero.webp')).toString('base64');
+    const ticketData={key:randomUUID(),subject:'Kiểm DNS staging',topic:'DOMAIN',priority:'HIGH',
+      body:'Hồ sơ hỗ trợ mẫu, ảnh đính kèm có quyền.',image:photo};
+    const ticket=await post(managedHost,'saas/support',ownerToken,ticketData);
+    expect(ticket.status).toBe(201);
+    const postKey=ticket.data.posts[0].id;
+    const asset=ticket.data.posts[0].assetKey;
+    expect(typeof asset).toBe('string');
+    const path='saas/support/'+ticket.data.id;
+    expect((await api(moc,path,{token:tokens.mocowner})).status).toBe(404);
+    expect((await api(platform,'platform/'+path,{token:tokens.admin})).status).toBe(403);
+    expect((await api(managedHost,'media/'+asset)).status).toBe(404);
+    expect((await api(managedHost,path+'/file/'+postKey,{token:ownerToken})).headers.get('content-type')).toContain('image/webp');
+    expect((await api(managedHost,'commerce/manage/media/'+asset,{token:ownerToken,method:'DELETE'})).status).toBe(409);
+    const review=await post(platform,'platform/'+path+'/action',tokens.admin,{action:'CLAIM',version:ticket.data.version});
+    expect(review.status).toBe(201);
+    const answer=await post(platform,'platform/'+path+'/reply',tokens.admin,{key:randomUUID(),body:'Kiểm tra theo mã TXT đã cấp.'});
+    expect(answer.status).toBe(201);
+    expect((await api(managedHost,path,{token:ownerToken})).data.posts).toHaveLength(2);
+    expect((await post(platform,'platform/'+path+'/action',tokens.admin,{action:'RESOLVE',version:review.data.version})).status).toBe(201);
+    expect((await post(managedHost,path+'/reply',ownerToken,{key:randomUUID(),body:'Trả lời sau khi đóng'})).status).toBe(409);
+    expect((await post(nep,'commerce/manage/media',tokens.nepowner,{data:photo})).data.code).toBe('SERVICE_RESTRICTED');
   });
 });
 

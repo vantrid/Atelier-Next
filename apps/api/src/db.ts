@@ -2,6 +2,7 @@ import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, type PoolClient, type QueryResultRow } from 'pg';
 import type { AuditEvent, ShopSummary } from '@atelier/contracts';
 import { missing } from './errors.js';
+import { serviceAccess } from './saas/service.js';
 
 export type Tx = PoolClient;
 export type Scope = { host: string; realm: 'platform' } | { host: string; realm: 'shop'; id: string; industry: ShopSummary['industry'] };
@@ -47,7 +48,8 @@ export class Database implements OnModuleDestroy {
         'SELECT ai_limit AS "aiLimit" FROM shops WHERE id=$1 AND status=\'ACTIVE\' FOR SHARE', [id]);
       if (!row) throw missing();
       await bindTenant(db, id);
-      return fn(db, row.aiLimit);
+      const service = await serviceAccess(db);
+      return fn(db, Math.min(row.aiLimit,service.aiUnits??row.aiLimit));
     });
   }
 

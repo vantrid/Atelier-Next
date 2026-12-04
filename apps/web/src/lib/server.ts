@@ -1,4 +1,5 @@
 import 'server-only';
+import {createHash,timingSafeEqual} from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -9,6 +10,16 @@ export function cookieName() {
 }
 export function secureCookies() { return process.env.ATELIER_MODE !== 'local'; }
 export function apiOrigin() { return process.env.ATELIER_API_URL || 'http://127.0.0.1:4310'; }
+export function requestAuthority(source:Pick<Headers,'get'>) {
+  if(['staging','production'].includes(process.env.ATELIER_MODE??'')) {
+    const expected=process.env.ATELIER_INGRESS_SECRET;
+    const supplied=source.get('x-atelier-ingress-key');
+    if(!expected||expected.length<32||!supplied||
+      !timingSafeEqual(createHash('sha256').update(expected).digest(),createHash('sha256').update(supplied).digest()))
+      return null;
+  }
+  return authority(source.get('host'));
+}
 
 export async function relay(path: string, host: string, token?: string, method = 'GET', body?: string) {
   const edge = process.env.ATELIER_EDGE_SECRET;
@@ -22,7 +33,7 @@ export async function relay(path: string, host: string, token?: string, method =
 }
 
 export async function api<T>(path: string): Promise<T> {
-  const host = authority((await headers()).get('host'));
+  const host = requestAuthority(await headers());
   if (!host) notFound();
   const token = (await cookies()).get(cookieName())?.value;
   const reply = await relay(path,host.originHost,token);

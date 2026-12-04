@@ -8,7 +8,7 @@ export const SHIPPING_ADAPTERS:Record<DeliveryMethod,ShippingAdapter> = {
     if(!input) throw new Failure(400,'TRACKING_REQUIRED','Nhập mã vận đơn thủ công.');
     return input;
   }},
-  GHN_MOCK:{enabled:c=>c.ghnMock&&process.env.ATELIER_MODE==='local',fee:c=>c.ghnFee,tracking:id=>'GHN-DEMO-'+id.slice(0,12).toUpperCase()},
+  GHN_MOCK:{enabled:c=>c.ghnMock&&['local','staging'].includes(process.env.ATELIER_MODE??''),fee:c=>c.ghnFee,tracking:id=>'GHN-DEMO-'+id.slice(0,12).toUpperCase()},
 };
 
 export function shippingFee(config:ShopSettings,delivery:DeliveryMethod) {

@@ -5,6 +5,7 @@ import {
   listFilters,orderActionInput,paymentChoice,paymentNotice,productStateInput,profileInput,purchaseInput,quoteInput,
   receiptInput,recoverInput,reportInput,returnActionInput,returnInput,settingsInput,shopThemeInput,supplierInput,supplyInput,
   threadActionInput,threadInput,uploadInput,uuidSchema,variantInput,type Account,type Permission,
+  supplierIntakeDecision,supplierIntakeInput,assetKey,
 } from '@atelier/contracts';
 import { Access,can,requestId } from '../auth.js';
 import { audit,one,type Scope,type Tx } from '../db.js';
@@ -18,9 +19,11 @@ import { notice,simulatePayment } from './payments.js';
 import { settings,theme,writeSettings,writeTheme } from './policy.js';
 import { closeExpenses,expense,finances } from './finance.js';
 import { actThread,createThread,thread,threads } from './support.js';
-import { upload } from './media.js';
+import { mediaList,removeUnusedMedia,upload } from './media.js';
 import { PAYMENT_ADAPTERS } from './payment-adapters.js';
 import { SHIPPING_ADAPTERS } from './shipping.js';
+import {requireFeature} from '../saas/service.js';
+import {prepareSupplierIntake,reviewSupplierIntake,supplierIntakes} from './supplier-intake.js';
 
 type ShopScope=Extract<Scope,{realm:'shop'}>;
 const target=(value:string)=>parse(uuidSchema,value);
@@ -36,6 +39,27 @@ export class CommerceController {
         allowed==='owner'?actor.role==='OWNER':actor.role!=='CUSTOMER'&&allowed.some(key=>can(actor,key));
       if(!accepted) throw denied();
       return fn(db,actor,scope);
+    });
+  }
+
+  @Get('manage/intakes')
+  intakes(@Req() req:Request) {return this.signed(req,['PURCHASE','APPROVE'],supplierIntakes);}
+  @Post('manage/intakes')
+  prepareIntake(@Req() req:Request,@Body() body:unknown) {
+    return this.signed(req,['PURCHASE'],(db,actor)=>prepareSupplierIntake(db,actor,parse(supplierIntakeInput,body),requestId(req)));
+  }
+  @Post('manage/intakes/:id/review')
+  reviewIntake(@Req() req:Request,@Param('id') id:string,@Body() body:unknown) {
+    return this.signed(req,['APPROVE'],(db,actor)=>reviewSupplierIntake(db,actor,target(id),parse(supplierIntakeDecision,body),requestId(req)));
+  }
+  @Get('manage/media')
+  mediaList(@Req() req:Request) {return this.signed(req,'owner',mediaList);}
+  @Delete('manage/media/:key')
+  deleteMedia(@Req() req:Request,@Param('key') key:string) {
+    return this.signed(req,'owner',async(db,actor,scope)=>{
+      const removed=await removeUnusedMedia(db,parse(assetKey,key));
+      await audit(db,actor.id,scope.id,'storage.media_removed',requestId(req));
+      return removed;
     });
   }
 
@@ -111,7 +135,7 @@ export class CommerceController {
   }
   @Post('payment-notices/mock')
   mockNotice(@Req() req:Request,@Body() payload:unknown) {
-    if(process.env.ATELIER_MODE!=='local') throw missing();
+    if(!['local','staging'].includes(process.env.ATELIER_MODE??'')) throw missing();
     return this.access.shop(req,db=>notice(db,parse(paymentNotice,payload)));
   }
   @Post('returns')
@@ -333,14 +357,20 @@ export class CommerceController {
   @Put('manage/settings')
   configure(@Req() req:Request,@Body() body:unknown) {
     return this.signed(req,'owner',async(db,a,scope)=>{
-      const result=await writeSettings(db,parse(settingsInput,body));
+      await requireFeature(db,'integrations');
+      const input=parse(settingsInput,body);
+      if(process.env.ATELIER_MODE==='production'&&(input.onlineMock||input.ghnMock)) throw denied();
+      const result=await writeSettings(db,input);
       await audit(db,a.id,scope.id,'commerce.settings_changed',requestId(req));
       return result;
     });
   }
   @Get('manage/finance')
   report(@Req() req:Request,@Query() query:unknown) {
-    return this.signed(req,['FINANCE'],db=>finances(db,parse(reportInput,query)));
+    return this.signed(req,['FINANCE'],async db=>{
+      await requireFeature(db,'reports');
+      return finances(db,parse(reportInput,query));
+    });
   }
   @Post('manage/expenses')
   expense(@Req() req:Request,@Body() body:unknown) {

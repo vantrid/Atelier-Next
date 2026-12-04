@@ -3,7 +3,7 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Activity,Boxes,ClipboardCheck,ClipboardList,Headphones,LayoutDashboard,MessageSquare,Package,Palette,Plug,Sparkles,Truck,UsersRound,Wallet } from 'lucide-react';
-import { PERMISSIONS, type Account, type Approval, type Brand, type Catalog, type DemoJob, type Handoff, type Overview, type Permission, type Product, type StaffMember } from '@atelier/contracts';
+import { PERMISSIONS, type Account, type Approval, type Brand, type Catalog, type DemoJob, type Handoff, type Overview, type Permission, type Product, type StaffMember,type StoreServiceStatus } from '@atelier/contracts';
 import { call, money, number, queue, time } from '@/lib/browser';
 import { Assistant, JobRows, REASONS, Status } from './ai-ui';
 import { Data, Feedback, useAction, useResource } from './resources';
@@ -15,6 +15,9 @@ import { CustomersPanel,FinancePanel,IntegrationSettings,OwnerBusinessSummary,Re
 import { Inbox } from './commerce/support-ui';
 import { Dialog } from './commerce/ui';
 import {ShopAiCenter} from './ai-platform/shop-center';
+import {OwnerServiceCenter} from './saas/service-ui';
+import {SupportDesk} from './saas/support-ui';
+import {SupplierIntakeCenter} from './saas/supplier-intake';
 
 const permissionLabel: Record<Permission,string> = {
   AI_RUN:'Tạo tác vụ AI', AI_VIEW:'Xem tác vụ của shop', CATALOG_EDIT:'Sửa bản nháp',
@@ -22,7 +25,7 @@ const permissionLabel: Record<Permission,string> = {
   ORDERS:'Xử lý đơn hàng',SHIPPING:'Bàn giao và giao hàng',INVENTORY:'Kiểm kê và điều chỉnh kho',PURCHASE:'Đơn nhập và nhà cung cấp',
   RETURNS:'Xét duyệt và nhận hàng trả',REFUNDS:'Phê duyệt hoàn tiền',FINANCE:'Tài chính và đối soát',CUSTOMERS:'Xem khách hàng',
 };
-export function ShopWorkspace({user,brand}: {user:Account; brand:Brand}) {
+export function ShopWorkspace({user,brand,service}: {user:Account; brand:Brand;service?:StoreServiceStatus}) {
   const [tab,setTab] = useState('overview');
   const owner = user.role === 'OWNER';
   const allowed = (grant:Permission) => owner || user.grants.includes(grant);
@@ -40,11 +43,16 @@ export function ShopWorkspace({user,brand}: {user:Account; brand:Brand}) {
   if (allowed('APPROVE')) tabs.push({id:'approval',label:'Duyệt nội dung',icon:ClipboardCheck});
   if (allowed('HANDOFF')) tabs.push({id:'inbox',label:'Hội thoại khách hàng',icon:MessageSquare},{id:'handoff',label:'Hộp việc',icon:Headphones});
   if (owner) tabs.push({id:'brand',label:'Thương hiệu',icon:Palette},{id:'staff',label:'Nhân viên',icon:UsersRound},
-    {id:'integrations',label:'Tích hợp',icon:Plug},{id:'audit',label:'Nhật ký cửa hàng',icon:Activity});
+    {id:'integrations',label:'Tích hợp',icon:Plug},{id:'service',label:'Dịch vụ nền tảng',icon:Wallet},
+    {id:'audit',label:'Nhật ký cửa hàng',icon:Activity});
   const titles: Record<string,string> = {overview:owner?'Quản lý cửa hàng':'Khu vực nhân viên',catalog:'Sản phẩm và danh mục',
     ai:'Tác vụ AI',approval:'Duyệt nội dung',handoff:'Hộp việc hỗ trợ',brand:'Thương hiệu',staff:'Nhân viên',audit:'Nhật ký cửa hàng'};
   return <Workspace name={brand.name} user={user} tabs={tabs} active={tab} change={setTab}>
     <div className="page-title"><div><h1>{titles[tab]??tabs.find(item=>item.id===tab)?.label}</h1><p>{brand.name}</p></div></div>
+    {service&&(!service.salesAllowed||!service.aiAvailable)&&<p className="notice" role="status">
+      {service.maintenance?'Website đang bảo trì. ':!service.salesAllowed?'Website đang tạm dừng nhận đơn mới. ':''}
+      {!service.aiAvailable?'AI đang tạm ngừng. ':''}Tiếp tục xử lý đơn và yêu cầu hỗ trợ đã phát sinh.
+    </p>}
     {tab==='overview' && <>{owner&&<OwnerBusinessSummary openReport={()=>setTab('finance')}/>}
       {tabs.some(item=>['orders','shipping','purchases','returns','inbox','approval'].includes(item.id))&&
       <WorkPanel select={setTab}/>}<ShopOverview owner={owner}/></>}
@@ -52,7 +60,7 @@ export function ShopWorkspace({user,brand}: {user:Account; brand:Brand}) {
     {tab==='orders' && <OrdersPanel management user={user}/>}
     {tab==='shipping' && <OrdersPanel management user={user} shipOnly/>}
     {tab==='inventory' && <InventoryPanel/>}
-    {tab==='purchases' && <PurchasingPanel/>}
+    {tab==='purchases' && <><PurchasingPanel/><SupplierIntakeCenter actor={user}/></>}
     {tab==='suppliers' && <SuppliersPanel/>}
     {tab==='returns' && <ReturnsPanel user={user}/>}
     {tab==='customers' && <CustomersPanel/>}
@@ -65,6 +73,7 @@ export function ShopWorkspace({user,brand}: {user:Account; brand:Brand}) {
     {tab==='brand' && <><BrandPanel/><ThemeSettings name={brand.name}/></>}
     {tab==='integrations' && <IntegrationSettings/>}
     {tab==='staff' && <StaffPanel/>}
+    {tab==='service' && owner && <><OwnerServiceCenter/><SupportDesk userId={user.id}/></>}
     {tab==='audit' && <ShopOverview owner auditOnly/>}
   </Workspace>;
 }

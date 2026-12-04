@@ -30,7 +30,12 @@ for(const file of ['GROQ_INTEGRATION_RESEARCH','GROQ_PROVIDER_ADAPTER','GROQ_FRE
   'GROQ_TOKEN_OPTIMIZATION','GROQ_ERROR_HANDLING','GROQ_LIVE_SMOKE_TEST','CONVERSATION_RETENTION_POLICY']) {
   if(!agentFiles.includes(file+'.md')) throw new Error('Thiếu hồ sơ '+file);
 }
-for (const phase of ['02','03','04']) {
+const saasFiles=await readdir(new URL('saas/',docs));
+for(let number=0;number<22;number++) {
+  const prefix=String(number).padStart(2,'0')+'_';
+  if(!saasFiles.some(name=>name.startsWith(prefix)&&name.endsWith('.md'))) throw new Error('Thiếu hồ sơ SaaS '+prefix);
+}
+for (const phase of ['02','03','04','05']) {
   for (const name of ['IMPLEMENTATION','TEST','ACCEPTANCE','REMAINING_ISSUES']) {
     const suffix = name==='REMAINING_ISSUES' ? name : name+'_REPORT';
     await access(new URL('PHASE_'+phase+'_'+suffix+'.md',docs));
@@ -58,4 +63,4 @@ const required = (await readFile(new URL('01_BUSINESS_REQUIREMENTS.md',docs),'ut
   .split(/\r?\n/).flatMap(line=>line.match(/^\| ([A-Z]{2,4}-\d{2}) \|/)?.[1] ?? []);
 for (const id of required) if (!ids.has(id)) throw new Error('Thiếu yêu cầu nghiệp vụ ' + id);
 console.log('Đã kiểm ' + ids.size + ' mã, ' + required.length + ' nhóm nghiệp vụ, ' + references.size + ' đường dẫn, ' + diagrams.length +
-  ' sơ đồ, 19 hồ sơ UI/UX, 20 hồ sơ AI và 25 tài liệu Agent/Groq.');
+  ' sơ đồ, 19 hồ sơ UI/UX, 20 hồ sơ AI, 25 tài liệu Agent/Groq và 22 hồ sơ SaaS.');

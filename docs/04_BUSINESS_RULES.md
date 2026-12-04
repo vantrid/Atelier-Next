@@ -38,3 +38,15 @@ Giai đoạn 3 giữ giá, tồn, đơn và báo cáo từ nghiệp vụ hiện 
 - BR-406. Hội thoại tối đa 720 giờ từ lúc tạo. Lịch sử, công cụ và tóm tắt cùng vòng đời. Chứng từ tài chính giữ theo chính sách nghiệp vụ riêng.
 
 [Hồ sơ tự động hóa](ai-agents/12_AUTOMATION_POLICY.md)
+
+## Quy tắc Giai đoạn 5
+
+- BR-501. Tạo website một lần theo khóa request, nội dung cùng hash và transaction chứa mọi dữ liệu cần bàn giao.
+- BR-502. Bản ghi TXT khớp cấp lease quyền kiểm soát. Hết lease, thu hồi hoặc chưa xác minh thì domain ngừng routing.
+- BR-503. Giá kỳ cố định theo phiên bản gói. Khi hạn chế dịch vụ, chặn đơn mới và công việc AI ngoài gói. Giữ doanh nghiệp có thể xử lý đơn đã phát sinh.
+- BR-504. Mỗi kỳ có tối đa một chứng từ gốc. Usage mock, smoke, fixture, chưa biết và chưa đối soát bị loại khỏi phí AI.
+- BR-505. Đối soát mock phải khớp số tiền và event; điều chỉnh có chứng từ riêng. Ledger SaaS độc lập tiền hàng.
+- BR-506. Chứng từ NCC và người đủ quyền mới tạo SKU từ intake. Đề xuất từ nguồn chỉ tạo tồn bằng chứng từ nhập hàng được kiểm nhận.
+- BR-507. Restore cần đích cô lập, schema khớp và xử lý chat hết hạn trước khi mở quyền truy cập.
+
+[Thuê bao và Entitlement](saas/09_ENTITLEMENT_ENGINE.md) · [Chứng từ](saas/13_INVOICE_AND_PAYMENT.md)

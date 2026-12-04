@@ -2,26 +2,34 @@ import { spawn, execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
+import { randomBytes } from 'node:crypto';
+import {Pool} from 'pg';
 import { setTimeout } from 'node:timers/promises';
 import { localBase, projectRoot, startLocalDb, removeTestDirectory } from './local-db.mjs';
 import { seed } from './fixtures.mjs';
+import {createStagingIngress,stagingCertificate} from './staging-ingress.mjs';
 
 const mode = process.argv[2];
-if (!['dev','start','e2e'].includes(mode)) throw new Error('Chọn dev, start hoặc e2e.');
+if (!['dev','start','e2e','staging'].includes(mode)) throw new Error('Chọn dev, start, staging hoặc e2e.');
 const testMode = mode === 'e2e';
+const staging=mode==='staging';
+const stagingDrill=staging&&process.env.ATELIER_STAGING_DRILL==='1';
 const getPort = (varName, fallback) => {
   const port = Number(process.env[varName] ?? fallback);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Cổng không hợp lệ ' + varName);
   return port;
 };
-const webPort = getPort('ATELIER_WEB_PORT', testMode ? 4081 : 3000);
-const apiPort = getPort('ATELIER_API_PORT', testMode ? 4481 : 4310);
-const dbPort = getPort('ATELIER_DB_PORT', testMode ? 55481 : 55432);
+const webPort = getPort('ATELIER_WEB_PORT', testMode ? 4081 : staging?3400:3000);
+const apiPort = getPort('ATELIER_API_PORT', testMode ? 4481 : staging?4344:4310);
+const dbPort = getPort('ATELIER_DB_PORT', testMode ? 55481 : staging?55444:55432);
+const tlsPort = staging?getPort('ATELIER_STAGING_TLS_PORT',3443):0;
 const platform = process.env.ATELIER_PLATFORM_HOST || 'atelier.localhost';
-const directory = join(localBase, testMode ? 'test-e2e-' + webPort : 'dev');
+const directory = join(localBase, testMode ? 'test-e2e-' + webPort : stagingDrill?'test-staging-'+webPort:staging?'staging':'dev');
 const killTree = promisify(execFile);
 const children = [];
 let database;
+let ingress;
+let registryPool;
 let stopping;
 let stopRequested = false;
 
@@ -37,6 +45,7 @@ function launch(relativeScript, args, env, cwd = projectRoot) {
 async function shutdown(code) {
   if (stopping) return;
   stopping = true;
+  ingress?.close();
   await Promise.all(children.filter(child => child.pid && child.exitCode === null && child.signalCode === null).map(async child => {
     if (process.platform === 'win32') {
       await killTree('taskkill.exe', ['/pid', String(child.pid), '/t', '/f'], { windowsHide: true }).catch(() => undefined);
@@ -48,8 +57,9 @@ async function shutdown(code) {
     }
   }));
   try {
+    await registryPool?.end();
     await database?.stop();
-    if (testMode && database) await removeTestDirectory(directory);
+    if ((testMode||stagingDrill) && database) await removeTestDirectory(directory);
   } catch {
     console.error('Không đóng được database local. Kiểm tra log của phiên đang chạy.');
     code = 1;
@@ -69,13 +79,17 @@ try {
   database = await startLocalDb(directory, dbPort);
   if (stopRequested) await shutdown(0);
   await seed(database.migrationUrl, database.accounts, { platform, port: webPort });
+  const hosts=[...new Set([platform,'nep.localhost','moc.localhost',...(process.env.ATELIER_STAGING_HOSTS??'').split(',').filter(Boolean)])];
+  const tls=staging?await stagingCertificate(join(directory,'tls'),hosts):null;
+  const ingressSecret=staging?randomBytes(32).toString('base64url'):undefined;
   const env = {
-    ...process.env, ATELIER_MODE: 'local', ATELIER_WEB_PORT: String(webPort),
-    ATELIER_AI_EGRESS: testMode ? 'disabled' : process.env.ATELIER_AI_EGRESS,
-    GROQ_API_KEY: testMode ? undefined : process.env.GROQ_API_KEY,
+    ...process.env, ATELIER_MODE: staging?'staging':'local', ATELIER_WEB_PORT: String(webPort),
+    ATELIER_AI_EGRESS: testMode||staging ? 'disabled' : process.env.ATELIER_AI_EGRESS,
+    GROQ_API_KEY: testMode||staging ? undefined : process.env.GROQ_API_KEY,
     ATELIER_API_PORT: String(apiPort), ATELIER_PLATFORM_HOST: platform,
     ATELIER_DATABASE_URL: database.appUrl, ATELIER_EDGE_SECRET: database.edge,
     ATELIER_API_URL: 'http://127.0.0.1:' + apiPort, NEXT_TELEMETRY_DISABLED: '1',
+    ATELIER_INGRESS_SECRET:ingressSecret,ATELIER_STAGING_TLS_HOSTS:tls?hosts.join(','):undefined,ATELIER_STAGING_TLS_EXPIRES:tls?.expires,
   };
   launch('apps/api/dist/main.js', [], env);
   const localServiceEnv = {...env, GROQ_API_KEY:undefined};
@@ -83,10 +97,31 @@ try {
   launch('node_modules/next/dist/bin/next',
     [mode === 'dev' ? 'dev' : 'start', ...(mode === 'dev' ? ['--webpack'] : []), '-H','127.0.0.1','-p',String(webPort)],
     localServiceEnv, join(projectRoot, 'apps/web'));
-  console.log('Nền tảng  http://' + platform + ':' + webPort + '/admin');
-  console.log('Nếp Studio  http://nep.localhost:' + webPort + '/');
-  console.log('Mộc Dịu  http://moc.localhost:' + webPort + '/');
-  if (!testMode) console.log('Tài khoản thử nghiệm nằm trong .atelier/dev/demo-accounts.json');
+  if(tls) {
+    registryPool=new Pool({connectionString:database.appUrl,max:2,statement_timeout:1500,connectionTimeoutMillis:2000});
+    registryPool.on('error',()=>console.error('Staging DNS registry chưa sẵn sàng.'));
+    const resolveAlias=async host=>{
+      const {rows}=await registryPool.query(`SELECT primary_domain.host FROM domains alias_domain
+        JOIN domains primary_domain ON primary_domain.tenant_id=alias_domain.tenant_id AND primary_domain.primary_host
+        JOIN shops ON shops.id=alias_domain.tenant_id AND shops.status='ACTIVE'
+        WHERE alias_domain.host=$1 AND NOT alias_domain.primary_host AND alias_domain.kind='CUSTOM'
+          AND alias_domain.verification='VERIFIED' AND primary_domain.verification='VERIFIED'
+          AND alias_domain.verified_until>now() AND primary_domain.verified_until>now()
+          AND alias_domain.revoked_at IS NULL AND primary_domain.revoked_at IS NULL`,[host]);
+      return rows[0]?.host;
+    };
+    const options={certificate:tls.certificate,key:tls.key,hosts,targetPort:webPort,ingressSecret,resolveAlias};
+    ingress=createStagingIngress(options);
+    ingress.listen(tlsPort,'127.0.0.1');
+    await once(ingress,'listening');
+    console.log('TLS staging  https://'+platform+':'+tlsPort+'/admin');
+    console.log('Chứng chỉ thử nghiệm  '+tls.path);
+  } else {
+    console.log('Nền tảng  http://' + platform + ':' + webPort + '/admin');
+    console.log('Nếp Studio  http://nep.localhost:' + webPort + '/');
+    console.log('Mộc Dịu  http://moc.localhost:' + webPort + '/');
+  }
+  if (!testMode) console.log('Tài khoản thử nghiệm nằm dưới '+(staging?'.atelier/staging':'.atelier/dev'));
 } catch (error) {
   console.error(error.message ?? 'Local startup failed.');
   if (error.cause?.message) console.error(error.cause.message);

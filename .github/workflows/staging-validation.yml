@@ -1,0 +1,48 @@
+name: Atelier staging validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 35
+    env:
+      ATELIER_AI_EGRESS: disabled
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install from lockfile
+        run: npm.cmd ci
+      - name: Type checks, build, database and Edge tests
+        run: npm.cmd test
+      - name: Documentation and supply chain checks
+        shell: pwsh
+        run: |
+          npm.cmd run verify:docs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm.cmd audit --audit-level=moderate
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm.cmd run verify:secrets
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Prepare versioned source and schema manifest
+        shell: pwsh
+        run: |
+          New-Item -Path .atelier/release -ItemType Directory -Force | Out-Null
+          git archive --format=zip --output=.atelier/release/atelier-source.zip HEAD
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $schema = (Get-ChildItem db/migrations -Filter '*.sql' | Sort-Object Name | Select-Object -Last 1).Name
+          $digest = (Get-FileHash .atelier/release/atelier-source.zip -Algorithm SHA256).Hash
+          @{ version=$version; schema=$schema; revision=$env:GITHUB_SHA; sha256=$digest;
+            packedAt=(Get-Date).ToUniversalTime().ToString('o') } | ConvertTo-Json | Set-Content .atelier/release/version.json
+      - name: Archive validated source
+        uses: actions/upload-artifact@v4
+        with:
+          name: atelier-staging-source
+          path: .atelier/release/
+          include-hidden-files: true
+          retention-days: 7

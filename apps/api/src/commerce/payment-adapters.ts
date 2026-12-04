@@ -28,6 +28,6 @@ type PaymentProviderAdapter={
 };
 export const PAYMENT_ADAPTERS={
   COD:{enabled:config=>config.cod,initialStatus:'COD_PENDING',reservationMinutes:1440,collectOnDelivery:true},
-  VNPAY_MOCK:{enabled:config=>config.onlineMock&&process.env.ATELIER_MODE==='local',initialStatus:'AWAITING',
+  VNPAY_MOCK:{enabled:config=>config.onlineMock&&['local','staging'].includes(process.env.ATELIER_MODE??''),initialStatus:'AWAITING',
     reservationMinutes:15,collectOnDelivery:false,callback:vnPayMock},
 } satisfies Record<PaymentMethod,PaymentProviderAdapter>;

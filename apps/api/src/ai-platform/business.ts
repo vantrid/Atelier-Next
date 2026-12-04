@@ -4,6 +4,7 @@ import {can} from '../auth.js';
 import {audit,one,type Tx} from '../db.js';
 import {conflict,denied,missing} from '../errors.js';
 import {enqueueRun} from './runs.js';
+import {requireFeature} from '../saas/service.js';
 
 const automationFields='product_since IS NOT NULL AS product,operations_since IS NOT NULL AS operations,version';
 const defaults:BusinessAutomation={version:0,product:false,operations:false};
@@ -49,6 +50,10 @@ export function facebookPage(db:Tx,lock=false) {
   return one<FacebookPage>(db,'SELECT label,enabled,version FROM ai_facebook_pages'+(lock?' FOR SHARE':''));
 }
 export async function saveFacebookPage(db:Tx,actor:Account,input:Input<typeof facebookPageInput>,trace:string) {
+  if(input.enabled) {
+    if(process.env.ATELIER_MODE==='production') throw conflict('Facebook mock chỉ dùng cục bộ hoặc staging.');
+    await requireFeature(db,'marketing');
+  }
   const result=input.version===0?await one<FacebookPage>(db,`INSERT INTO ai_facebook_pages(tenant_id,label,enabled)
       VALUES(current_tenant(),$1,$2) ON CONFLICT DO NOTHING RETURNING label,enabled,version`,[input.label,input.enabled]):
     await one<FacebookPage>(db,'UPDATE ai_facebook_pages SET label=$1,enabled=$2,version=version+1 WHERE version=$3 RETURNING label,enabled,version',
@@ -58,6 +63,7 @@ export async function saveFacebookPage(db:Tx,actor:Account,input:Input<typeof fa
   return result;
 }
 export async function createCampaign(db:Tx,actor:Account,input:Input<typeof campaignInput>,trace:string,trigger?:{scheduleId:string;due:string}) {
+  await requireFeature(db,'marketing');
   const target=await one(db,"SELECT id FROM products WHERE id=$1 AND status='PUBLISHED' FOR SHARE",[input.productId]);
   if(!target) throw missing();
   if(!(await facebookPage(db))?.enabled) throw conflict('Bật Page Facebook mô phỏng trước khi tạo chiến dịch.');

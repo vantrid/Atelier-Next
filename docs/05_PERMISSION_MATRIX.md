@@ -54,3 +54,14 @@ Owner có các quyền kinh doanh trong shop. Staff được cấp từng quyề
 Staff cần FINANCE để mở báo cáo kinh doanh. Operations yêu cầu AI_VIEW cùng INVENTORY và ORDERS; dữ liệu giao nhận và trả hàng cần thêm quyền tương ứng. Supplier yêu cầu PURCHASE và INVENTORY. Trợ lý chủ shop và cấu hình chiến dịch chỉ cho OWNER. Phê duyệt Marketing quyền APPROVE có thể xem nội dung và nguồn liên quan trong quyền, trường tài chính vẫn khóa theo FINANCE. Quản trị nền tảng cấp hạn mức ngày, kiểm Groq có chủ đích và theo dõi tổng hợp.
 
 [Chi tiết theo Agent](ai-agents/11_AGENT_PERMISSION_MATRIX.md)
+
+## Quyền SaaS
+
+| Vai trò | Quyền |
+| --- | --- |
+| Platform Admin | Cung cấp website, cấp mã kích hoạt, xác minh domain, phát hành phiên bản, thuê bao, chứng từ, đối soát mock, giám sát và xử lý ticket đã nhận |
+| Owner | Xem dịch vụ và chứng từ tenant qua hostname, tạo giao dịch thử, gửi yêu cầu gói, gia hạn và ticket. Quản lý tệp chưa được tham chiếu. |
+| Staff | Nghiệp vụ theo grant hiện tại. Hồ sơ nguồn cần PURCHASE; duyệt intake cần PURCHASE, CATALOG_EDIT và APPROVE. |
+| Khách | Mua hàng và hỗ trợ theo quyền của website, được tiếp tục xử lý đơn cũ khi dịch vụ hạn chế. Không có quyền vào billing SaaS. |
+
+Entitlement thu hẹp tập quyền hiện hành, giữ các chốt ở API và worker. Ticket dịch vụ cần phân công để admin đọc chi tiết. Trace kỹ thuật dùng grant tối đa một giờ và thu hồi. [Hỗ trợ](saas/20_SUPPORT_CENTER.md)

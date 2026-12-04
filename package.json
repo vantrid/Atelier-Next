@@ -1,6 +1,6 @@
 {
   "name": "atelier-ai-commerce",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "private": true,
   "engines": { "node": ">=24 <25", "npm": ">=11" },
   "workspaces": ["apps/*", "packages/*"],
@@ -9,11 +9,15 @@
     "build": "npm run build:api && npm run build -w @atelier/web",
     "dev": "npm run build:api && node --env-file-if-exists=.env scripts/local.mjs dev",
     "start": "node --env-file-if-exists=.env scripts/local.mjs start",
+    "staging": "node --env-file-if-exists=.env scripts/local.mjs staging",
+    "staging:smoke": "node scripts/staging-smoke.mjs",
     "test:core": "npm run build:api && vitest run",
     "test:e2e": "playwright test",
     "test": "npm run test:core && npm run build -w @atelier/web && npm run test:e2e",
     "verify:docs": "node scripts/verify-docs.mjs",
-    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs"
+    "verify:secrets": "node scripts/scan-secrets.mjs",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
+    "db:backup": "node --env-file-if-exists=.env scripts/backup.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

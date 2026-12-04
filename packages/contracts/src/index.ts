@@ -68,6 +68,7 @@ export const decisionSchema = z.strictObject({
 export const handoffActionSchema = z.strictObject({ action: z.enum(['CLAIM', 'RESOLVE', 'RETURN']) });
 
 export type Brand = z.infer<typeof brandSchema>;
+export type StoreServiceStatus={salesAllowed:boolean;aiAvailable:boolean;maintenance:boolean};
 export type ShopCreate = z.infer<typeof shopCreateSchema>;
 export type ProductInput = z.infer<typeof productSchema>;
 export type ToolName = typeof TOOL_NAMES[number];
@@ -75,7 +76,8 @@ export type Industry = keyof typeof INDUSTRIES;
 export type Account = { id: string; name: string; email: string; role: Role; grants: Permission[] };
 export type Context =
   | { realm: 'platform'; host: string }
-  | { realm: 'shop'; host: string; industry: Industry; brand: Brand };
+  | { realm: 'shop'; host: string; industry: Industry; brand: Brand;
+      service?:StoreServiceStatus };
 export type Category = { id: string; name: string; slug: string };
 export type Product = ProductInput & {
   id: string; category: string; version: number; status: 'DRAFT' | 'PUBLISHED' | 'DISCONTINUED';
@@ -108,3 +110,4 @@ export * from './commerce';
 export * from './commerce-tools';
 export * from './ai-platform';
 export * from './ai-agents';
+export * from './saas';

@@ -1,0 +1,29 @@
+{
+  admin 127.0.0.1:2019
+  auto_https disable_redirects
+}
+
+{$ATELIER_CONFIRMED_HOSTS} {
+  encode zstd gzip
+  request_body {
+    max_size 1570000
+  }
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy same-origin
+    Strict-Transport-Security "max-age=86400"
+  }
+  reverse_proxy 127.0.0.1:3000 {
+    header_up -Forwarded
+    header_up -X-Forwarded-Host
+    header_up -X-Atelier-Host
+    header_up -X-Atelier-Edge-Key
+    header_up X-Atelier-Ingress-Key {$ATELIER_INGRESS_SECRET}
+    header_up Host {http.request.hostport}
+    flush_interval -1
+    transport http {
+      dial_timeout 3s
+      response_header_timeout 10s
+    }
+  }
+}

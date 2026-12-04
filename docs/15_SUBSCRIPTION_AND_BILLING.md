@@ -10,6 +10,6 @@ GĐ3 kế hoạch reserve theo token budget trước lúc gọi và settle theo 
 
 ## Chu kỳ billing GĐ5
 
-PlanVersion ghi định mức, phí tháng và đơn giá theo meter. Subscription lưu thời gian hiệu lực, timezone billing và các trạng thái trial, active, past due, suspended, canceled. Invoice có phí cố định, phụ phí usage đã settle, credit/adjustment và thuế. Snapshot quantity và giá, unique kỳ và price line key. Webhook SaaS có signature, provider event dedupe và liên kết invoice. Export đối soát lượng dùng từ provider, chi phí, giá bán và khoản thu. Phần usage chưa xác minh hiện ở báo cáo reconciliation trước khi thu.
+Phiên bản gói giữ định mức và phí tháng VND. Thuê bao có kỳ, ngày neo, thời điểm UTC, trạng thái vận hành và kế hoạch đổi gói. Chứng từ nội bộ dùng snapshot điều khoản, usage đủ điều kiện, khoản điều chỉnh và mã nguồn. Admin đối soát thanh toán mock theo khóa sự kiện và số tiền. Chủ shop tải chứng từ CSV.
 
-Chính sách vượt hạn mức gồm hard stop (mặc định GĐ1), thêm gói hoặc overage do admin cấu hình có chấp thuận. Chặn thao tác phí thật khi subscription mất hiệu lực. Dùng quy trình chỉnh giá cho kỳ sau, giới hạn ngân sách theo shop và theo nền tảng. [Các quyết định chờ xác nhận](18_OPEN_QUESTIONS.md).
+Usage mock, fixture, smoke và chưa đối soát được ghi nhận riêng khỏi khoản phí. Hard limit của tenant và Groq vẫn áp dụng. Hóa đơn điện tử, thanh toán Live, webhook ngân hàng và chính sách vượt hạn mức cần xác nhận. [Tính phí](saas/12_BILLING_ENGINE.md) · [Các quyết định](18_OPEN_QUESTIONS.md)

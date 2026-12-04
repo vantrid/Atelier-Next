@@ -72,3 +72,12 @@ AI hoạt động ở chế độ mock. Thanh toán, thương mại, nhà cung c
 - 4C triển khai sự kiện, vận hành, nguồn cung, so sánh kỳ và trợ lý. Phát hiện và bổ sung constraint cho ShipmentFailed bằng migration mới để giữ hồi quy giao nhận.
 - 4D thêm retention 30 ngày, bộ 128 tình huống, UI QA bốn vai trò và báo cáo nghiệm thu. [Kết quả](PHASE_04_TEST_REPORT.md)
 - Bản bàn giao build thành công, đạt 56/56 Vitest và 24/24 Playwright Edge. Rà soát 13 ảnh, đo 35 trường hợp responsive và ghi 80 ms khi mở mục Groq trên Edge cục bộ. Ma trận truy vết gồm 100 yêu cầu. Groq Live chờ xác nhận tài khoản và dữ liệu. [Minh chứng](ui-ux/evidence/phase-04/test-summary.txt) · [Nghiệm thu](PHASE_04_ACCEPTANCE_REPORT.md)
+
+## Giai đoạn 5
+
+- Tạo checkpoint `9cd300b` bằng index riêng. Baseline kiểm lại 56/56 Vitest và 24/24 Edge.
+- 5A thêm wizard, ba mẫu, invite có TTL, domain registry và rollback khi host trùng. Kiểm fixture hai yêu cầu đồng thời.
+- 5B thêm version gói, kỳ, entitlement, metering và billing mock. Sửa fixture kiểm cap staff theo số tài khoản đã tạo ở các ca trước, và truy vấn tiền hàng dùng khóa đúng.
+- 5C thêm ingress TLS loopback, backup mã hóa, khôi phục, cổng production và Support Desk. Sửa parse kiểu name[] trong restore và chạy lại với schema cố định sau khi cổng checksum chặn lệch migration.
+- 5D bổ sung intake từ NCC, UI bốn vai trò, hồ sơ và truy vết. Edge lần đầu sai locator ở native select và dùng lại phiên owner khi chuyển vai trò. Ca mới dùng combobox có tên và phiên staff riêng. [Kiểm thử](PHASE_05_TEST_REPORT.md) · [Nghiệm thu](PHASE_05_ACCEPTANCE_REPORT.md)
+- Chốt version 0.5.0 sau khi sửa làm mới công nợ và chụp lại chứng từ đã đối soát. `npm.cmd test` build thành công với 66/66 Vitest và 27/27 Edge. Kiểm 12 ảnh, 49 viewport và 145 yêu cầu truy vết trong tổng số 30 nhóm. TLS smoke và restore drill đạt trên cụm loopback. [Kết quả chạy](ui-ux/evidence/phase-05/test-summary.txt)

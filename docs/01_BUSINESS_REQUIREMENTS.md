@@ -40,3 +40,7 @@ Mã và phạm vi trong bảng dựa trên đề bài. Cột giai đoạn là ph
 COM-01, PAY-01, SHP-01, INV-01, SUP-01, CRM-01 và FIN-01 có luồng thử nghiệm cục bộ. CAT-01 bổ sung danh mục cha/con, thuộc tính, ảnh, variant và phiên bản. WEB-01 bổ sung wizard và nhận diện theo cấu hình. SEC-01 và TEN-02 áp dụng cho mọi bản ghi thương mại, hình ảnh và inbox. AI-01 bổ sung outbox cùng hợp đồng công cụ GĐ2, giữ phiên mock.
 
 Các mã `C2-01` đến `C2-06` và `UX2-01` đến `UX2-06` liên kết nhóm chức năng với kịch bản nghiệm thu cụ thể trong ma trận.
+
+## Phạm vi SaaS Giai đoạn 5
+
+WEB-01, TEN-01 và ADM-01 mở provisioning ba ngành, lựa chọn template, bàn giao owner và registry tên miền. BIZ-01, SUB-01, USG-01 và BIL-01 có plan version, thuê bao, entitlement, usage theo nguồn, chứng từ và đối soát mock riêng tiền hàng. SEC-01 và HEL-01 có cổng staging TLS, backup/restore, kiểm runtime và ticket theo tenant. Các mục P5-01 đến P5-38 liên kết yêu cầu, mã nguồn và minh chứng. [Ma trận](19_REQUIREMENTS_TRACEABILITY.csv) · [Nghiệm thu](PHASE_05_ACCEPTANCE_REPORT.md)

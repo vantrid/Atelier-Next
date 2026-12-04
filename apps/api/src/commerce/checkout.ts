@@ -7,6 +7,7 @@ import { event,settings,theme } from './policy.js';
 import { order,history } from './orders.js';
 import { shippingFee } from './shipping.js';
 import { PAYMENT_ADAPTERS } from './payment-adapters.js';
+import {requireSales} from '../saas/service.js';
 
 export async function addresses(db:Tx,buyer:string) {
   return (await db.query<Address>(
@@ -79,6 +80,7 @@ function assertCart(view:CartView) {
     throw new Failure(409,'OUT_OF_STOCK','Giỏ hàng có biến thể ngừng bán hoặc đã thiếu tồn.');
 }
 export async function createQuote(db:Tx,buyer:string,input:Input<typeof quoteInput>):Promise<Quote> {
+  await requireSales(db);
   await lockCart(db,buyer);
   const address=await one<AddressInput>(db,'SELECT recipient,phone,street,ward,city FROM customer_addresses WHERE id=$1 AND buyer_id=$2',
     [input.addressId,buyer]);
@@ -115,6 +117,7 @@ export async function checkout(db:Tx,buyer:string,input:Input<typeof checkoutInp
     if(previous.quoteId!==input.quoteId) throw conflict('Mã xác nhận đã được dùng cho một báo giá khác.');
     return order(db,previous.id,buyer);
   }
+  await requireSales(db);
   const quote=await one<{payload:Omit<Quote,'id'|'expiresAt'>;valid:boolean}>(db,
     'SELECT payload,expires_at>clock_timestamp() AS valid FROM checkout_quotes WHERE id=$1 AND buyer_id=$2',[input.quoteId,buyer]);
   if(!quote) throw missing();

@@ -10,7 +10,7 @@ export async function enterSupportPlatform(db:Tx) {
 export async function supportList(db:Tx,platform=false) {
   if(platform) await enterSupportPlatform(db);
   return (await db.query<AiSupportView>('SELECT '+VIEW+(platform?',tenant_id AS tenant':'')+
-    ' FROM ai_support_requests ORDER BY created_at DESC LIMIT 60')).rows;
+    ' FROM ai_support_requests WHERE subject IS NULL ORDER BY created_at DESC LIMIT 60')).rows;
 }
 export async function openSupport(db:Tx,actor:Account,input:Input<typeof aiSupportInput>,trace:string) {
   if(input.runId&&!await one(db,'SELECT id FROM ai_runs WHERE id=$1',[input.runId])) throw missing();

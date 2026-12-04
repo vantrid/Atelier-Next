@@ -1,0 +1,7 @@
+# ADR-010 · Ingress và TLS
+
+Đối chiếu tài liệu ngày 04/12/2026. Caddy cung cấp TLS tự động, gia hạn và reverse proxy có cấu hình streaming. Nginx có quản lý chứng chỉ theo server block và TLS/SNI, cần quy trình nạp chứng chỉ hoặc automation riêng. Traefik hỗ trợ ACME qua certificate resolver và cấu hình động phù hợp với đội đã vận hành discovery. [Caddy Automatic HTTPS](https://caddyserver.com/docs/automatic-https) · [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) · [Nginx SSL](https://nginx.org/en/docs/http/ngx_http_ssl_module.html) · [Traefik ACME](https://doc.traefik.io/traefik/reference/install-configuration/tls/certificate-resolvers/acme/)
+
+Chọn Caddy cho cấu hình triển khai một ingress, một web loopback và API/worker riêng. Danh sách domain cấp chứng chỉ cần lấy từ registry đã xác minh và duyệt. Thay đổi allowlist phải đi cùng quy trình thu hồi. Ingress bỏ các header điều phối do client gửi, dùng host đã kiểm và chuyển tới web nội bộ. API nhận host từ BFF kèm edge secret. Cipher và gia hạn do môi trường ingress xác nhận.
+
+Máy thử có OpenSSL và Node 24. Staging sử dụng chứng chỉ tự ký fixture và reverse proxy Node giới hạn loopback, kiểm SNI và Host, giữ SSE. Alias staging chỉ chuyển hướng khi cả hai host có trong allowlist TLS. Caddy chưa có sẵn trên máy. Cấu hình triển khai Caddy cần được kiểm tra bằng binary trong hạ tầng đã phê duyệt. [Kiến trúc](../09_SYSTEM_ARCHITECTURE.md) · [Kết quả staging](../ui-ux/evidence/phase-05/staging-smoke.json)

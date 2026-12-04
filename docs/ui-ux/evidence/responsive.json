@@ -1,0 +1,86 @@
+[
+  {
+    "shop": "nep",
+    "path": "/products",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "shop": "moc",
+    "path": "/",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "shop": "nep",
+    "path": "/products",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "shop": "moc",
+    "path": "/",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "shop": "nep",
+    "path": "/products",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "shop": "moc",
+    "path": "/",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "shop": "nep",
+    "path": "/products",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "shop": "moc",
+    "path": "/",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "shop": "nep",
+    "path": "/products",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "shop": "moc",
+    "path": "/",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "shop": "nep",
+    "path": "/products",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "shop": "moc",
+    "path": "/",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "shop": "nep",
+    "path": "/products",
+    "width": 1920,
+    "scrollWidth": 1920
+  },
+  {
+    "shop": "moc",
+    "path": "/",
+    "width": 1920,
+    "scrollWidth": 1920
+  }
+]

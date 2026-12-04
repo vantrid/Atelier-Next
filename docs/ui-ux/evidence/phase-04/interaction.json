@@ -1,0 +1,8 @@
+{
+  "action": "Mở tab Groq đến khi hiện thông tin",
+  "elapsedMs": 80,
+  "browser": "Edge",
+  "viewport": "1440x920",
+  "provider": "disabled",
+  "condition": "local production, no throttle"
+}

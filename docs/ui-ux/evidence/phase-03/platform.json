@@ -1,0 +1,37 @@
+[
+  {
+    "screen": "platform",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "screen": "platform",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "screen": "platform",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "screen": "platform",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "screen": "platform",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "screen": "platform",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "screen": "platform",
+    "width": 1920,
+    "scrollWidth": 1920
+  }
+]

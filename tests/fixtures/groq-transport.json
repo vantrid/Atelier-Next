@@ -1,0 +1,22 @@
+{
+  "text": {
+    "model": "openai/gpt-oss-20b",
+    "x_groq": {"id":"req_fixture_text"},
+    "choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"Xin chào cửa hàng mẫu.","reasoning":"EXCLUDE_REASONING_FIXTURE"}}],
+    "usage":{"prompt_tokens":23,"completion_tokens":14,"completion_tokens_details":{"reasoning_tokens":6}}
+  },
+  "tool": {
+    "choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[
+      {"id":"call_fixture_1","type":"function","function":{"name":"lookup","arguments":"{\"category\":\"fashion\"}"}}
+    ]}}],
+    "usage":{"prompt_tokens":84,"completion_tokens":38}
+  },
+  "headers":{
+    "x-ratelimit-limit-requests":"900",
+    "x-ratelimit-limit-tokens":"4500",
+    "x-ratelimit-remaining-requests":"7",
+    "x-ratelimit-remaining-tokens":"350",
+    "x-ratelimit-reset-requests":"2m59.56s",
+    "x-ratelimit-reset-tokens":"7.66s"
+  }
+}

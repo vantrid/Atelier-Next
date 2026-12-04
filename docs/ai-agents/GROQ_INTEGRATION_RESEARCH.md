@@ -1,0 +1,18 @@
+# Nghiên cứu tích hợp Groq
+
+Đối chiếu tài liệu công khai 04/12/2026. Thông số tài khoản, khu vực xử lý và trạng thái thanh toán của tổ chức ATELIER vẫn cần chủ nền tảng kiểm tra trong Console.
+
+| Hạng mục | Kết quả đối chiếu và cách áp dụng |
+| --- | --- |
+| Khởi tạo | Dùng biến môi trường máy chủ theo Quickstart. Adapter TypeScript tiếp tục dùng HTTP transport có thể thay bằng fixture. POST tới `https://api.groq.com/openai/v1/chat/completions`. [Quickstart](https://console.groq.com/docs/quickstart) · [Chat Completions](https://console.groq.com/docs/api-reference#create-chat-completion) |
+| Model | ID `openai/gpt-oss-20b`. Model card ghi context 131.072, output tối đa 65.536. Hệ thống đặt trần nhỏ hơn theo nhiệm vụ. Model nhận reasoning effort low, medium và high. Dùng low và yêu cầu bỏ trường reasoning khỏi phản hồi. [Model card](https://console.groq.com/docs/model/openai/gpt-oss-20b) · [API Reference](https://console.groq.com/docs/api-reference) |
+| Local tool | Model hỗ trợ gọi function cục bộ theo kiểu tuần tự. Mỗi lần chỉ nhận một lời gọi. ATELIER kiểm tên, schema, quyền và phạm vi trước khi đưa kết quả về role tool. Built-in tools và remote tools nằm ngoài danh sách cấp. [Bảng khả năng](https://console.groq.com/docs/tool-use/overview) · [Local tool calling](https://console.groq.com/docs/tool-use/local-tool-calling) |
+| Structured output | Model hỗ trợ JSON Schema strict. Tài liệu tách Structured Outputs khỏi tool use và streaming. Adapter kiểm Zod thêm một lần và dùng chế độ riêng cho từng request. [Structured Outputs](https://console.groq.com/docs/structured-outputs) |
+| Streaming | SSE dữ liệu JSON kết thúc bằng `[DONE]`. Giữ phần content và tool arguments hợp lệ. Thu usage ở phần kết thúc khi có. Stream đứt ghi usage chưa biết thay vì đặt bằng 0. Chat Completions có tham số chưa hỗ trợ, gồm `store` và `metadata`. [API Reference](https://console.groq.com/docs/api-reference) |
+| Usage | Hợp đồng Chat ghi prompt tokens, completion tokens, total tokens và thời gian do provider trả. Mã yêu cầu có thể nằm trong `x_groq.id`. Số reasoning tokens, nếu trả, là chi tiết của completion; không cộng hai lần. [API Reference](https://console.groq.com/docs/api-reference) |
+| Giới hạn | Bảng Free Plan công khai của GPT-OSS 20B ghi 30 RPM, 1.000 RPD, 8.000 TPM và 200.000 TPD. Giới hạn áp dụng theo tổ chức. Header requests là RPD, header tokens là TPM. Một số tổ chức có ITPM/OTPM riêng. Console của tổ chức có số có hiệu lực. [Rate Limits](https://console.groq.com/docs/rate-limits) |
+| Ngân sách | Billing FAQ mô tả nâng Developer Tier cần phương thức thanh toán và tính phí theo mức dùng. Model card có giá niêm yết theo loại token. Giá đó không chứng minh chi phí thực tế của Free Plan. [Billing FAQs](https://console.groq.com/docs/billing-faqs) · [Model card](https://console.groq.com/docs/model/openai/gpt-oss-20b) |
+| Dữ liệu | Groq mô tả ngoại lệ lưu dữ liệu cho độ tin cậy và chống lạm dụng, tùy chọn ZDR tại Data Controls và bucket lưu dữ liệu ở Hoa Kỳ. Quy tắc 30 ngày tại ATELIER là chính sách nội bộ. Điều khoản, Data Controls và khu vực xử lý của tài khoản còn chờ xác nhận trước pilot. [Groq Your Data](https://console.groq.com/docs/your-data) |
+| Responses API | Tài liệu hiện ghi beta. Giai đoạn 4 dùng Chat Completions cho Groq. Hợp đồng OpenAI Responses đã có tiếp tục được kiểm bằng fixture. [Groq Responses API](https://console.groq.com/docs/responses-api) |
+
+Giá trị nội bộ đề xuất cho tổ chức là 20 RPM, 800 RPD, 6.000 TPM và 160.000 TPD. Giá trị tài khoản thấp hơn và tín hiệu giới hạn từ provider được ưu tiên để giảm lưu lượng. Không sử dụng dữ liệu khách hàng trong smoke test đầu tiên.

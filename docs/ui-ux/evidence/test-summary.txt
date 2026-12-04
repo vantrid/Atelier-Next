@@ -1,0 +1,22 @@
+ RUN  v5.1.2 D:/Atelier-Next
+ Test Files  1 passed (1)
+      Tests  20 passed (20)
+   Duration  54.35s (tests 96%, import 3%)
+▲ Next.js 16.5.0 (webpack)
+✓ Compiled successfully in 7.2s
+  Finished TypeScript in 4.2s ...
+▲ Next.js 16.5.0
+Running 12 tests using 1 worker
+  ✓   1 tests\e2e\commerce.spec.ts:26:1 › AT-06 · hai storefront có bố cục, danh mục và ảnh riêng trên desktop và mobile (2.5s)
+  ✓   2 tests\e2e\commerce.spec.ts:48:1 › AT-03 · admin tạo website, lọc và ngừng dịch vụ (2.6s)
+  ✓   3 tests\e2e\commerce.spec.ts:79:1 › AT-05 · chủ shop xem bản nháp, gửi yêu cầu và duyệt đăng (4.9s)
+  ✓   4 tests\e2e\commerce.spec.ts:99:1 › AT-04 · khách tìm sản phẩm, nhân viên nhận chuyển giao theo cùng tenant (4.8s)
+  ✓   5 tests\e2e\commerce.spec.ts:129:1 › AT-02 · origin và cookie ngăn dùng lại phiên ở shop khác (736ms)
+  ✓   6 tests\e2e\phase2.spec.ts:105:1 › UX2-01 · hai nhãn hàng, lọc, bàn phím và bảy viewport (10.2s)
+  ✓   7 tests\e2e\phase2.spec.ts:151:1 › UX2-02 · COD, portal nhân viên, đổi trả và hộp thư có phân công (10.2s)
+  ✓   8 tests\e2e\phase2.spec.ts:215:1 › UX2-03 · Mộc Dịu checkout VNPAY mock và mở trợ lý (5.7s)
+  ✓   9 tests\e2e\phase2.spec.ts:240:1 › UX2-04 · nghiệp vụ nhập hàng và ảnh bốn khu vực quản trị (5.6s)
+  ✓  10 tests\e2e\phase2.spec.ts:319:1 › UX2-05 · wizard platform và giám sát theo dữ liệu (4.0s)
+  ✓  11 tests\e2e\phase2.spec.ts:355:1 › UX2-06 · đo lab LCP, CLS và navigation timing trong Edge (1.2s)
+  ✓  12 tests\e2e\phase2.spec.ts:389:1 › UX2-07 · loading, mất kết nối, thử lại và hết phiên (1.4s)
+  12 passed (1.5m)

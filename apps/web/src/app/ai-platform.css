@@ -1,0 +1,60 @@
+.ai-subnav { margin: 0; align-items: stretch; }
+.ai-subnav button { min-height: 44px; padding-inline: 12px; }
+.ai-title { margin-bottom: 0; }
+.ai-filters { align-items: end; margin-bottom: 0; }
+.ai-filters label { min-width: 0; }
+.ai-agent-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(260px,100%),1fr)); gap: 12px; }
+.ai-source { border: 1px solid var(--line); border-radius: 10px; background: #f8faf8; padding: 13px; min-width: 0; }
+.ai-source p, .ai-source code, .ai-run-row code { overflow-wrap: anywhere; }
+.ai-source p { white-space: pre-wrap; }
+.ai-run-list { display: grid; gap: 8px; }
+.ai-run-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(130px,.4fr); gap: 12px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 9px; overflow-wrap: anywhere; }
+.ai-run-row > div:last-child { text-align: right; }
+.ai-run-row .muted { margin: 3px 0; }
+.ai-store-entry { margin: 12px 0 0; }
+.storefront .ai-store-entry .button { color: var(--shop-text); border-color: var(--shop-accent); background: var(--shop-surface); }
+.ai-chat-transcript { display: grid; align-content: start; gap: 9px; min-height: 100px; max-height: min(43dvh,450px);
+  overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); padding: 10px; border-radius: 10px;
+  background: #f9faf9; scrollbar-width: thin; }
+.ai-chat-message { border: 1px solid var(--line); padding: 9px 10px; border-radius: 10px; background: white; min-width: 0; }
+.ai-chat-message p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-chat-message[data-author='AI'] { background: #edf4ef; }
+.ai-chat-message[data-author='HUMAN'] { background: #eef3f8; }
+.ai-chat-message[data-author='SYSTEM'] { background: #f7f1e3; }
+.ai-chat-message details { margin-top: 8px; }
+.ai-chat-products { margin: 9px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.ai-chat-products li { display: grid; grid-template-columns: 48px minmax(0,1fr); align-items: start; gap: 9px;
+  border: 1px solid var(--line); border-radius: 9px; padding: 7px; background: white; }
+.ai-chat-products li .commerce-photo { border-radius: 6px; }
+.ai-chat-products a { text-decoration: underline; text-underline-offset: 3px; }
+.ai-chat-cart { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: end; margin-top: 8px; }
+.ai-chat-cart label { min-width: 120px; max-width: 155px; }
+.ai-chat-cart .notice { flex-basis: 100%; }
+.ai-chat-composer { grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 8px; }
+.ai-chat-composer > .button { align-self: end; }
+.ai-chat-composer > .notice, .ai-chat-suggestions { grid-column: 1 / -1; }
+.ai-chat-composer textarea { min-height: 48px; max-height: 140px; }
+.ai-inbox-grid .thread-meta dl { margin: 0; display: grid; gap: 4px; }
+.ai-inbox-grid .thread-meta dt { color: var(--muted); font-size: .87rem; }
+.ai-inbox-grid .thread-meta dd { margin: 0 0 7px; overflow-wrap: anywhere; }
+.ai-thread, .ai-thread > div { min-width: 0; }
+.business-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; text-align: center; }
+.business-calendar > strong { font-size: .82rem; color: var(--muted); padding: 6px; }
+.calendar-day { position: relative; min-height: 44px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--paper); color: var(--ink); font-weight: 700; }
+.calendar-day:hover, .calendar-day[aria-pressed="true"] { background: var(--pale); border-color: var(--brand); }
+.calendar-day small { font-size: .65rem; color: var(--brand); margin-inline-start: 4px; }
+.business-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.business-bars { display: grid; gap: 7px; font-size: .88rem; }
+.business-bars > div { display: grid; grid-template-columns: auto minmax(0,1fr) minmax(86px,auto); align-items: center; gap: 8px; }
+.business-bars > div > div { height: 9px; border-radius: 6px; background: var(--pale); overflow: hidden; }
+.business-bars i { display: block; height: 100%; background: var(--brand); }
+@media (max-width: 600px) {
+  .ai-subnav { max-width: 100%; }
+  .ai-run-row { grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .ai-run-row > div:last-child { text-align: left; }
+  .ai-shopping-chat, .ai-shopping-chat .ai-thread { gap: 9px; }
+  .ai-chat-transcript { max-height: clamp(105px,calc(72dvh - 290px),275px); padding: 7px; }
+  .ai-chat-composer .button, .ai-chat-cart .button { min-height: 44px; }
+}

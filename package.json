@@ -1,0 +1,26 @@
+{
+  "name": "atelier-ai-commerce",
+  "version": "0.1.0",
+  "private": true,
+  "engines": { "node": ">=24 <25", "npm": ">=11" },
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "build:api": "npm run build -w @atelier/contracts && npm run build -w @atelier/api",
+    "build": "npm run build:api && npm run build -w @atelier/web",
+    "dev": "npm run build:api && node --env-file-if-exists=.env scripts/local.mjs dev",
+    "start": "node --env-file-if-exists=.env scripts/local.mjs start",
+    "test:core": "npm run build:api && vitest run",
+    "test:e2e": "playwright test",
+    "test": "npm run test:core && npm run build -w @atelier/web && npm run test:e2e",
+    "verify:docs": "node scripts/verify-docs.mjs",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
+    "embedded-postgres": "18.7.0-beta.19",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

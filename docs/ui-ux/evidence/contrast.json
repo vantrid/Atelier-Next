@@ -1,0 +1,77 @@
+{
+  "method": "WCAG sRGB contrast calculation on selected seed/CSS color pairs",
+  "samples": [
+    {
+      "element": "Nút chính Nếp Studio",
+      "foreground": "#ffffff",
+      "background": "#46513b",
+      "minimum": 4.5,
+      "ratio": 8.4,
+      "passes": true
+    },
+    {
+      "element": "Nút chính Mộc Dịu",
+      "foreground": "#ffffff",
+      "background": "#874333",
+      "minimum": 4.5,
+      "ratio": 7.29,
+      "passes": true
+    },
+    {
+      "element": "Điều hướng staff",
+      "foreground": "#e0e9e0",
+      "background": "#293f51",
+      "minimum": 4.5,
+      "ratio": 8.78,
+      "passes": true
+    },
+    {
+      "element": "Điều hướng owner",
+      "foreground": "#e0e9e0",
+      "background": "#203129",
+      "minimum": 4.5,
+      "ratio": 11.03,
+      "passes": true
+    },
+    {
+      "element": "Điều hướng platform",
+      "foreground": "#e0e9e0",
+      "background": "#18243b",
+      "minimum": 4.5,
+      "ratio": 12.48,
+      "passes": true
+    },
+    {
+      "element": "Nhãn trạng thái thành công",
+      "foreground": "#22583b",
+      "background": "#e4f1e8",
+      "minimum": 4.5,
+      "ratio": 7.14,
+      "passes": true
+    },
+    {
+      "element": "Nhãn trạng thái chú ý",
+      "foreground": "#714a1a",
+      "background": "#f7ecd9",
+      "minimum": 4.5,
+      "ratio": 6.66,
+      "passes": true
+    },
+    {
+      "element": "Nhãn trạng thái lỗi",
+      "foreground": "#852e27",
+      "background": "#fae9e6",
+      "minimum": 4.5,
+      "ratio": 7.39,
+      "passes": true
+    },
+    {
+      "element": "Focus ring trên bề mặt trắng",
+      "foreground": "#897330",
+      "background": "#ffffff",
+      "minimum": 3,
+      "ratio": 4.61,
+      "passes": true
+    }
+  ]
+}

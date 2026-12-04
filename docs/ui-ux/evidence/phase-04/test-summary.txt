@@ -1,0 +1,36 @@
+﻿Atelier AI Commerce · Giai đoạn 4
+04/12/2026 · npm.cmd test · PostgreSQL 18.7 cô lập và Microsoft Edge
+
+ Test Files  4 passed (4)
+      Tests  56 passed (56)
+   Duration  56.47s (tests 96%, import 4%)
+▲ Next.js 16.5.0 (webpack)
+✓ Compiled successfully in 3.9s
+▲ Next.js 16.5.0
+Running 24 tests using 1 worker
+  ✓   1 tests\e2e\commerce.spec.ts:26:1 › AT-06 · hai storefront có bố cục, danh mục và ảnh riêng trên desktop và mobile (2.2s)
+  ✓   2 tests\e2e\commerce.spec.ts:48:1 › AT-03 · admin tạo website, lọc và ngừng dịch vụ (2.4s)
+  ✓   3 tests\e2e\commerce.spec.ts:79:1 › AT-05 · chủ shop xem bản nháp, gửi yêu cầu và duyệt đăng (4.6s)
+  ✓   4 tests\e2e\commerce.spec.ts:99:1 › AT-04 · khách tìm sản phẩm, nhân viên nhận chuyển giao theo cùng tenant (3.9s)
+  ✓   5 tests\e2e\commerce.spec.ts:129:1 › AT-02 · origin và cookie ngăn dùng lại phiên ở shop khác (845ms)
+  ✓   6 tests\e2e\phase2.spec.ts:105:1 › UX2-01 · hai nhãn hàng, lọc, bàn phím và bảy viewport (10.0s)
+  ✓   7 tests\e2e\phase2.spec.ts:151:1 › UX2-02 · COD, portal nhân viên, đổi trả và hộp thư có phân công (8.1s)
+  ✓   8 tests\e2e\phase2.spec.ts:215:1 › UX2-03 · Mộc Dịu checkout VNPAY mock và mở trợ lý (5.1s)
+  ✓   9 tests\e2e\phase2.spec.ts:240:1 › UX2-04 · nghiệp vụ nhập hàng và ảnh bốn khu vực quản trị (4.5s)
+  ✓  10 tests\e2e\phase2.spec.ts:319:1 › UX2-05 · wizard platform và giám sát theo dữ liệu (2.1s)
+  ✓  11 tests\e2e\phase2.spec.ts:355:1 › UX2-06 · đo lab LCP, CLS và navigation timing trong Edge (829ms)
+  ✓  12 tests\e2e\phase2.spec.ts:389:1 › UX2-07 · loading, mất kết nối, thử lại và hết phiên (1.5s)
+  ✓  13 tests\e2e\phase3.spec.ts:63:1 › UX3-01 · Platform, cấu hình registry, probe mock và giám sát (2.0s)
+  ✓  14 tests\e2e\phase3.spec.ts:102:1 › UX3-02 · kho tri thức, lịch và báo cáo có dữ liệu (6.8s)
+  ✓  15 tests\e2e\phase3.spec.ts:149:1 › UX3-03 · Chat hai ngành, giỏ, mobile và khôi phục SSE (23.3s)
+  ✓  16 tests\e2e\phase3.spec.ts:190:1 › UX3-04 · Nhân viên nhận thông báo, tiếp nhận và phản hồi khách (4.6s)
+  ✓  17 tests\e2e\phase3.spec.ts:221:1 › UX3-05 · Duyệt đăng sản phẩm và phát hành Facebook mô phỏng (18.1s)
+  ✓  18 tests\e2e\phase3.spec.ts:261:1 › UX3-06 · Chủ shop chia sẻ trace giới hạn cho hỗ trợ nền tảng (2.6s)
+  ✓  19 tests\e2e\phase3.spec.ts:295:1 › UX3-07 · Tải, lỗi, thử lại và hết phiên trong hội thoại (1.6s)
+  ✓  20 tests\e2e\phase4.spec.ts:64:1 › UX4-01 · trạng thái Groq Free Plan, giới hạn và keyboard (1.8s)
+  ✓  21 tests\e2e\phase4.spec.ts:88:1 › UX4-02 · tư vấn theo ngân sách hai shop và liên kết checkout (12.1s)
+  ✓  22 tests\e2e\phase4.spec.ts:113:1 › UX4-03 · sản phẩm từ phiếu nhận, duyệt và lịch chiến dịch (11.0s)
+  ✓  23 tests\e2e\phase4.spec.ts:165:1 › UX4-04 · vận hành, phân tích và trợ lý chủ shop (8.7s)
+  ✓  24 tests\e2e\phase4.spec.ts:184:1 › UX4-05 · CSKH chuyển giao, nhân viên phản hồi và điều hướng mobile (5.2s)
+
+  24 passed (3.0m)

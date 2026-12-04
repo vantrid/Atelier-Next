@@ -1,0 +1,15 @@
+{
+  "action": "Từ thao tác gửi đến thẻ sản phẩm xuất hiện",
+  "viewport": "390x844",
+  "mode": "mock",
+  "samples": [
+    {
+      "shop": "nep",
+      "elapsedMs": 2871
+    },
+    {
+      "shop": "moc",
+      "elapsedMs": 2973
+    }
+  ]
+}

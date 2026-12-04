@@ -1,0 +1,26 @@
+{
+  "browser": "Microsoft Edge",
+  "viewport": "1440 x 920",
+  "environment": "local production build, PostgreSQL portable, no throttle",
+  "interaction": "INP not measured in this run",
+  "samples": [
+    {
+      "shop": "nep",
+      "path": "/",
+      "lcpMs": 508,
+      "cls": 0.0003,
+      "ttfbMs": 13,
+      "loadMs": 186,
+      "jsTransferBytes": 144277
+    },
+    {
+      "shop": "moc",
+      "path": "/products",
+      "lcpMs": 432,
+      "cls": 0,
+      "ttfbMs": 8,
+      "loadMs": 148,
+      "jsTransferBytes": 144277
+    }
+  ]
+}

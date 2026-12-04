@@ -1,0 +1,37 @@
+[
+  {
+    "screen": "admin-overview",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "screen": "admin-overview",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "screen": "admin-overview",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "screen": "admin-overview",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "screen": "admin-overview",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "screen": "admin-overview",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "screen": "admin-overview",
+    "width": 1920,
+    "scrollWidth": 1920
+  }
+]

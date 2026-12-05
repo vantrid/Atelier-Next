@@ -10,21 +10,23 @@ import { seed } from './fixtures.mjs';
 import {createStagingIngress,stagingCertificate} from './staging-ingress.mjs';
 
 const mode = process.argv[2];
-if (!['dev','start','e2e','staging'].includes(mode)) throw new Error('Chọn dev, start, staging hoặc e2e.');
-const testMode = mode === 'e2e';
+if (!['dev','start','e2e','staging','pilot','load'].includes(mode)) throw new Error('Chọn dev, start, staging, pilot, load hoặc e2e.');
+const testMode = mode === 'e2e'||mode==='load';
 const staging=mode==='staging';
+const pilot=mode==='pilot';
+const includeHomeware=pilot||testMode;
 const stagingDrill=staging&&process.env.ATELIER_STAGING_DRILL==='1';
 const getPort = (varName, fallback) => {
   const port = Number(process.env[varName] ?? fallback);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Cổng không hợp lệ ' + varName);
   return port;
 };
-const webPort = getPort('ATELIER_WEB_PORT', testMode ? 4081 : staging?3400:3000);
-const apiPort = getPort('ATELIER_API_PORT', testMode ? 4481 : staging?4344:4310);
-const dbPort = getPort('ATELIER_DB_PORT', testMode ? 55481 : staging?55444:55432);
+const webPort = getPort('ATELIER_WEB_PORT', testMode ? 4081 : staging?3400:pilot?3600:3000);
+const apiPort = getPort('ATELIER_API_PORT', testMode ? 4481 : staging?4344:pilot?4360:4310);
+const dbPort = getPort('ATELIER_DB_PORT', testMode ? 55481 : staging?55444:pilot?55460:55432);
 const tlsPort = staging?getPort('ATELIER_STAGING_TLS_PORT',3443):0;
 const platform = process.env.ATELIER_PLATFORM_HOST || 'atelier.localhost';
-const directory = join(localBase, testMode ? 'test-e2e-' + webPort : stagingDrill?'test-staging-'+webPort:staging?'staging':'dev');
+const directory = join(localBase, testMode ? 'test-'+mode+'-' + webPort : stagingDrill?'test-staging-'+webPort:staging?'staging':pilot?'pilot':'dev');
 const killTree = promisify(execFile);
 const children = [];
 let database;
@@ -76,15 +78,28 @@ process.on('SIGTERM', signal(0));
 process.on('SIGINT', signal(0));
 if (process.send) process.on('message', value => { if (value === 'atelier-stop') signal(0)(); });
 try {
-  database = await startLocalDb(directory, dbPort);
+  database = await startLocalDb(directory, dbPort,{includeHomeware});
   if (stopRequested) await shutdown(0);
-  await seed(database.migrationUrl, database.accounts, { platform, port: webPort });
+  await seed(database.migrationUrl, database.accounts, {platform,port:webPort,includeHomeware,pilot:pilot||mode==='load'});
   const hosts=[...new Set([platform,'nep.localhost','moc.localhost',...(process.env.ATELIER_STAGING_HOSTS??'').split(',').filter(Boolean)])];
   const tls=staging?await stagingCertificate(join(directory,'tls'),hosts):null;
   const ingressSecret=staging?randomBytes(32).toString('base64url'):undefined;
+  const egress=testMode||staging?'disabled':process.env.ATELIER_AI_EGRESS??'disabled';
+  let fixtureTenant;
+  if(egress==='groq-workflow-fixtures') {
+    const slug=process.env.ATELIER_GROQ_WORKFLOW_SHOP;
+    if(!pilot||!['nep','moc','bep'].includes(slug))
+      throw new Error('Chọn một shop fixture của phiên pilot trước khi cấu hình Groq workflow.');
+    const pool=new Pool({connectionString:database.appUrl,max:1});
+    try {fixtureTenant=(await pool.query('SELECT id FROM shops WHERE slug=$1',[slug])).rows[0]?.id;}
+    finally {await pool.end();}
+    if(!fixtureTenant) throw new Error('Chưa tìm thấy shop fixture đã chọn.');
+  }
   const env = {
     ...process.env, ATELIER_MODE: staging?'staging':'local', ATELIER_WEB_PORT: String(webPort),
-    ATELIER_AI_EGRESS: testMode||staging ? 'disabled' : process.env.ATELIER_AI_EGRESS,
+    ATELIER_AI_EGRESS: egress,ATELIER_PILOT_FIXTURES:pilot?'1':'0',
+    ATELIER_GROQ_WORKFLOW_FIXTURE_TENANT:fixtureTenant,
+    ATELIER_LOAD_MOCK_LATENCY_MS:mode==='load'?'35':undefined,
     GROQ_API_KEY: testMode||staging ? undefined : process.env.GROQ_API_KEY,
     ATELIER_API_PORT: String(apiPort), ATELIER_PLATFORM_HOST: platform,
     ATELIER_DATABASE_URL: database.appUrl, ATELIER_EDGE_SECRET: database.edge,
@@ -93,7 +108,7 @@ try {
   };
   launch('apps/api/dist/main.js', [], env);
   const localServiceEnv = {...env, GROQ_API_KEY:undefined};
-  launch('apps/api/dist/worker.js', [], localServiceEnv);
+  launch('apps/api/dist/worker.js', [], fixtureTenant?env:localServiceEnv);
   launch('node_modules/next/dist/bin/next',
     [mode === 'dev' ? 'dev' : 'start', ...(mode === 'dev' ? ['--webpack'] : []), '-H','127.0.0.1','-p',String(webPort)],
     localServiceEnv, join(projectRoot, 'apps/web'));
@@ -120,8 +135,9 @@ try {
     console.log('Nền tảng  http://' + platform + ':' + webPort + '/admin');
     console.log('Nếp Studio  http://nep.localhost:' + webPort + '/');
     console.log('Mộc Dịu  http://moc.localhost:' + webPort + '/');
+    if(pilot) console.log('Bếp An  http://bep.localhost:' + webPort + '/');
   }
-  if (!testMode) console.log('Tài khoản thử nghiệm nằm dưới '+(staging?'.atelier/staging':'.atelier/dev'));
+  if (!testMode) console.log('Tài khoản thử nghiệm nằm dưới '+(staging?'.atelier/staging':pilot?'.atelier/pilot':'.atelier/dev'));
 } catch (error) {
   console.error(error.message ?? 'Local startup failed.');
   if (error.cause?.message) console.error(error.cause.message);

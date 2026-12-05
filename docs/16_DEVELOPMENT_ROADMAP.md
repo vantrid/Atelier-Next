@@ -44,3 +44,5 @@ Mỗi Agent cần bộ đánh giá cho dữ kiện, giá, tồn, quyền, hành 
 5. Kiểm tra release với người phê duyệt, đường rollback, giới hạn hạ tầng và egress, tài liệu hỗ trợ. Mở Live theo phạm vi đã ký và kiểm lại dữ liệu sau phát hành.
 
 Tiêu chí nghiệm thu là UAT có nguồn, kết quả đối soát tại nhà cung cấp, đường phục hồi, bản ghi cấp quyền và evidence phát hành. [Nghiệm thu Giai đoạn 5](PHASE_05_ACCEPTANCE_REPORT.md)
+
+Ứng viên 0.6.0-rc.1 đã qua kiểm định local và staging loopback. Để mở thị trường, chọn một cửa hàng pilot, duyệt dữ liệu và hạ tầng, thực hiện Sandbox theo kênh cần dùng, kiểm DR trên môi trường đích và ký UAT. Tiến độ từng điều kiện nằm trong [Release Readiness](release/20_RELEASE_READINESS.md).

@@ -10,3 +10,5 @@ Phạm vi local và staging loopback đạt theo kết quả chạy build, Postg
 | Production Live | Chờ tên miền, hạ tầng, chính sách dữ liệu, giao dịch và phê duyệt |
 
 Các điều kiện thương mại hóa thực tế gồm khách hàng pilot, điều khoản dịch vụ, thiết lập domain/hạ tầng, khóa secrets, chứng từ tính phí và đối soát ở nguồn được phép. Chi tiết ca và giới hạn nằm ở báo cáo kiểm thử. [Kiểm thử](PHASE_05_TEST_REPORT.md) · [Các vấn đề còn lại](PHASE_05_REMAINING_ISSUES.md)
+
+Giai đoạn 6 đối chiếu lại bản ZIP của checkpoint với bản phát hành 0.5.0, chạy đủ baseline và đóng gói lại từ commit có schema 016. [Biên bản xác minh và checksum](PHASE_06_BASELINE_VERIFICATION.md)

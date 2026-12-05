@@ -101,7 +101,9 @@ export const adjustmentInput=z.discriminatedUnion('kind',[
 export const serviceListInput=z.strictObject({
   q:optionalText(100).optional(),page:z.coerce.number().int().min(1).max(500).default(1),
 });
-export type UsageSummary={mock:number;unknown:number;unreconciled:number;legacyMock:number;eligible:number};
+export type UsageSummary={mock:number;unknown:number;unreconciled:number;legacyMock:number;eligible:number;fixture?:number};
+export type ReadinessStatus='PASS'|'FAIL'|'BLOCKED'|'NOT TESTED'|'NOT APPLICABLE';
+export type ReleaseObservations={mode:string;checkedAt:string;items:{id:string;label:string;status:ReadinessStatus;detail:string}[]};
 export type StatementLine={kind:'SUBSCRIPTION'|'AI'|'SURCHARGE'|'DISCOUNT'|'TAX';label:string;amountVnd:number;source:string};
 export type ServicePayment={id:string;state:'PENDING'|'SUCCEEDED'|'FAILED';amountVnd:number;adapter:'SERVICE_MOCK';
   recordedAt:string;settledAt:string|null};

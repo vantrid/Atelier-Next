@@ -1,0 +1,5659 @@
+{
+  "source": "TypeScript JSX static inventory",
+  "routes": [
+    {
+      "route": "/account",
+      "file": "apps/web/src/app/account/page.tsx"
+    },
+    {
+      "route": "/activate",
+      "file": "apps/web/src/app/activate/page.tsx"
+    },
+    {
+      "route": "/admin",
+      "file": "apps/web/src/app/admin/page.tsx"
+    },
+    {
+      "route": "/api/[...parts]",
+      "file": "apps/web/src/app/api/[...parts]/route.ts"
+    },
+    {
+      "route": "/cart",
+      "file": "apps/web/src/app/cart/page.tsx"
+    },
+    {
+      "route": "/checkout",
+      "file": "apps/web/src/app/checkout/page.tsx"
+    },
+    {
+      "route": "/healthz",
+      "file": "apps/web/src/app/healthz/route.ts"
+    },
+    {
+      "route": "/login",
+      "file": "apps/web/src/app/login/page.tsx"
+    },
+    {
+      "route": "/orders/[id]",
+      "file": "apps/web/src/app/orders/[id]/page.tsx"
+    },
+    {
+      "route": "/owner",
+      "file": "apps/web/src/app/owner/page.tsx"
+    },
+    {
+      "route": "/",
+      "file": "apps/web/src/app/page.tsx"
+    },
+    {
+      "route": "/products/[id]",
+      "file": "apps/web/src/app/products/[id]/page.tsx"
+    },
+    {
+      "route": "/products",
+      "file": "apps/web/src/app/products/page.tsx"
+    },
+    {
+      "route": "/staff",
+      "file": "apps/web/src/app/staff/page.tsx"
+    }
+  ],
+  "components": [
+    {
+      "file": "apps/web/src/app/account/page.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 15
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/app/cart/page.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 11,
+          "attributes": {
+            "href": "/"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/app/checkout/page.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 12,
+          "attributes": {
+            "href": "/cart"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/app/error.tsx",
+      "elements": [
+        {
+          "tag": "button",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/app/login/page.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 19,
+          "attributes": {
+            "href": "/"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/app/not-found.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 2,
+          "attributes": {
+            "href": "/"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/app/orders/[id]/page.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 14,
+          "attributes": {
+            "href": "/account"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/app/page.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 14,
+          "attributes": {
+            "href": "#san-pham"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 14,
+          "attributes": {
+            "href": "#tu-van"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 48,
+          "attributes": {
+            "role": "search"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 49,
+          "attributes": {
+            "aria-label": "Tìm sản phẩm",
+            "name": "q"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 50,
+          "attributes": {
+            "type": "hidden",
+            "name": "category"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 51,
+          "attributes": {
+            "type": "submit",
+            "aria-label": "Tìm kiếm"
+          }
+        },
+        {
+          "tag": "nav",
+          "line": 54,
+          "attributes": {
+            "aria-label": "Lọc theo danh mục"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 54
+        },
+        {
+          "tag": "a",
+          "line": 55
+        },
+        {
+          "tag": "a",
+          "line": 56
+        },
+        {
+          "tag": "a",
+          "line": 60,
+          "attributes": {
+            "href": "/#san-pham"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 61
+        },
+        {
+          "tag": "Assistant",
+          "line": 69
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/app/products/[id]/page.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 18,
+          "attributes": {
+            "href": "/"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 18,
+          "attributes": {
+            "href": "/products"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/app/products/page.tsx",
+      "elements": [
+        {
+          "tag": "form",
+          "line": 29
+        },
+        {
+          "tag": "input",
+          "line": 30,
+          "attributes": {
+            "name": "q",
+            "type": "search"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 31,
+          "attributes": {
+            "name": "category"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 34,
+          "attributes": {
+            "name": "facet"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 36,
+          "attributes": {
+            "name": "value"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 38,
+          "attributes": {
+            "name": "sort"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 40,
+          "attributes": {
+            "type": "submit"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 41,
+          "attributes": {
+            "href": "/products"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 44,
+          "attributes": {
+            "href": "/"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 46,
+          "attributes": {
+            "title": "Lọc sản phẩm"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 51
+        },
+        {
+          "tag": "a",
+          "line": 55,
+          "attributes": {
+            "href": "/products"
+          }
+        },
+        {
+          "tag": "nav",
+          "line": 56,
+          "attributes": {
+            "aria-label": "Phân trang"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 56
+        },
+        {
+          "tag": "a",
+          "line": 57
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/admin-workspace.tsx",
+      "elements": [
+        {
+          "tag": "input",
+          "line": 48,
+          "attributes": {
+            "aria-label": "Tìm cửa hàng"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 49,
+          "attributes": {
+            "aria-label": "Lọc trạng thái cửa hàng"
+          }
+        },
+        {
+          "tag": "table",
+          "line": 53
+        },
+        {
+          "tag": "a",
+          "line": 56
+        },
+        {
+          "tag": "button",
+          "line": 59,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Empty",
+          "line": 60
+        },
+        {
+          "tag": "button",
+          "line": 67
+        },
+        {
+          "tag": "button",
+          "line": 68
+        },
+        {
+          "tag": "Metric",
+          "line": 73,
+          "attributes": {
+            "title": "Cửa hàng"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 74,
+          "attributes": {
+            "title": "Đang hoạt động"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 75,
+          "attributes": {
+            "title": "Tạm dừng"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 76,
+          "attributes": {
+            "title": "Quota AI đã cấp"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 77
+        },
+        {
+          "tag": "button",
+          "line": 112,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 113
+        },
+        {
+          "tag": "input",
+          "line": 114,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 115,
+          "attributes": {
+            "name": "slug"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 116,
+          "attributes": {
+            "name": "industry"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 117,
+          "attributes": {
+            "name": "theme"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 118,
+          "attributes": {
+            "name": "layout"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 119,
+          "attributes": {
+            "name": "ownerName"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 120,
+          "attributes": {
+            "name": "ownerEmail",
+            "type": "email"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 121,
+          "attributes": {
+            "name": "ownerPassword",
+            "type": "password"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 124,
+          "attributes": {
+            "name": "status"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 125,
+          "attributes": {
+            "name": "aiLimit",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 126
+        },
+        {
+          "tag": "button",
+          "line": 126,
+          "attributes": {
+            "type": "submit"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ai-platform/business-tasks.tsx",
+      "elements": [
+        {
+          "tag": "button",
+          "line": 35
+        },
+        {
+          "tag": "button",
+          "line": 36
+        },
+        {
+          "tag": "form",
+          "line": 40
+        },
+        {
+          "tag": "input",
+          "line": 44,
+          "attributes": {
+            "name": "from",
+            "type": "date"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 45,
+          "attributes": {
+            "name": "to",
+            "type": "date"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 46
+        },
+        {
+          "tag": "Feedback",
+          "line": 48
+        },
+        {
+          "tag": "Data",
+          "line": 51
+        },
+        {
+          "tag": "button",
+          "line": 53
+        },
+        {
+          "tag": "form",
+          "line": 62
+        },
+        {
+          "tag": "textarea",
+          "line": 62
+        },
+        {
+          "tag": "button",
+          "line": 65,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 66
+        },
+        {
+          "tag": "button",
+          "line": 72
+        },
+        {
+          "tag": "Data",
+          "line": 73
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ai-platform/business-ui.tsx",
+      "elements": [
+        {
+          "tag": "Data",
+          "line": 15
+        },
+        {
+          "tag": "button",
+          "line": 22
+        },
+        {
+          "tag": "form",
+          "line": 29
+        },
+        {
+          "tag": "input",
+          "line": 34,
+          "attributes": {
+            "type": "checkbox",
+            "name": "product"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 35,
+          "attributes": {
+            "type": "checkbox",
+            "name": "operations"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 36
+        },
+        {
+          "tag": "Feedback",
+          "line": 37
+        },
+        {
+          "tag": "Data",
+          "line": 42
+        },
+        {
+          "tag": "Dialog",
+          "line": 46,
+          "attributes": {
+            "label": "Cấu hình Page mô phỏng",
+            "title": "Page Facebook mô phỏng"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 50,
+          "attributes": {
+            "label": "Tạo chiến dịch",
+            "title": "Tạo chiến dịch Facebook mô phỏng"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 62
+        },
+        {
+          "tag": "input",
+          "line": 67,
+          "attributes": {
+            "name": "label"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 68,
+          "attributes": {
+            "name": "enabled",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 69
+        },
+        {
+          "tag": "Feedback",
+          "line": 70
+        },
+        {
+          "tag": "Data",
+          "line": 77
+        },
+        {
+          "tag": "form",
+          "line": 77
+        },
+        {
+          "tag": "input",
+          "line": 82,
+          "attributes": {
+            "name": "title"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 83,
+          "attributes": {
+            "name": "productId"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 85,
+          "attributes": {
+            "type": "datetime-local",
+            "name": "publishAt"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 86
+        },
+        {
+          "tag": "Feedback",
+          "line": 87
+        },
+        {
+          "tag": "button",
+          "line": 106,
+          "attributes": {
+            "aria-label": "Tháng trước"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 107,
+          "attributes": {
+            "aria-label": "Tháng sau"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 114
+        },
+        {
+          "tag": "button",
+          "line": 124
+        },
+        {
+          "tag": "Data",
+          "line": 131
+        },
+        {
+          "tag": "button",
+          "line": 133
+        },
+        {
+          "tag": "Feedback",
+          "line": 136
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ai-platform/chat.tsx",
+      "elements": [
+        {
+          "tag": "form",
+          "line": 49
+        },
+        {
+          "tag": "input",
+          "line": 50,
+          "attributes": {
+            "type": "number",
+            "name": "quantity"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 51
+        },
+        {
+          "tag": "Feedback",
+          "line": 52
+        },
+        {
+          "tag": "Photo",
+          "line": 72
+        },
+        {
+          "tag": "a",
+          "line": 73
+        },
+        {
+          "tag": "a",
+          "line": 78,
+          "attributes": {
+            "href": "/checkout"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 79
+        },
+        {
+          "tag": "form",
+          "line": 100
+        },
+        {
+          "tag": "button",
+          "line": 102,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 106
+        },
+        {
+          "tag": "button",
+          "line": 108
+        },
+        {
+          "tag": "Feedback",
+          "line": 109
+        },
+        {
+          "tag": "button",
+          "line": 118
+        },
+        {
+          "tag": "Feedback",
+          "line": 122
+        },
+        {
+          "tag": "Data",
+          "line": 123
+        },
+        {
+          "tag": "select",
+          "line": 124
+        },
+        {
+          "tag": "Data",
+          "line": 134
+        },
+        {
+          "tag": "button",
+          "line": 144
+        },
+        {
+          "tag": "Dialog",
+          "line": 147,
+          "attributes": {
+            "label": "Xóa hội thoại",
+            "title": "Xóa lịch sử hội thoại"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 148
+        },
+        {
+          "tag": "Feedback",
+          "line": 150
+        },
+        {
+          "tag": "Feedback",
+          "line": 152
+        },
+        {
+          "tag": "a",
+          "line": 157,
+          "attributes": {
+            "href": "/login?next=/account"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 158,
+          "attributes": {
+            "title": "Hội thoại tư vấn"
+          }
+        },
+        {
+          "tag": "ShoppingChat",
+          "line": 159
+        },
+        {
+          "tag": "Data",
+          "line": 168
+        },
+        {
+          "tag": "button",
+          "line": 169
+        },
+        {
+          "tag": "Data",
+          "line": 186
+        },
+        {
+          "tag": "button",
+          "line": 188
+        },
+        {
+          "tag": "button",
+          "line": 191
+        },
+        {
+          "tag": "Feedback",
+          "line": 195
+        },
+        {
+          "tag": "Data",
+          "line": 204
+        },
+        {
+          "tag": "form",
+          "line": 204
+        },
+        {
+          "tag": "select",
+          "line": 206,
+          "attributes": {
+            "name": "id"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 208
+        },
+        {
+          "tag": "button",
+          "line": 209
+        },
+        {
+          "tag": "button",
+          "line": 210
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ai-platform/common.tsx",
+      "elements": [
+        {
+          "tag": "nav",
+          "line": 40
+        },
+        {
+          "tag": "button",
+          "line": 41,
+          "attributes": {
+            "type": "button"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ai-platform/groq-ui.tsx",
+      "elements": [
+        {
+          "tag": "Data",
+          "line": 18
+        },
+        {
+          "tag": "Dialog",
+          "line": 19,
+          "attributes": {
+            "label": "Xác nhận điều kiện thử nghiệm",
+            "title": "Cấp phép thử Groq"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 32
+        },
+        {
+          "tag": "form",
+          "line": 51
+        },
+        {
+          "tag": "input",
+          "line": 62,
+          "attributes": {
+            "name": "reference"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 63,
+          "attributes": {
+            "name": "workflowAgent"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 67,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 68,
+          "attributes": {
+            "name": "itpm",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 69,
+          "attributes": {
+            "name": "otpm",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 70,
+          "attributes": {
+            "name": "approvedCalls",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 72,
+          "attributes": {
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 73,
+          "attributes": {
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 74
+        },
+        {
+          "tag": "button",
+          "line": 75,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 78
+        },
+        {
+          "tag": "form",
+          "line": 83
+        },
+        {
+          "tag": "select",
+          "line": 90,
+          "attributes": {
+            "name": "fixture"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 92
+        },
+        {
+          "tag": "Feedback",
+          "line": 93
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ai-platform/knowledge-ui.tsx",
+      "elements": [
+        {
+          "tag": "Dialog",
+          "line": 17,
+          "attributes": {
+            "label": "Tạo tài liệu",
+            "title": "Tạo tài liệu tri thức"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 20
+        },
+        {
+          "tag": "button",
+          "line": 21
+        },
+        {
+          "tag": "table",
+          "line": 23
+        },
+        {
+          "tag": "button",
+          "line": 25
+        },
+        {
+          "tag": "form",
+          "line": 44
+        },
+        {
+          "tag": "input",
+          "line": 45,
+          "attributes": {
+            "name": "title"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 46,
+          "attributes": {
+            "name": "kind"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 48,
+          "attributes": {
+            "name": "audience"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 51,
+          "attributes": {
+            "name": "format"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 53,
+          "attributes": {
+            "type": "file"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 60
+        },
+        {
+          "tag": "Feedback",
+          "line": 61
+        },
+        {
+          "tag": "button",
+          "line": 61
+        },
+        {
+          "tag": "Data",
+          "line": 74
+        },
+        {
+          "tag": "select",
+          "line": 77
+        },
+        {
+          "tag": "Dialog",
+          "line": 80,
+          "attributes": {
+            "label": "Sửa bản mới nhất",
+            "title": "Tạo phiên bản tri thức mới"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 83,
+          "attributes": {
+            "label": "Kích hoạt bản mới nhất",
+            "title": "Duyệt và kích hoạt tri thức"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 85
+        },
+        {
+          "tag": "Feedback",
+          "line": 86
+        },
+        {
+          "tag": "button",
+          "line": 88
+        },
+        {
+          "tag": "button",
+          "line": 89
+        },
+        {
+          "tag": "Dialog",
+          "line": 90,
+          "attributes": {
+            "label": "Xóa tài liệu",
+            "title": "Xóa lịch sử tài liệu"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 92
+        },
+        {
+          "tag": "Feedback",
+          "line": 94
+        },
+        {
+          "tag": "Feedback",
+          "line": 97
+        },
+        {
+          "tag": "form",
+          "line": 106
+        },
+        {
+          "tag": "input",
+          "line": 113,
+          "attributes": {
+            "name": "title"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 114,
+          "attributes": {
+            "name": "kind"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 117
+        },
+        {
+          "tag": "input",
+          "line": 119,
+          "attributes": {
+            "name": "time",
+            "type": "time"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 120,
+          "attributes": {
+            "name": "weekday"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 122,
+          "attributes": {
+            "name": "timezone"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 123,
+          "attributes": {
+            "name": "missed"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 125,
+          "attributes": {
+            "name": "enabled",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 126
+        },
+        {
+          "tag": "button",
+          "line": 126
+        },
+        {
+          "tag": "Dialog",
+          "line": 132,
+          "attributes": {
+            "label": "Thêm lịch",
+            "title": "Tạo lịch báo cáo"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 133
+        },
+        {
+          "tag": "Dialog",
+          "line": 137,
+          "attributes": {
+            "label": "Sửa lịch"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ai-platform/platform-center.tsx",
+      "elements": [
+        {
+          "tag": "Data",
+          "line": 36
+        },
+        {
+          "tag": "Metric",
+          "line": 37,
+          "attributes": {
+            "title": "Shop có workflow"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 38,
+          "attributes": {
+            "title": "Tổng workflow"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 39,
+          "attributes": {
+            "title": "Trong hàng đợi"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 40,
+          "attributes": {
+            "title": "Thất bại"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 58,
+          "attributes": {
+            "label": "Thêm provider",
+            "title": "Đăng ký provider"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 59
+        },
+        {
+          "tag": "Dialog",
+          "line": 65
+        },
+        {
+          "tag": "form",
+          "line": 72
+        },
+        {
+          "tag": "input",
+          "line": 77,
+          "attributes": {
+            "name": "key"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 78,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 79
+        },
+        {
+          "tag": "input",
+          "line": 81,
+          "attributes": {
+            "name": "secretRef"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 83,
+          "attributes": {
+            "name": "enabled",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 84
+        },
+        {
+          "tag": "button",
+          "line": 84
+        },
+        {
+          "tag": "Dialog",
+          "line": 94,
+          "attributes": {
+            "label": "Thêm model",
+            "title": "Đăng ký model"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 95
+        },
+        {
+          "tag": "Dialog",
+          "line": 99
+        },
+        {
+          "tag": "Data",
+          "line": 106
+        },
+        {
+          "tag": "Dialog",
+          "line": 107,
+          "attributes": {
+            "title": "Chọn model cho nhiệm vụ"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 117
+        },
+        {
+          "tag": "Feedback",
+          "line": 119
+        },
+        {
+          "tag": "form",
+          "line": 132
+        },
+        {
+          "tag": "select",
+          "line": 133,
+          "attributes": {
+            "name": "provider"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 135,
+          "attributes": {
+            "name": "modelId"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 136,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 138,
+          "attributes": {
+            "type": "checkbox",
+            "name": "capability"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 139,
+          "attributes": {
+            "name": "context",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 140,
+          "attributes": {
+            "name": "output",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 141,
+          "attributes": {
+            "name": "rpm",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 142,
+          "attributes": {
+            "name": "input",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 143,
+          "attributes": {
+            "name": "price",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 144,
+          "attributes": {
+            "type": "checkbox",
+            "name": "enabled"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 145
+        },
+        {
+          "tag": "button",
+          "line": 145
+        },
+        {
+          "tag": "form",
+          "line": 150
+        },
+        {
+          "tag": "select",
+          "line": 156,
+          "attributes": {
+            "name": "model"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 157,
+          "attributes": {
+            "name": "fallback"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 159
+        },
+        {
+          "tag": "button",
+          "line": 159
+        },
+        {
+          "tag": "select",
+          "line": 165
+        },
+        {
+          "tag": "Data",
+          "line": 171
+        },
+        {
+          "tag": "form",
+          "line": 178
+        },
+        {
+          "tag": "input",
+          "line": 184,
+          "attributes": {
+            "name": "enabled",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 186,
+          "attributes": {
+            "name": "daily",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 187,
+          "attributes": {
+            "name": "concurrency",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 188,
+          "attributes": {
+            "name": "retention",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 189
+        },
+        {
+          "tag": "button",
+          "line": 189
+        },
+        {
+          "tag": "Data",
+          "line": 194
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ai-platform/shop-center.tsx",
+      "elements": [
+        {
+          "tag": "Data",
+          "line": 57
+        },
+        {
+          "tag": "Metric",
+          "line": 59,
+          "attributes": {
+            "title": "Đang xử lý"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 60,
+          "attributes": {
+            "title": "Đã hoàn tất"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 61,
+          "attributes": {
+            "title": "Chờ duyệt"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 62,
+          "attributes": {
+            "title": "Chờ nhân viên"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 64
+        },
+        {
+          "tag": "form",
+          "line": 75
+        },
+        {
+          "tag": "input",
+          "line": 81,
+          "attributes": {
+            "type": "checkbox",
+            "name": "enabled"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 82,
+          "attributes": {
+            "type": "checkbox",
+            "name": "inventory"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 83
+        },
+        {
+          "tag": "button",
+          "line": 83
+        },
+        {
+          "tag": "Data",
+          "line": 89
+        },
+        {
+          "tag": "Dialog",
+          "line": 96
+        },
+        {
+          "tag": "form",
+          "line": 105
+        },
+        {
+          "tag": "input",
+          "line": 112,
+          "attributes": {
+            "name": "enabled",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 113,
+          "attributes": {
+            "name": "tools",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 114,
+          "attributes": {
+            "name": "day",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 115
+        },
+        {
+          "tag": "button",
+          "line": 115
+        },
+        {
+          "tag": "form",
+          "line": 123
+        },
+        {
+          "tag": "select",
+          "line": 127,
+          "attributes": {
+            "name": "tenant"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 128,
+          "attributes": {
+            "name": "agent"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 129,
+          "attributes": {
+            "name": "provider"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 130,
+          "attributes": {
+            "name": "model"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 131,
+          "attributes": {
+            "type": "date",
+            "name": "from"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 131,
+          "attributes": {
+            "type": "date",
+            "name": "to"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 132
+        },
+        {
+          "tag": "Data",
+          "line": 134
+        },
+        {
+          "tag": "table",
+          "line": 137
+        },
+        {
+          "tag": "form",
+          "line": 154
+        },
+        {
+          "tag": "select",
+          "line": 159
+        },
+        {
+          "tag": "Data",
+          "line": 163
+        },
+        {
+          "tag": "select",
+          "line": 163
+        },
+        {
+          "tag": "Feedback",
+          "line": 166
+        },
+        {
+          "tag": "button",
+          "line": 166
+        },
+        {
+          "tag": "Dialog",
+          "line": 174,
+          "attributes": {
+            "label": "Tạo công việc AI",
+            "title": "Khởi tạo quy trình"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 175
+        },
+        {
+          "tag": "form",
+          "line": 177
+        },
+        {
+          "tag": "select",
+          "line": 181,
+          "attributes": {
+            "name": "tenant"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 182,
+          "attributes": {
+            "name": "kind"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 183,
+          "attributes": {
+            "name": "state"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 185
+        },
+        {
+          "tag": "Data",
+          "line": 187
+        },
+        {
+          "tag": "button",
+          "line": 189
+        },
+        {
+          "tag": "Data",
+          "line": 201
+        },
+        {
+          "tag": "Dialog",
+          "line": 218,
+          "attributes": {
+            "label": "Hủy quy trình",
+            "title": "Dừng quy trình AI"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 220
+        },
+        {
+          "tag": "Feedback",
+          "line": 222
+        },
+        {
+          "tag": "Data",
+          "line": 230
+        },
+        {
+          "tag": "Dialog",
+          "line": 233
+        },
+        {
+          "tag": "form",
+          "line": 261
+        },
+        {
+          "tag": "select",
+          "line": 262
+        },
+        {
+          "tag": "textarea",
+          "line": 266,
+          "attributes": {
+            "name": "reason"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 267
+        },
+        {
+          "tag": "Feedback",
+          "line": 268
+        },
+        {
+          "tag": "Feedback",
+          "line": 276
+        },
+        {
+          "tag": "Data",
+          "line": 277
+        },
+        {
+          "tag": "button",
+          "line": 280
+        },
+        {
+          "tag": "button",
+          "line": 283
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ai-platform/support-ui.tsx",
+      "elements": [
+        {
+          "tag": "Dialog",
+          "line": 16,
+          "attributes": {
+            "label": "Gửi yêu cầu hỗ trợ AI",
+            "title": "Yêu cầu hỗ trợ AI"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 17
+        },
+        {
+          "tag": "form",
+          "line": 29
+        },
+        {
+          "tag": "select",
+          "line": 36,
+          "attributes": {
+            "name": "topic"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 37
+        },
+        {
+          "tag": "select",
+          "line": 37
+        },
+        {
+          "tag": "input",
+          "line": 40,
+          "attributes": {
+            "name": "grant",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 42
+        },
+        {
+          "tag": "button",
+          "line": 42
+        },
+        {
+          "tag": "button",
+          "line": 52
+        },
+        {
+          "tag": "button",
+          "line": 53
+        },
+        {
+          "tag": "Dialog",
+          "line": 55,
+          "attributes": {
+            "label": "Xem trace kỹ thuật",
+            "title": "Trace đã được chia sẻ"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 60
+        },
+        {
+          "tag": "button",
+          "line": 62
+        },
+        {
+          "tag": "Feedback",
+          "line": 64
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/ai-ui.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 36
+        },
+        {
+          "tag": "form",
+          "line": 79
+        },
+        {
+          "tag": "input",
+          "line": 80,
+          "attributes": {
+            "name": "text"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 81
+        },
+        {
+          "tag": "button",
+          "line": 82
+        },
+        {
+          "tag": "a",
+          "line": 83,
+          "attributes": {
+            "href": "/login"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/account-ui.tsx",
+      "elements": [
+        {
+          "tag": "nav",
+          "line": 21,
+          "attributes": {
+            "aria-label": "Tài khoản"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 22
+        },
+        {
+          "tag": "Inbox",
+          "line": 26
+        },
+        {
+          "tag": "ShoppingChat",
+          "line": 27
+        },
+        {
+          "tag": "form",
+          "line": 38
+        },
+        {
+          "tag": "input",
+          "line": 38,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 39
+        },
+        {
+          "tag": "Feedback",
+          "line": 39
+        },
+        {
+          "tag": "button",
+          "line": 39
+        },
+        {
+          "tag": "Assistant",
+          "line": 44
+        },
+        {
+          "tag": "Data",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/catalog-admin.tsx",
+      "elements": [
+        {
+          "tag": "form",
+          "line": 22
+        },
+        {
+          "tag": "input",
+          "line": 31,
+          "attributes": {
+            "name": "file",
+            "type": "file"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 33
+        },
+        {
+          "tag": "button",
+          "line": 33
+        },
+        {
+          "tag": "Dialog",
+          "line": 42,
+          "attributes": {
+            "label": "Thêm danh mục con",
+            "title": "Thêm danh mục"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 42
+        },
+        {
+          "tag": "form",
+          "line": 42
+        },
+        {
+          "tag": "input",
+          "line": 48,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 49,
+          "attributes": {
+            "name": "slug"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 50,
+          "attributes": {
+            "name": "parentId"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 52
+        },
+        {
+          "tag": "button",
+          "line": 52
+        },
+        {
+          "tag": "Dialog",
+          "line": 53,
+          "attributes": {
+            "label": "Thêm thuộc tính",
+            "title": "Định nghĩa thuộc tính"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 53
+        },
+        {
+          "tag": "input",
+          "line": 58,
+          "attributes": {
+            "name": "key"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 59,
+          "attributes": {
+            "name": "label"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 60,
+          "attributes": {
+            "name": "choices"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 61,
+          "attributes": {
+            "name": "filterable",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 62
+        },
+        {
+          "tag": "button",
+          "line": 62
+        },
+        {
+          "tag": "Data",
+          "line": 64
+        },
+        {
+          "tag": "Data",
+          "line": 66
+        },
+        {
+          "tag": "Data",
+          "line": 78
+        },
+        {
+          "tag": "Badge",
+          "line": 81
+        },
+        {
+          "tag": "table",
+          "line": 83
+        },
+        {
+          "tag": "Dialog",
+          "line": 86,
+          "attributes": {
+            "label": "Sửa SKU"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 90,
+          "attributes": {
+            "label": "Thêm biến thể",
+            "title": "Thêm biến thể"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 91,
+          "attributes": {
+            "label": "Album ảnh",
+            "title": "Album hình ảnh"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 93,
+          "attributes": {
+            "title": "Cập nhật trạng thái đăng bán"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 95
+        },
+        {
+          "tag": "button",
+          "line": 95
+        },
+        {
+          "tag": "form",
+          "line": 105
+        },
+        {
+          "tag": "input",
+          "line": 112,
+          "attributes": {
+            "name": "sku"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 113,
+          "attributes": {
+            "name": "price",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 114,
+          "attributes": {
+            "name": "reorderPoint",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 115,
+          "attributes": {
+            "name": "asset"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 118
+        },
+        {
+          "tag": "input",
+          "line": 120
+        },
+        {
+          "tag": "input",
+          "line": 121,
+          "attributes": {
+            "name": "active",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 122
+        },
+        {
+          "tag": "button",
+          "line": 122
+        },
+        {
+          "tag": "select",
+          "line": 130
+        },
+        {
+          "tag": "form",
+          "line": 132
+        },
+        {
+          "tag": "Photo",
+          "line": 135
+        },
+        {
+          "tag": "input",
+          "line": 136
+        },
+        {
+          "tag": "button",
+          "line": 137,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 139
+        },
+        {
+          "tag": "button",
+          "line": 139
+        },
+        {
+          "tag": "Data",
+          "line": 148
+        },
+        {
+          "tag": "Dialog",
+          "line": 157,
+          "attributes": {
+            "label": "Xem trước giao diện",
+            "title": "Xem trước bản nháp"
+          }
+        },
+        {
+          "tag": "Photo",
+          "line": 158
+        },
+        {
+          "tag": "Dialog",
+          "line": 161,
+          "attributes": {
+            "label": "Tải ảnh logo",
+            "title": "Tải ảnh theo thương hiệu"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 162
+        },
+        {
+          "tag": "select",
+          "line": 165
+        },
+        {
+          "tag": "input",
+          "line": 167,
+          "attributes": {
+            "type": "color"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 168
+        },
+        {
+          "tag": "select",
+          "line": 170
+        },
+        {
+          "tag": "input",
+          "line": 172
+        },
+        {
+          "tag": "input",
+          "line": 173,
+          "attributes": {
+            "type": "url"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 174
+        },
+        {
+          "tag": "input",
+          "line": 175
+        },
+        {
+          "tag": "input",
+          "line": 177,
+          "attributes": {
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 179
+        },
+        {
+          "tag": "input",
+          "line": 180,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 181,
+          "attributes": {
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 185,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 188
+        },
+        {
+          "tag": "button",
+          "line": 188
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/checkout-ui.tsx",
+      "elements": [
+        {
+          "tag": "form",
+          "line": 22
+        },
+        {
+          "tag": "input",
+          "line": 23,
+          "attributes": {
+            "name": "recipient"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 24,
+          "attributes": {
+            "name": "phone",
+            "type": "tel"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 25,
+          "attributes": {
+            "name": "city"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 26,
+          "attributes": {
+            "name": "ward"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 27,
+          "attributes": {
+            "name": "street"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 28
+        },
+        {
+          "tag": "button",
+          "line": 28,
+          "attributes": {
+            "type": "submit"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 35,
+          "attributes": {
+            "label": "Thêm địa chỉ",
+            "title": "Địa chỉ nhận hàng"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 36
+        },
+        {
+          "tag": "Data",
+          "line": 37
+        },
+        {
+          "tag": "Dialog",
+          "line": 39,
+          "attributes": {
+            "label": "Sửa địa chỉ",
+            "title": "Cập nhật địa chỉ"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 40,
+          "attributes": {
+            "label": "Xóa địa chỉ",
+            "title": "Xóa địa chỉ đã lưu"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 42
+        },
+        {
+          "tag": "Feedback",
+          "line": 44
+        },
+        {
+          "tag": "Data",
+          "line": 56
+        },
+        {
+          "tag": "Feedback",
+          "line": 57
+        },
+        {
+          "tag": "Photo",
+          "line": 59
+        },
+        {
+          "tag": "a",
+          "line": 60
+        },
+        {
+          "tag": "form",
+          "line": 65
+        },
+        {
+          "tag": "input",
+          "line": 66,
+          "attributes": {
+            "name": "quantity",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 67
+        },
+        {
+          "tag": "button",
+          "line": 68,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 72,
+          "attributes": {
+            "href": "/checkout"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 73,
+          "attributes": {
+            "href": "/products"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 74,
+          "attributes": {
+            "href": "/products"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 120
+        },
+        {
+          "tag": "Feedback",
+          "line": 122
+        },
+        {
+          "tag": "Data",
+          "line": 123
+        },
+        {
+          "tag": "Dialog",
+          "line": 126,
+          "attributes": {
+            "label": "Thêm địa chỉ",
+            "title": "Địa chỉ nhận hàng"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 127
+        },
+        {
+          "tag": "Data",
+          "line": 128
+        },
+        {
+          "tag": "select",
+          "line": 128
+        },
+        {
+          "tag": "input",
+          "line": 132,
+          "attributes": {
+            "type": "radio",
+            "name": "delivery"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 134,
+          "attributes": {
+            "type": "radio",
+            "name": "delivery"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 139,
+          "attributes": {
+            "type": "radio",
+            "name": "payment"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 141,
+          "attributes": {
+            "type": "radio",
+            "name": "payment"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 145
+        },
+        {
+          "tag": "button",
+          "line": 159,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 160
+        },
+        {
+          "tag": "a",
+          "line": 161,
+          "attributes": {
+            "href": "/products"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/frame.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 22,
+          "attributes": {
+            "href": "#noi-dung-shop"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 24,
+          "attributes": {
+            "href": "/"
+          }
+        },
+        {
+          "tag": "nav",
+          "line": 27,
+          "attributes": {
+            "aria-label": "Điều hướng cửa hàng"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 27,
+          "attributes": {
+            "href": "/products"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 27,
+          "attributes": {
+            "href": "#tu-van"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 28
+        },
+        {
+          "tag": "a",
+          "line": 29,
+          "attributes": {
+            "href": "/cart",
+            "aria-label": "Giỏ hàng"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 35,
+          "attributes": {
+            "href": "/account?view=support"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 38,
+          "attributes": {
+            "href": "/products"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 38,
+          "attributes": {
+            "href": "/account?view=support"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 39
+        },
+        {
+          "tag": "Dialog",
+          "line": 45,
+          "attributes": {
+            "title": "Trợ lý mua sắm"
+          }
+        },
+        {
+          "tag": "Assistant",
+          "line": 46
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/inventory-ui.tsx",
+      "elements": [
+        {
+          "tag": "Data",
+          "line": 14
+        },
+        {
+          "tag": "table",
+          "line": 14
+        },
+        {
+          "tag": "form",
+          "line": 24
+        },
+        {
+          "tag": "input",
+          "line": 35,
+          "attributes": {
+            "name": "physical",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 36,
+          "attributes": {
+            "name": "reason"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 37
+        },
+        {
+          "tag": "button",
+          "line": 37
+        },
+        {
+          "tag": "form",
+          "line": 45
+        },
+        {
+          "tag": "input",
+          "line": 46,
+          "attributes": {
+            "name": "q"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 47
+        },
+        {
+          "tag": "Data",
+          "line": 49
+        },
+        {
+          "tag": "table",
+          "line": 50
+        },
+        {
+          "tag": "Dialog",
+          "line": 54,
+          "attributes": {
+            "label": "Sổ biến động"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 55,
+          "attributes": {
+            "label": "Kiểm kê"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 63
+        },
+        {
+          "tag": "input",
+          "line": 70,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 71,
+          "attributes": {
+            "name": "contact"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 72,
+          "attributes": {
+            "name": "email",
+            "type": "email"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 73,
+          "attributes": {
+            "name": "note"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 74,
+          "attributes": {
+            "name": "active",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 75
+        },
+        {
+          "tag": "button",
+          "line": 75
+        },
+        {
+          "tag": "input",
+          "line": 85,
+          "attributes": {
+            "type": "search"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 87
+        },
+        {
+          "tag": "Data",
+          "line": 100
+        },
+        {
+          "tag": "form",
+          "line": 102
+        },
+        {
+          "tag": "input",
+          "line": 105,
+          "attributes": {
+            "name": "vendorSku"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 106,
+          "attributes": {
+            "name": "unitCost",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 107
+        },
+        {
+          "tag": "button",
+          "line": 107
+        },
+        {
+          "tag": "Data",
+          "line": 108
+        },
+        {
+          "tag": "Badge",
+          "line": 110
+        },
+        {
+          "tag": "Dialog",
+          "line": 118,
+          "attributes": {
+            "label": "Thêm nhà cung cấp",
+            "title": "Tạo hồ sơ nhà cung cấp"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 119
+        },
+        {
+          "tag": "Dialog",
+          "line": 122,
+          "attributes": {
+            "label": "Sửa hồ sơ"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 123,
+          "attributes": {
+            "label": "Hàng cung cấp và lịch sử"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 131
+        },
+        {
+          "tag": "form",
+          "line": 131
+        },
+        {
+          "tag": "select",
+          "line": 136,
+          "attributes": {
+            "name": "supplierId"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 140,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 141,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 142,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 143,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 144,
+          "attributes": {
+            "name": "note"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 144
+        },
+        {
+          "tag": "button",
+          "line": 145
+        },
+        {
+          "tag": "form",
+          "line": 163
+        },
+        {
+          "tag": "input",
+          "line": 166,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 167,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 169,
+          "attributes": {
+            "name": "expense",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 170,
+          "attributes": {
+            "name": "note"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 170
+        },
+        {
+          "tag": "button",
+          "line": 171
+        },
+        {
+          "tag": "Data",
+          "line": 176
+        },
+        {
+          "tag": "Badge",
+          "line": 177
+        },
+        {
+          "tag": "table",
+          "line": 179
+        },
+        {
+          "tag": "Dialog",
+          "line": 182,
+          "attributes": {
+            "label": "Lập phiếu nhận",
+            "title": "Kiểm nhận hàng"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 192
+        },
+        {
+          "tag": "Dialog",
+          "line": 194,
+          "attributes": {
+            "label": "Tạo đơn nhập",
+            "title": "Tạo đơn nhập hàng"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 195
+        },
+        {
+          "tag": "table",
+          "line": 195
+        },
+        {
+          "tag": "button",
+          "line": 196
+        },
+        {
+          "tag": "Badge",
+          "line": 197
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/management.tsx",
+      "elements": [
+        {
+          "tag": "Data",
+          "line": 15
+        },
+        {
+          "tag": "button",
+          "line": 27,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 38
+        },
+        {
+          "tag": "Data",
+          "line": 40
+        },
+        {
+          "tag": "button",
+          "line": 41
+        },
+        {
+          "tag": "Badge",
+          "line": 41
+        },
+        {
+          "tag": "Data",
+          "line": 47
+        },
+        {
+          "tag": "Badge",
+          "line": 52
+        },
+        {
+          "tag": "table",
+          "line": 54
+        },
+        {
+          "tag": "Dialog",
+          "line": 57
+        },
+        {
+          "tag": "form",
+          "line": 65
+        },
+        {
+          "tag": "input",
+          "line": 74,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 75,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 77,
+          "attributes": {
+            "name": "amount",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 78,
+          "attributes": {
+            "name": "reference"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 79,
+          "attributes": {
+            "name": "note"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 79
+        },
+        {
+          "tag": "button",
+          "line": 80
+        },
+        {
+          "tag": "select",
+          "line": 94
+        },
+        {
+          "tag": "Data",
+          "line": 97
+        },
+        {
+          "tag": "button",
+          "line": 106,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 119,
+          "attributes": {
+            "label": "Ghi chi phí",
+            "title": "Ghi chứng từ chi phí"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 120
+        },
+        {
+          "tag": "input",
+          "line": 120,
+          "attributes": {
+            "name": "from",
+            "type": "date"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 121,
+          "attributes": {
+            "name": "to",
+            "type": "date"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 122,
+          "attributes": {
+            "name": "bucket"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 123
+        },
+        {
+          "tag": "Data",
+          "line": 124
+        },
+        {
+          "tag": "Metric",
+          "line": 125,
+          "attributes": {
+            "title": "Đơn đã tạo"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 126,
+          "attributes": {
+            "title": "Doanh thu đã ghi nhận"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 127,
+          "attributes": {
+            "title": "Tiền đã đối soát"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 128,
+          "attributes": {
+            "title": "Lợi nhuận"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 136,
+          "attributes": {
+            "label": "Xác nhận đủ chi phí",
+            "title": "Xác nhận chi phí theo kỳ"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 138
+        },
+        {
+          "tag": "button",
+          "line": 138
+        },
+        {
+          "tag": "table",
+          "line": 145
+        },
+        {
+          "tag": "form",
+          "line": 161
+        },
+        {
+          "tag": "input",
+          "line": 165,
+          "attributes": {
+            "name": "day",
+            "type": "date"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 166,
+          "attributes": {
+            "name": "amount",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 167,
+          "attributes": {
+            "name": "note"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 168
+        },
+        {
+          "tag": "button",
+          "line": 168
+        },
+        {
+          "tag": "form",
+          "line": 177
+        },
+        {
+          "tag": "input",
+          "line": 178,
+          "attributes": {
+            "name": "q"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 178
+        },
+        {
+          "tag": "Data",
+          "line": 179
+        },
+        {
+          "tag": "table",
+          "line": 179
+        },
+        {
+          "tag": "Data",
+          "line": 190
+        },
+        {
+          "tag": "form",
+          "line": 190
+        },
+        {
+          "tag": "input",
+          "line": 197,
+          "attributes": {
+            "type": "checkbox",
+            "name": "cod"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 198,
+          "attributes": {
+            "type": "checkbox",
+            "name": "onlineMock"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 199,
+          "attributes": {
+            "type": "checkbox",
+            "name": "manualShipping"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 200,
+          "attributes": {
+            "type": "checkbox",
+            "name": "ghnMock"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 201,
+          "attributes": {
+            "name": "manualFee",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 202,
+          "attributes": {
+            "name": "ghnFee",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 203
+        },
+        {
+          "tag": "button",
+          "line": 203
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/order-ui.tsx",
+      "elements": [
+        {
+          "tag": "button",
+          "line": 38
+        },
+        {
+          "tag": "a",
+          "line": 39
+        },
+        {
+          "tag": "button",
+          "line": 41
+        },
+        {
+          "tag": "form",
+          "line": 44
+        },
+        {
+          "tag": "input",
+          "line": 48,
+          "attributes": {
+            "name": "q"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 49,
+          "attributes": {
+            "name": "status"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 51,
+          "attributes": {
+            "name": "sort"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 52
+        },
+        {
+          "tag": "Data",
+          "line": 54
+        },
+        {
+          "tag": "table",
+          "line": 55
+        },
+        {
+          "tag": "Badge",
+          "line": 58
+        },
+        {
+          "tag": "Badge",
+          "line": 58
+        },
+        {
+          "tag": "Badge",
+          "line": 59
+        },
+        {
+          "tag": "Badge",
+          "line": 64
+        },
+        {
+          "tag": "Badge",
+          "line": 65
+        },
+        {
+          "tag": "Badge",
+          "line": 66
+        },
+        {
+          "tag": "Data",
+          "line": 75
+        },
+        {
+          "tag": "Badge",
+          "line": 92
+        },
+        {
+          "tag": "Badge",
+          "line": 93
+        },
+        {
+          "tag": "Photo",
+          "line": 96
+        },
+        {
+          "tag": "a",
+          "line": 96
+        },
+        {
+          "tag": "Badge",
+          "line": 109
+        },
+        {
+          "tag": "Dialog",
+          "line": 114,
+          "attributes": {
+            "label": "Mở thanh toán mô phỏng",
+            "title": "VNPAY mô phỏng cục bộ"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 117
+        },
+        {
+          "tag": "Feedback",
+          "line": 121
+        },
+        {
+          "tag": "Dialog",
+          "line": 126
+        },
+        {
+          "tag": "Dialog",
+          "line": 130,
+          "attributes": {
+            "label": "Yêu cầu đổi trả",
+            "title": "Yêu cầu đổi trả"
+          }
+        },
+        {
+          "tag": "Badge",
+          "line": 131
+        },
+        {
+          "tag": "a",
+          "line": 132
+        },
+        {
+          "tag": "form",
+          "line": 150
+        },
+        {
+          "tag": "input",
+          "line": 151,
+          "attributes": {
+            "name": "tracking"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 152,
+          "attributes": {
+            "name": "amount",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 153,
+          "attributes": {
+            "name": "reference"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 155,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 156,
+          "attributes": {
+            "name": "note"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 156
+        },
+        {
+          "tag": "button",
+          "line": 157
+        },
+        {
+          "tag": "form",
+          "line": 163
+        },
+        {
+          "tag": "input",
+          "line": 173,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 174,
+          "attributes": {
+            "name": "reason"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 174
+        },
+        {
+          "tag": "button",
+          "line": 175
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/platform-ui.tsx",
+      "elements": [
+        {
+          "tag": "button",
+          "line": 33,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 35
+        },
+        {
+          "tag": "input",
+          "line": 36
+        },
+        {
+          "tag": "select",
+          "line": 37
+        },
+        {
+          "tag": "select",
+          "line": 41
+        },
+        {
+          "tag": "select",
+          "line": 43
+        },
+        {
+          "tag": "input",
+          "line": 45
+        },
+        {
+          "tag": "input",
+          "line": 47
+        },
+        {
+          "tag": "input",
+          "line": 48,
+          "attributes": {
+            "type": "email"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 49,
+          "attributes": {
+            "type": "password"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 51,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 57
+        },
+        {
+          "tag": "button",
+          "line": 58,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 60
+        },
+        {
+          "tag": "a",
+          "line": 62
+        },
+        {
+          "tag": "Data",
+          "line": 69
+        },
+        {
+          "tag": "Metric",
+          "line": 70,
+          "attributes": {
+            "title": "Đang chờ"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 71,
+          "attributes": {
+            "title": "Đang chạy"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 72,
+          "attributes": {
+            "title": "Tác vụ có lý do xử lý"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 73,
+          "attributes": {
+            "title": "AI đã dùng"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/product.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 13
+        },
+        {
+          "tag": "Photo",
+          "line": 14
+        },
+        {
+          "tag": "a",
+          "line": 17
+        },
+        {
+          "tag": "a",
+          "line": 20
+        },
+        {
+          "tag": "Photo",
+          "line": 44
+        },
+        {
+          "tag": "Dialog",
+          "line": 45,
+          "attributes": {
+            "label": "Phóng to ảnh"
+          }
+        },
+        {
+          "tag": "Photo",
+          "line": 45
+        },
+        {
+          "tag": "button",
+          "line": 46,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Photo",
+          "line": 47
+        },
+        {
+          "tag": "form",
+          "line": 53
+        },
+        {
+          "tag": "input",
+          "line": 56,
+          "attributes": {
+            "type": "radio",
+            "name": "variant"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 61,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 63
+        },
+        {
+          "tag": "button",
+          "line": 64
+        },
+        {
+          "tag": "a",
+          "line": 65
+        },
+        {
+          "tag": "Feedback",
+          "line": 66
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/support-ui.tsx",
+      "elements": [
+        {
+          "tag": "Dialog",
+          "line": 17,
+          "attributes": {
+            "label": "Tạo yêu cầu hỗ trợ",
+            "title": "Yêu cầu hỗ trợ"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 19
+        },
+        {
+          "tag": "button",
+          "line": 20,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Badge",
+          "line": 21
+        },
+        {
+          "tag": "form",
+          "line": 30
+        },
+        {
+          "tag": "input",
+          "line": 39,
+          "attributes": {
+            "name": "subject"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 39,
+          "attributes": {
+            "name": "text"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 40
+        },
+        {
+          "tag": "button",
+          "line": 40
+        },
+        {
+          "tag": "Data",
+          "line": 49
+        },
+        {
+          "tag": "button",
+          "line": 54
+        },
+        {
+          "tag": "Badge",
+          "line": 55
+        },
+        {
+          "tag": "form",
+          "line": 59
+        },
+        {
+          "tag": "textarea",
+          "line": 61,
+          "attributes": {
+            "name": "reply"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 62
+        },
+        {
+          "tag": "Feedback",
+          "line": 63
+        },
+        {
+          "tag": "button",
+          "line": 68
+        },
+        {
+          "tag": "Dialog",
+          "line": 69,
+          "attributes": {
+            "label": "Đóng hội thoại",
+            "title": "Kết thúc hỗ trợ"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 69
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/commerce/ui.tsx",
+      "elements": [
+        {
+          "tag": "button",
+          "line": 32,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "dialog",
+          "line": 33
+        },
+        {
+          "tag": "button",
+          "line": 35,
+          "attributes": {
+            "type": "button",
+            "aria-label": "Đóng"
+          }
+        },
+        {
+          "tag": "nav",
+          "line": 58,
+          "attributes": {
+            "aria-label": "Phân trang"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 59,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 61,
+          "attributes": {
+            "type": "button"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/login-form.tsx",
+      "elements": [
+        {
+          "tag": "form",
+          "line": 36
+        },
+        {
+          "tag": "input",
+          "line": 37,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 38,
+          "attributes": {
+            "aria-label": "Email",
+            "name": "email",
+            "type": "email"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 39,
+          "attributes": {
+            "aria-label": "Mật khẩu",
+            "name": "password",
+            "type": "password"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 42,
+          "attributes": {
+            "type": "submit"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 44,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 51,
+          "attributes": {
+            "type": "button"
+          }
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/resources.tsx",
+      "elements": [
+        {
+          "tag": "button",
+          "line": 31
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/saas/activate-owner.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 17,
+          "attributes": {
+            "href": "/login?next=/owner"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 19
+        },
+        {
+          "tag": "input",
+          "line": 26,
+          "attributes": {
+            "type": "password",
+            "name": "password"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 29
+        },
+        {
+          "tag": "button",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/saas/domains-ui.tsx",
+      "elements": [
+        {
+          "tag": "Dialog",
+          "line": 28,
+          "attributes": {
+            "label": "Thêm tên miền",
+            "title": "Thêm tên miền riêng"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 29
+        },
+        {
+          "tag": "select",
+          "line": 35,
+          "attributes": {
+            "name": "tenant"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 37,
+          "attributes": {
+            "name": "host"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 38
+        },
+        {
+          "tag": "button",
+          "line": 40
+        },
+        {
+          "tag": "input",
+          "line": 44,
+          "attributes": {
+            "type": "search"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 45
+        },
+        {
+          "tag": "Data",
+          "line": 46
+        },
+        {
+          "tag": "table",
+          "line": 49
+        },
+        {
+          "tag": "Dialog",
+          "line": 57
+        },
+        {
+          "tag": "button",
+          "line": 66,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 71
+        },
+        {
+          "tag": "Empty",
+          "line": 74
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/saas/monitor.tsx",
+      "elements": [
+        {
+          "tag": "button",
+          "line": 13,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 14
+        },
+        {
+          "tag": "button",
+          "line": 36,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 37
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/saas/plans-ui.tsx",
+      "elements": [
+        {
+          "tag": "input",
+          "line": 14,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 23,
+          "attributes": {
+            "name": "supportLevel"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 27,
+          "attributes": {
+            "type": "checkbox",
+            "name": "agent"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 30,
+          "attributes": {
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 35
+        },
+        {
+          "tag": "input",
+          "line": 47,
+          "attributes": {
+            "name": "code"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 48,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 48,
+          "attributes": {
+            "name": "description"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 50
+        },
+        {
+          "tag": "button",
+          "line": 50
+        },
+        {
+          "tag": "Dialog",
+          "line": 59,
+          "attributes": {
+            "label": "Tạo gói dịch vụ",
+            "title": "Gói dịch vụ thử nghiệm"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 60
+        },
+        {
+          "tag": "Data",
+          "line": 60
+        },
+        {
+          "tag": "Dialog",
+          "line": 71
+        },
+        {
+          "tag": "button",
+          "line": 72,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Empty",
+          "line": 75
+        },
+        {
+          "tag": "Dialog",
+          "line": 87,
+          "attributes": {
+            "label": "Tạo bảng giá AI",
+            "title": "Phiên bản đơn giá AI"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 87
+        },
+        {
+          "tag": "select",
+          "line": 93,
+          "attributes": {
+            "name": "meter"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 94,
+          "attributes": {
+            "name": "amount",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 95,
+          "attributes": {
+            "name": "included",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 96,
+          "attributes": {
+            "name": "effectiveAt",
+            "type": "datetime-local"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 97,
+          "attributes": {
+            "name": "overage",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 98
+        },
+        {
+          "tag": "button",
+          "line": 98
+        },
+        {
+          "tag": "Data",
+          "line": 100
+        },
+        {
+          "tag": "Empty",
+          "line": 103
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/saas/service-ui.tsx",
+      "elements": [
+        {
+          "tag": "Data",
+          "line": 22
+        },
+        {
+          "tag": "Metric",
+          "line": 23,
+          "attributes": {
+            "title": "Thuê bao hiện hành"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 24,
+          "attributes": {
+            "title": "Phí tháng theo hợp đồng"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 25,
+          "attributes": {
+            "title": "Đã đối soát mock"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 26,
+          "attributes": {
+            "title": "Công nợ nội bộ"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 72,
+          "attributes": {
+            "type": "search"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 75
+        },
+        {
+          "tag": "button",
+          "line": 79,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Empty",
+          "line": 81
+        },
+        {
+          "tag": "button",
+          "line": 82,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 84,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 103
+        },
+        {
+          "tag": "Dialog",
+          "line": 107,
+          "attributes": {
+            "title": "Chọn phiên bản gói"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 108
+        },
+        {
+          "tag": "form",
+          "line": 108
+        },
+        {
+          "tag": "select",
+          "line": 112,
+          "attributes": {
+            "name": "plan"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 114,
+          "attributes": {
+            "name": "trialDays",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 115
+        },
+        {
+          "tag": "button",
+          "line": 115
+        },
+        {
+          "tag": "button",
+          "line": 118,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 120,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Dialog",
+          "line": 123,
+          "attributes": {
+            "label": "Hủy thuê bao",
+            "title": "Xác nhận hủy thuê bao"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 125,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 127
+        },
+        {
+          "tag": "Feedback",
+          "line": 131
+        },
+        {
+          "tag": "Dialog",
+          "line": 135,
+          "attributes": {
+            "label": "Lập chứng từ",
+            "title": "Chốt chứng từ thử nghiệm"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 136
+        },
+        {
+          "tag": "select",
+          "line": 142
+        },
+        {
+          "tag": "input",
+          "line": 145,
+          "attributes": {
+            "name": "due",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 147,
+          "attributes": {
+            "name": "kind"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 148,
+          "attributes": {
+            "name": "extra",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 149,
+          "attributes": {
+            "name": "reason"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 150
+        },
+        {
+          "tag": "button",
+          "line": 150
+        },
+        {
+          "tag": "button",
+          "line": 166,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Empty",
+          "line": 167
+        },
+        {
+          "tag": "input",
+          "line": 173,
+          "attributes": {
+            "type": "month"
+          }
+        },
+        {
+          "tag": "table",
+          "line": 175
+        },
+        {
+          "tag": "Empty",
+          "line": 180
+        },
+        {
+          "tag": "Dialog",
+          "line": 186,
+          "attributes": {
+            "title": "Chứng từ dịch vụ nội bộ"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 198
+        },
+        {
+          "tag": "a",
+          "line": 206
+        },
+        {
+          "tag": "button",
+          "line": 207,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 213,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Empty",
+          "line": 217
+        },
+        {
+          "tag": "form",
+          "line": 221
+        },
+        {
+          "tag": "select",
+          "line": 226,
+          "attributes": {
+            "name": "paymentId"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 228,
+          "attributes": {
+            "type": "number",
+            "name": "amount"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 229,
+          "attributes": {
+            "name": "reason"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 230
+        },
+        {
+          "tag": "Feedback",
+          "line": 231
+        },
+        {
+          "tag": "button",
+          "line": 239,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 245
+        },
+        {
+          "tag": "a",
+          "line": 248
+        },
+        {
+          "tag": "Dialog",
+          "line": 251,
+          "attributes": {
+            "label": "Kiểm tra và xóa ảnh",
+            "title": "Xóa ảnh khỏi kho tệp"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 253,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 255
+        },
+        {
+          "tag": "Empty",
+          "line": 257
+        },
+        {
+          "tag": "Data",
+          "line": 265
+        },
+        {
+          "tag": "Dialog",
+          "line": 276,
+          "attributes": {
+            "label": "Gửi yêu cầu dịch vụ",
+            "title": "Yêu cầu dịch vụ"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 276
+        },
+        {
+          "tag": "select",
+          "line": 280,
+          "attributes": {
+            "name": "kind"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 281,
+          "attributes": {
+            "name": "note"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 282
+        },
+        {
+          "tag": "button",
+          "line": 282
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/saas/supplier-intake.tsx",
+      "elements": [
+        {
+          "tag": "Dialog",
+          "line": 22,
+          "attributes": {
+            "label": "Chuẩn bị SKU nhập mới",
+            "title": "Hồ sơ từ nhà cung cấp"
+          }
+        },
+        {
+          "tag": "Data",
+          "line": 23
+        },
+        {
+          "tag": "Data",
+          "line": 23
+        },
+        {
+          "tag": "form",
+          "line": 23
+        },
+        {
+          "tag": "select",
+          "line": 35,
+          "attributes": {
+            "name": "supplier"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 37,
+          "attributes": {
+            "name": "document"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 38,
+          "attributes": {
+            "name": "vendorSku"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 39,
+          "attributes": {
+            "name": "sku"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 40,
+          "attributes": {
+            "name": "cost",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 41,
+          "attributes": {
+            "name": "price",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 42,
+          "attributes": {
+            "name": "product"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 44,
+          "attributes": {
+            "name": "attributeKey"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 45,
+          "attributes": {
+            "name": "attributeValue"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 46,
+          "attributes": {
+            "name": "category"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 48,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 49,
+          "attributes": {
+            "name": "description"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 50
+        },
+        {
+          "tag": "Feedback",
+          "line": 50
+        },
+        {
+          "tag": "Feedback",
+          "line": 54
+        },
+        {
+          "tag": "Data",
+          "line": 55
+        },
+        {
+          "tag": "Dialog",
+          "line": 58
+        },
+        {
+          "tag": "form",
+          "line": 63
+        },
+        {
+          "tag": "textarea",
+          "line": 68,
+          "attributes": {
+            "name": "reason"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 69
+        },
+        {
+          "tag": "button",
+          "line": 70
+        },
+        {
+          "tag": "Feedback",
+          "line": 71
+        },
+        {
+          "tag": "Empty",
+          "line": 73
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/saas/support-ui.tsx",
+      "elements": [
+        {
+          "tag": "Dialog",
+          "line": 31,
+          "attributes": {
+            "label": "Tạo yêu cầu hỗ trợ",
+            "title": "Gửi yêu cầu hỗ trợ"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 32
+        },
+        {
+          "tag": "input",
+          "line": 40,
+          "attributes": {
+            "name": "subject"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 41,
+          "attributes": {
+            "name": "topic"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 43,
+          "attributes": {
+            "name": "priority"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 44,
+          "attributes": {
+            "name": "body"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 45,
+          "attributes": {
+            "name": "image",
+            "type": "file"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 46
+        },
+        {
+          "tag": "button",
+          "line": 46
+        },
+        {
+          "tag": "Feedback",
+          "line": 50
+        },
+        {
+          "tag": "Data",
+          "line": 51
+        },
+        {
+          "tag": "button",
+          "line": 55,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 58,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Empty",
+          "line": 62
+        },
+        {
+          "tag": "Data",
+          "line": 70
+        },
+        {
+          "tag": "a",
+          "line": 74
+        },
+        {
+          "tag": "form",
+          "line": 76
+        },
+        {
+          "tag": "textarea",
+          "line": 82,
+          "attributes": {
+            "name": "body"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 83,
+          "attributes": {
+            "name": "image",
+            "type": "file"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 84
+        },
+        {
+          "tag": "button",
+          "line": 85,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 88
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/saas/wizard.tsx",
+      "elements": [
+        {
+          "tag": "button",
+          "line": 43,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 44,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 45
+        },
+        {
+          "tag": "Feedback",
+          "line": 47
+        },
+        {
+          "tag": "button",
+          "line": 58,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 60
+        },
+        {
+          "tag": "Data",
+          "line": 62
+        },
+        {
+          "tag": "Dialog",
+          "line": 66
+        },
+        {
+          "tag": "form",
+          "line": 67
+        },
+        {
+          "tag": "select",
+          "line": 70,
+          "attributes": {
+            "name": "lifecycle"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 72
+        },
+        {
+          "tag": "Feedback",
+          "line": 72
+        },
+        {
+          "tag": "button",
+          "line": 74,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Empty",
+          "line": 77
+        },
+        {
+          "tag": "Data",
+          "line": 79
+        },
+        {
+          "tag": "a",
+          "line": 133
+        },
+        {
+          "tag": "a",
+          "line": 134
+        },
+        {
+          "tag": "a",
+          "line": 135
+        },
+        {
+          "tag": "form",
+          "line": 140
+        },
+        {
+          "tag": "input",
+          "line": 142
+        },
+        {
+          "tag": "input",
+          "line": 143,
+          "attributes": {
+            "type": "email"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 144
+        },
+        {
+          "tag": "input",
+          "line": 145
+        },
+        {
+          "tag": "select",
+          "line": 146
+        },
+        {
+          "tag": "input",
+          "line": 150,
+          "attributes": {
+            "type": "radio",
+            "name": "industry"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 154
+        },
+        {
+          "tag": "input",
+          "line": 155
+        },
+        {
+          "tag": "input",
+          "line": 156,
+          "attributes": {
+            "type": "color"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 157
+        },
+        {
+          "tag": "select",
+          "line": 159
+        },
+        {
+          "tag": "textarea",
+          "line": 161
+        },
+        {
+          "tag": "input",
+          "line": 164
+        },
+        {
+          "tag": "select",
+          "line": 167
+        },
+        {
+          "tag": "input",
+          "line": 171,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 174,
+          "attributes": {
+            "type": "number"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 181
+        },
+        {
+          "tag": "button",
+          "line": 182,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 184
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/shop-workspace.tsx",
+      "elements": [
+        {
+          "tag": "Inbox",
+          "line": 72
+        },
+        {
+          "tag": "Data",
+          "line": 83
+        },
+        {
+          "tag": "Metric",
+          "line": 87,
+          "attributes": {
+            "title": "Đơn vị AI đã dùng"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 88,
+          "attributes": {
+            "title": "Tác vụ AI"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 89,
+          "attributes": {
+            "title": "Yêu cầu chờ duyệt"
+          }
+        },
+        {
+          "tag": "Metric",
+          "line": 90,
+          "attributes": {
+            "title": "Hộp việc đang mở"
+          }
+        },
+        {
+          "tag": "Assistant",
+          "line": 101
+        },
+        {
+          "tag": "button",
+          "line": 102
+        },
+        {
+          "tag": "Data",
+          "line": 103
+        },
+        {
+          "tag": "Data",
+          "line": 116
+        },
+        {
+          "tag": "button",
+          "line": 121,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 122
+        },
+        {
+          "tag": "table",
+          "line": 123
+        },
+        {
+          "tag": "Dialog",
+          "line": 126,
+          "attributes": {
+            "label": "Biến thể và ảnh"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 128,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 129,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "Empty",
+          "line": 132
+        },
+        {
+          "tag": "button",
+          "line": 154
+        },
+        {
+          "tag": "form",
+          "line": 155
+        },
+        {
+          "tag": "input",
+          "line": 156,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 157,
+          "attributes": {
+            "name": "sku"
+          }
+        },
+        {
+          "tag": "select",
+          "line": 158,
+          "attributes": {
+            "name": "categoryId"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 159,
+          "attributes": {
+            "name": "price",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 160,
+          "attributes": {
+            "name": "stock",
+            "type": "number"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 161,
+          "attributes": {
+            "name": "assetKey"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 162,
+          "attributes": {
+            "name": "description"
+          }
+        },
+        {
+          "tag": "textarea",
+          "line": 163,
+          "attributes": {
+            "name": "attributes"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 165
+        },
+        {
+          "tag": "button",
+          "line": 165
+        },
+        {
+          "tag": "Data",
+          "line": 173
+        },
+        {
+          "tag": "Empty",
+          "line": 173
+        },
+        {
+          "tag": "form",
+          "line": 195
+        },
+        {
+          "tag": "textarea",
+          "line": 196,
+          "attributes": {
+            "name": "reason"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 197,
+          "attributes": {
+            "type": "submit"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 198,
+          "attributes": {
+            "type": "submit"
+          }
+        },
+        {
+          "tag": "Feedback",
+          "line": 200
+        },
+        {
+          "tag": "Feedback",
+          "line": 208
+        },
+        {
+          "tag": "Data",
+          "line": 208
+        },
+        {
+          "tag": "button",
+          "line": 215
+        },
+        {
+          "tag": "button",
+          "line": 216
+        },
+        {
+          "tag": "button",
+          "line": 217
+        },
+        {
+          "tag": "Empty",
+          "line": 219
+        },
+        {
+          "tag": "Data",
+          "line": 225
+        },
+        {
+          "tag": "Dialog",
+          "line": 241,
+          "attributes": {
+            "label": "Xem trước trang chủ",
+            "title": "Bản nháp trang chủ"
+          }
+        },
+        {
+          "tag": "form",
+          "line": 250
+        },
+        {
+          "tag": "input",
+          "line": 251
+        },
+        {
+          "tag": "input",
+          "line": 252
+        },
+        {
+          "tag": "select",
+          "line": 253
+        },
+        {
+          "tag": "select",
+          "line": 254
+        },
+        {
+          "tag": "input",
+          "line": 255,
+          "attributes": {
+            "type": "color"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 256
+        },
+        {
+          "tag": "input",
+          "line": 257
+        },
+        {
+          "tag": "input",
+          "line": 258
+        },
+        {
+          "tag": "textarea",
+          "line": 259
+        },
+        {
+          "tag": "Feedback",
+          "line": 260
+        },
+        {
+          "tag": "button",
+          "line": 260
+        },
+        {
+          "tag": "Dialog",
+          "line": 262,
+          "attributes": {
+            "label": "Tải ảnh bìa",
+            "title": "Tải ảnh bìa cho bản nháp"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 268,
+          "attributes": {
+            "name": "grant",
+            "type": "checkbox"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 288
+        },
+        {
+          "tag": "Feedback",
+          "line": 289
+        },
+        {
+          "tag": "form",
+          "line": 290
+        },
+        {
+          "tag": "input",
+          "line": 291,
+          "attributes": {
+            "name": "name"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 292,
+          "attributes": {
+            "name": "email",
+            "type": "email"
+          }
+        },
+        {
+          "tag": "input",
+          "line": 293,
+          "attributes": {
+            "name": "password",
+            "type": "password"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 294
+        },
+        {
+          "tag": "Data",
+          "line": 296
+        },
+        {
+          "tag": "form",
+          "line": 298
+        },
+        {
+          "tag": "select",
+          "line": 299,
+          "attributes": {
+            "name": "active"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 301
+        },
+        {
+          "tag": "Empty",
+          "line": 303
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/components/workspace.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 18,
+          "attributes": {
+            "href": "#noi-dung"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 20
+        },
+        {
+          "tag": "nav",
+          "line": 23,
+          "attributes": {
+            "aria-label": "Điều hướng quản lý"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 24
+        },
+        {
+          "tag": "button",
+          "line": 31,
+          "attributes": {
+            "type": "button"
+          }
+        },
+        {
+          "tag": "a",
+          "line": 36,
+          "attributes": {
+            "href": "/",
+            "aria-label": "Xem cửa hàng"
+          }
+        },
+        {
+          "tag": "button",
+          "line": 37
+        },
+        {
+          "tag": "Empty",
+          "line": 65
+        }
+      ]
+    },
+    {
+      "file": "apps/web/src/lib/portal.tsx",
+      "elements": [
+        {
+          "tag": "a",
+          "line": 11,
+          "attributes": {
+            "href": "/account"
+          }
+        }
+      ]
+    }
+  ]
+}

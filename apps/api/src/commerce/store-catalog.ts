@@ -2,6 +2,7 @@ import type { Account, AttributeDefinition, CatalogItem, CatalogPage, CategoryNo
   catalogFilters, variantInput, galleryInput, productStateInput } from '@atelier/contracts';
 import { one,type Tx } from '../db.js';
 import { conflict,denied,missing } from '../errors.js';
+import { requireCatalogAssets } from './media.js';
 
 const FIELDS = `p.id,p.name,p.description,p.asset_key AS "assetKey",p.category_id AS "categoryId",c.name AS category,
   p.version,p.attributes,sku.price,sku.available,sku.variants,
@@ -84,6 +85,7 @@ async function lockProduct(db:Tx,id:string,version:number,actor:Account) {
 }
 export async function saveVariant(db:Tx,id:string,input:Input<typeof variantInput>,actor:Account,variantId?:string) {
   const row=await lockProduct(db,id,input.version,actor);
+  await requireCatalogAssets(db,[input.assetKey]);
   const fields=new Map((await definitions(db)).map(item=>[item.key,item]));
   for (const [key,value] of Object.entries(input.options)) {
     const field=fields.get(key);
@@ -105,6 +107,7 @@ export async function saveVariant(db:Tx,id:string,input:Input<typeof variantInpu
 }
 export async function saveGallery(db:Tx,id:string,input:Input<typeof galleryInput>,actor:Account) {
   await lockProduct(db,id,input.version,actor);
+  await requireCatalogAssets(db,input.images.map(photo=>photo.key));
   await db.query('DELETE FROM product_images WHERE product_id=$1',[id]);
   for (const [index,photo] of input.images.entries()) await db.query(
     'INSERT INTO product_images(tenant_id,product_id,position,asset_key,alt) VALUES(current_tenant(),$1,$2,$3,$4)',

@@ -78,7 +78,7 @@ export type AiSettings={enabled:boolean;inventoryEvents:boolean;liveAggregates:b
   concurrency:number;retention:number;version:number;dailyUnits:number|null};
 export type AiAgentView={code:AgentCode;enabled:boolean;maxTools:number;version:number;promptVersion:string;tools:string[];purpose:string;
   knowledge:'PUBLIC'|'STAFF'|'OWNER';availability:'DEMONSTRATION'|'CONFIGURED';approval:'AUTO'|'APPROVAL_REQUIRED'|'HUMAN_HANDOFF';dailyUnits:number|null};
-export type AiUsageRow={tenant?:string;agent:AgentCode;model:string;provider:string;kind:'MOCK'|'UNKNOWN'|'RELEASED'|'REPORTED';
+export type AiUsageRow={tenant?:string;agent:AgentCode;model:string;provider:string;kind:'MOCK'|'UNKNOWN'|'RELEASED'|'REPORTED'|'FIXTURE';
   month:string;calls:number;units:number;input:number|null;output:number|null;cost:number|null};
 export type AiQuota={limit:number;used:number;reserved:number;cost:number;costReserved:number;costLimit:number};
 export type KnowledgeDoc={id:string;title:string;kind:z.infer<typeof knowledgeInput>['kind'];audience:z.infer<typeof knowledgeInput>['audience'];
@@ -88,7 +88,7 @@ export type KnowledgeRevision=Omit<KnowledgeDoc,'revision'|'activeRevision'|'sta
 export type KnowledgeCitation={id:string;title:string;revision:number;position:number;excerpt:string};
 export type ProductEvidence={id:string;name:string;price:number;sku:string;variantId:string;available:number;assetKey:string|null;options?:Record<string,string>};
 export type ConversationMessage={seq:number;role:'CUSTOMER'|'HUMAN'|'AI'|'SYSTEM';body:string;sentAt:string;
-  resources:{products?:ProductEvidence[];citations?:KnowledgeCitation[];checkout?:boolean;orderId?:string}};
+  resources:{products?:ProductEvidence[];citations?:KnowledgeCitation[];checkout?:boolean;orderId?:string;source?:'BACKEND'|'GROQ_FIXTURE'}};
 export type ConversationListRow={id:string;state:'AI'|'WAITING'|'HUMAN'|'CLOSED';revision:number;
   updatedAt:string;reason:string|null;customer:string;assignee:string|null;assignedTo:string|null;orderId:string|null;summary:string|null};
 export type ConversationView=ConversationListRow&{messages:ConversationMessage[];processing:boolean};

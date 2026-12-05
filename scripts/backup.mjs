@@ -174,7 +174,7 @@ export async function restoreDatabase(db,{file,key,registryOnly=false}) {
     if(order.some(row=>row.name==='products')) await db.query('ALTER TABLE products ENABLE TRIGGER products_default_variant');
     if(!snapshot.tenant) {
       await db.query("UPDATE ai_providers SET enabled=false WHERE driver IN ('GROQ','OPENAI')");
-      await db.query('UPDATE ai_groq_control SET enabled=false,approved_until=NULL,approval_id=NULL,approval_reference_hash=NULL');
+      await db.query('UPDATE ai_groq_control SET enabled=false,approved_until=NULL,approval_id=NULL,approval_reference_hash=NULL,fixture_tenant_id=NULL,fixture_agent=NULL');
     }
     await rebuildSequences(db,entries);
     await purgeExpired(db,snapshot.tenant);

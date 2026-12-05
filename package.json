@@ -1,9 +1,15 @@
 {
   "name": "atelier-ai-commerce",
-  "version": "0.5.0",
+  "version": "0.6.0-rc.1",
   "private": true,
-  "engines": { "node": ">=24 <25", "npm": ">=11" },
-  "workspaces": ["apps/*", "packages/*"],
+  "engines": {
+    "node": ">=24 <25",
+    "npm": ">=11"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "build:api": "npm run build -w @atelier/contracts && npm run build -w @atelier/api",
     "build": "npm run build:api && npm run build -w @atelier/web",
@@ -11,8 +17,11 @@
     "start": "node --env-file-if-exists=.env scripts/local.mjs start",
     "staging": "node --env-file-if-exists=.env scripts/local.mjs staging",
     "staging:smoke": "node scripts/staging-smoke.mjs",
+    "pilot": "npm run build && node --env-file-if-exists=.env scripts/local.mjs pilot",
     "test:core": "npm run build:api && vitest run",
     "test:e2e": "playwright test",
+    "evaluate:ai": "npm run build:api && node scripts/evaluate-agents.mjs",
+    "test:load": "npm run build && node scripts/load-test.mjs",
     "test": "npm run test:core && npm run build -w @atelier/web && npm run test:e2e",
     "verify:docs": "node scripts/verify-docs.mjs",
     "verify:secrets": "node scripts/scan-secrets.mjs",

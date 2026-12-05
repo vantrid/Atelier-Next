@@ -32,6 +32,7 @@ export async function metering(db:Tx,period?:ServicePeriod):Promise<UsageSummary
   const days=period?[period.startedOn,period.endedOn]:[null,null];
   const rows=(await one<Omit<UsageSummary,'eligible'>>(db,`SELECT
     coalesce(sum(calls) FILTER(WHERE usage_kind='MOCK'),0)::float8 AS mock,
+    coalesce(sum(calls) FILTER(WHERE usage_kind='FIXTURE'),0)::float8 AS fixture,
     coalesce(sum(calls) FILTER(WHERE usage_kind IN ('UNKNOWN','RESERVED')),0)::float8 AS unknown,
     coalesce(sum(calls) FILTER(WHERE usage_kind='REPORTED'),0)::float8 AS unreconciled,
     (SELECT count(*)::float8 FROM ai_usage WHERE ($3::timestamptz IS NULL OR created_at >= $3)

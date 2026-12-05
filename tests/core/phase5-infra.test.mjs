@@ -42,10 +42,12 @@ async function connect(url) {
   return client;
 }
 async function evidence(name,values) {
-  if(process.env.ATELIER_RECORD_SAAS_QA!=='1') return;
-  const folder='docs/ui-ux/evidence/phase-05';
-  await mkdir(folder,{recursive:true});
-  await writeFile(join(folder,name),JSON.stringify(values,null,2)+'\n');
+  for(const phase of [process.env.ATELIER_RECORD_SAAS_QA==='1'?'05':null,process.env.ATELIER_RECORD_RELEASE_QA==='1'?'06':null]) {
+    if(!phase) continue;
+    const folder='docs/ui-ux/evidence/phase-'+phase;
+    await mkdir(folder,{recursive:true});
+    await writeFile(join(folder,name),JSON.stringify(values,null,2)+'\n');
+  }
 }
 function openHttps(options) {
   return new Promise((resolve,reject)=>{
@@ -139,6 +141,8 @@ test('S5-07 · full restore, tenant import tránh ghi đè, media và dọn hộ
     const name=await makeRestoreTarget(target);
     await migrate(name);
     restored=await connect(name);
+    await expect(restoreDatabase(restored,{file:full,key:randomBytes(32).toString('base64url')})).rejects.toThrow();
+    expect((await restored.query('SELECT count(*)::int AS count FROM shops')).rows[0].count).toBe(0);
     const restoreStart=performance.now();
     const fullResult=await restoreDatabase(restored,{file:full,key});
     const restoreMs=Math.round(performance.now()-restoreStart);
@@ -183,11 +187,14 @@ test('S5-07 · full restore, tenant import tránh ghi đè, media và dọn hộ
 test('S5-08 · production chặn secret mẫu, adapter thử nghiệm và tài khoản demo',async()=>{
   const env={ATELIER_MODE:'production',ATELIER_PLATFORM_HOST:'atelier-commerce.example.org',ATELIER_EDGE_SECRET:'default-incorrect',
     ATELIER_INGRESS_SECRET:randomBytes(32).toString('base64url'),ATELIER_ENABLE_MOCKS:'0',ATELIER_AI_EGRESS:'disabled',
+    ATELIER_CONFIRMED_HOSTS:'atelier-commerce.example.org',
     ATELIER_DATABASE_URL:'postgresql://atelier_app:'+randomBytes(32).toString('hex')+'@127.0.0.1/atelier'};
   expect(()=>assertProductionEnvironment(env)).toThrow('PRODUCTION_SECRET_REQUIRED');
   env.ATELIER_EDGE_SECRET=randomBytes(32).toString('base64url');
   expect(()=>assertProductionEnvironment({...env,ATELIER_AI_EGRESS:'groq-fixtures'})).toThrow('PRODUCTION_ADAPTERS_UNAPPROVED');
   expect(()=>assertProductionEnvironment({...env,ATELIER_PLATFORM_HOST:'atelier.localhost'})).toThrow('PRODUCTION_DOMAIN_REQUIRED');
+  expect(()=>assertProductionEnvironment({...env,ATELIER_CONFIRMED_HOSTS:''})).toThrow('PRODUCTION_INGRESS_HOSTS_REQUIRED');
+  expect(()=>assertProductionEnvironment({...env,ATELIER_DEBUG:'1'})).toThrow('PRODUCTION_DEBUG_DISABLED');
   expect(()=>assertProductionEnvironment(env)).not.toThrow();
   const dir=await privateDirectory('test-runtime-');
   let cluster,database;

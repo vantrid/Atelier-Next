@@ -73,8 +73,9 @@ try {
     /;\s*Secure/i.test(cookies)&&/;\s*SameSite=strict/i.test(cookies),true);
   const result={runtime:'Next.js, NestJS và PostgreSQL staging',tls:'trusted fixture certificate',webBind:'127.0.0.1',
     storefront:200,hostMismatch:421,directBypass:404,wrongOrigin:403,secureHostCookie:true,readyMs};
-  if(process.env.ATELIER_RECORD_SAAS_QA==='1') {
-    const folder='docs/ui-ux/evidence/phase-05';await mkdir(folder,{recursive:true});
+  for(const phase of [process.env.ATELIER_RECORD_SAAS_QA==='1'?'05':null,process.env.ATELIER_RECORD_RELEASE_QA==='1'?'06':null]) {
+    if(!phase) continue;
+    const folder='docs/ui-ux/evidence/phase-'+phase;await mkdir(folder,{recursive:true});
     await writeFile(join(folder,'staging-smoke.json'),JSON.stringify(result,null,2)+'\n');
   }
   console.log(JSON.stringify(result));

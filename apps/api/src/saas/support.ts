@@ -35,7 +35,7 @@ async function storePost(db:Tx,id:string,actor:Account,input:Input<typeof servic
       throw conflict('Mã trả lời đã được dùng cho nội dung khác.');
     return prior;
   }
-  const file=input.image?await upload(db,input.image):null;
+  const file=input.image?await upload(db,input.image,'SERVICE_SUPPORT'):null;
   const saved=(await one<ServiceTicketPost>(db,`INSERT INTO saas_support_posts(tenant_id,ticket_id,request_key,actor_role,actor_id,body,asset_key)
     VALUES(current_tenant(),$1,$2,$3,$4,$5,$6) RETURNING `+POST,[id,input.key,actor.role,actor.id,input.body,file?.key??null]))!;
   await audit(db,actor.id,saved.id,'saas.support_message_added',trace,actor.role==='PLATFORM_ADMIN'?'platform':'shop');

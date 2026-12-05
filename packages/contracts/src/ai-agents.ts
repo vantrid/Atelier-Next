@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {agentCode,type AgentCode} from './ai-platform.js';
 
 export const GROQ_MODEL='openai/gpt-oss-20b';
 export const GROQ_INTERNAL={rpm:20,rpd:800,tpm:6000,tpd:160000,concurrent:2} as const;
@@ -9,10 +10,12 @@ export const groqApprovalInput=z.strictObject({
   reference:z.string().trim().regex(/^[A-Za-z0-9_./-]{4,64}$/).optional(),
   rpm:count(30).optional(),rpd:count(1000).optional(),tpm:count(8000).optional(),tpd:count(200000).optional(),
   itpm:count(8000).nullable().optional(),otpm:count(8000).nullable().optional(),
+  workflowAgent:agentCode.optional(),approvedCalls:count(10).optional(),
 }).refine(value=>!value.enabled||!!(value.freePlan&&value.fixturesOnly&&value.reference&&value.rpm&&value.rpd&&value.tpm&&value.tpd));
 export const groqSmokeInput=z.strictObject({fixture:z.enum(['TEXT','TOOLS','STRUCTURED','STREAM']),acknowledge:z.literal(true)});
 export type GroqLimitView={
   model:string;credentialConfigured:boolean;configuredEgress:boolean;canProbe:boolean;enabled:boolean;
+  fixtureTenant:string|null;workflowAgent:AgentCode|null;workflowAvailable:boolean;remainingWorkflowRequests:number;
   approvedUntil:string|null;version:number;remainingSmokeRequests:number;blockedUntil:string|null;
   limits:{rpm:number;rpd:number;tpm:number;tpd:number;concurrent:number};
   usage:{rpm:number;rpd:number;tpm:number;tpd:number;inFlight:number;reported:number;unknown:number;rateErrors:number};

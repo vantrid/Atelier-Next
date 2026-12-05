@@ -15,7 +15,7 @@ const states:Record<string,string>={
   WAITING:'Chờ tiếp nhận',HUMAN:'Nhân viên đang xử lý',CLOSED:'Đã đóng',PENDING:'Chờ duyệt',APPROVED:'Đã duyệt',
   EXECUTED:'Đã thực thi',STALE:'Dữ liệu nguồn đã đổi',EXPIRED:'Hết hạn',REVOKED:'Đã thu hồi',REJECTED:'Đã từ chối',
   CHANGES_REQUESTED:'Cần chỉnh sửa',ACTIVE:'Đang sử dụng',DRAFT:'Bản nháp',ARCHIVED:'Đã ngừng sử dụng',
-  READY:'Sẵn sàng',ERROR:'Có lỗi',OPEN:'Tạm ngắt',UNKNOWN:'Chưa xác định',MOCK:'Mô phỏng',REPORTED:'Provider báo cáo',
+  READY:'Sẵn sàng',ERROR:'Có lỗi',OPEN:'Tạm ngắt',UNKNOWN:'Chưa xác định',MOCK:'Mô phỏng',REPORTED:'Provider báo cáo',FIXTURE:'Thử trên fixture',
   RELEASED:'Đã giải phóng',INFO:'Thông tin',IMPORTANT:'Quan trọng',URGENT:'Khẩn',USER:'Người dùng',EVENT:'Sự kiện',SCHEDULE:'Theo lịch',
   TOOL_OK:'Đã chạy công cụ',PROVIDER_REQUEST:'Gọi provider',SCHEDULED:'Đã lên lịch',DISABLED:'Đã tắt',
 };

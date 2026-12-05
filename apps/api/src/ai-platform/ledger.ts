@@ -6,8 +6,8 @@ import type {GenerationResult} from './gateway.js';
 import {shopPolicy,type Candidate} from './registry.js';
 import {allowanceForDay} from './usage-limits.js';
 
-type UsageKind='MOCK'|'REPORTED'|'UNKNOWN'|'RELEASED';
-type Hold={id:string;reserved:number;maxCost:number;period:string;agent:AgentCode;modelId:string;driver:'OPENAI'|'MOCK'};
+type UsageKind='MOCK'|'REPORTED'|'UNKNOWN'|'RELEASED'|'FIXTURE';
+type Hold={id:string;reserved:number;maxCost:number;period:string;agent:AgentCode;modelId:string;driver:Candidate['driver']};
 const HOLD_FIELDS=`e.id,e.reserved,e.max_cost::float8 AS "maxCost",e.period_start::text AS period,
   e.agent,e.model_id AS "modelId",p.driver`;
 function price(input:number,output:number,inputPrice:number,outputPrice:number) {
@@ -57,6 +57,10 @@ export async function settleRunAttempt(db:Tx,id:string,model:Candidate,result:Ge
   const hold=await one<Hold>(db,HOLDS+'e.id=$1 FOR UPDATE OF e',[id]);
   if(!hold) return;
   if(result?.source==='MOCK') return settle(db,hold,'MOCK',hold.reserved,0,null,result.latencyMs);
+  if(model.driver==='GROQ'&&(result||dispatched)) {
+    const usage=result?.usage??null;
+    return settle(db,hold,'FIXTURE',usage?usage.input+usage.output:hold.reserved,0,usage,result?.latencyMs??null);
+  }
   if(result?.usage) {
     const {input,output}=result.usage;
     return settle(db,hold,'REPORTED',input+output,price(input,output,model.inputPrice,model.outputPrice),result.usage,result.latencyMs);

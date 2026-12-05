@@ -1,0 +1,13 @@
+{
+    "command":  "npm audit --audit-level=moderate --json",
+    "exitCode":  0,
+    "counts":  {
+                   "info":  0,
+                   "low":  0,
+                   "moderate":  0,
+                   "high":  0,
+                   "critical":  0,
+                   "total":  0
+               },
+    "checkedAt":  "2026-12-05T02:06:08.5214231+00:00"
+}

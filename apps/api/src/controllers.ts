@@ -88,7 +88,7 @@ export class StoreController {
   async media(@Req() req: Request, @Param('key') key: string, @Res({ passthrough: true }) res: Response) {
     const bytes = await this.access.shop(req, async (db,scope) => {
       const asset = parse(assetKey,key);
-      const row = await one<{ file: string|null }>(db,'SELECT fixture_file AS file FROM tenant_assets WHERE key=$1', [asset]);
+      const row = await one<{ file: string|null }>(db,"SELECT fixture_file AS file FROM tenant_assets WHERE key=$1 AND purpose='CATALOG'", [asset]);
       if (!row) throw missing();
       if (row.file && /^[a-z0-9-]+\.webp$/.test(row.file)) {
         return readFile(resolve(mediaRoot,row.file)).catch(() => { throw missing(); });

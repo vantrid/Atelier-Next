@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {setTimeout as wait} from 'node:timers/promises';
 
 export type Driver='MOCK'|'OPENAI'|'GROQ';
 export type GatewayCode='AI_UNAVAILABLE'|'AI_TIMEOUT'|'AI_CANCELLED'|'AI_RATE_LIMIT'|'AI_BAD_OUTPUT'|'AI_REFUSED'|'AI_AUTH'|'AI_CIRCUIT_OPEN'
@@ -160,9 +161,11 @@ export class OpenAIAdapter implements ProviderAdapter {
 }
 export class MockProvider implements ProviderAdapter {
   readonly driver='MOCK' as const;
+  constructor(private readonly delayMs=0) {}
   async generate(spec:Generation,signal:AbortSignal):Promise<GenerationResult> {
     if(signal.aborted) throw new GatewayFault('AI_CANCELLED');
     const start=performance.now();
+    if(this.delayMs>0) await wait(this.delayMs,undefined,{signal});
     const text=typeof spec.mock==='string'?spec.mock:JSON.stringify(spec.mock??{});
     const value=validate(spec,text,[]);
     if(spec.stream) for(const chunk of text.match(/.{1,28}/gs)??[]) spec.onDelta?.(chunk);

@@ -6,7 +6,7 @@ import {audit,one,type Tx} from '../db.js';
 import {conflict,denied,missing} from '../errors.js';
 import {notify} from './notifications.js';
 import {shopPolicy} from './registry.js';
-import {activeState,actorForRun,enqueueRun,lockRun,setRun,type Run} from './runs.js';
+import {activeState,actorForRun,agentConfiguration,enqueueRun,lockRun,setRun,type Run} from './runs.js';
 import {AGENT_PROFILES,executeTool} from './tools.js';
 import {shoppingIntent} from './shopping-intent.js';
 
@@ -107,7 +107,7 @@ export async function chatContext(db:Tx,run:Run,actor:Account,expected:number,se
   return {row,question,previous:messages.find(message=>message.role==='AI'&&message.resources.products?.length)?.resources.products??[]};
 }
 export async function postAiReply(db:Tx,row:Locked,text:string,products:ProductEvidence[],citations:KnowledgeCitation[],
-  links:Pick<ConversationMessage['resources'],'checkout'|'orderId'>={}) {
+  links:Pick<ConversationMessage['resources'],'checkout'|'orderId'|'source'>={}) {
   await append(db,row.id,'AI',text,null,{products,citations,...links});
 }
 export async function conversationCommand(db:Tx,actor:Account,id:string,input:Input<typeof conversationAction>,trace:string) {
@@ -176,7 +176,7 @@ export async function cartFromConversation(db:Tx,actor:Account,id:string,input:I
   }
   if(row.state==='CLOSED') throw conflict('Hội thoại đã đóng.');
   const settings=await shopPolicy(db);
-  if(!settings.enabled||(await one<{enabled:boolean}>(db,"SELECT enabled FROM ai_agent_settings WHERE agent='SHOPPING'"))?.enabled===false)
+  if(!settings.enabled||!(await agentConfiguration(db,'SHOPPING')).enabled)
     throw denied();
   const recommendation=await one(db,`SELECT 1 FROM (SELECT resources FROM ai_messages WHERE conversation_id=$1
       AND role='AI' ORDER BY seq DESC LIMIT 10) m, jsonb_array_elements(coalesce(m.resources->'products','[]')) p

@@ -63,6 +63,7 @@ export class Access {
     const target = authority(req.get('x-atelier-host'));
     if (!target) throw missing();
     const host = target.host;
+    if(process.env.ATELIER_MODE==='production'&&!(process.env.ATELIER_CONFIRMED_HOSTS??'').split(/[\s,]+/).includes(host)) throw missing();
     const platform = authority(process.env.ATELIER_PLATFORM_HOST || 'atelier.localhost')?.host;
     if (host === platform) return { host, realm: 'platform' };
     const shop = await one<{ id: string; industry: Extract<Scope, {realm: 'shop'}>['industry']; verification: string }>(

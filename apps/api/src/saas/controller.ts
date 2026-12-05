@@ -4,7 +4,7 @@ import {
   activateOwnerInput,adjustmentInput,createPlanInput,domainActionInput,domainCreateInput,planAvailabilityInput,planRevisionInput,
   pricingInput,provisionInput,reconcilePaymentInput,serviceListInput,serviceRequestDecisionInput,serviceRequestInput,
   startPaymentInput,statementInput,subscriptionActionInput,uuidSchema,websiteChangeInput,serviceTicketInput,serviceTicketReply,aiSupportAction,
-  type Account,type OwnerServiceView,type ServiceRequest,type ServiceShop,type ServiceSummary,
+  type Account,type OwnerServiceView,type ServiceRequest,type ServiceShop,type ServiceSummary,type ReleaseObservations,
 } from '@atelier/contracts';
 import {Access,must,requestId} from '../auth.js';
 import {audit,bindTenant,one,type Tx} from '../db.js';
@@ -15,6 +15,7 @@ import {attachDomain,changeDomain,domains} from './domains.js';
 import {activateOwner,issueInvite,provision,setWebsiteLifecycle,websites} from './provisioning.js';
 import {changePlanAvailability,createPlan,mutateSubscription,plans,revisePlan,serviceAccess,storageUsed} from './service.js';
 import {openServiceTicket,replyServiceTicket,supportDetail,supportFile,supportTickets,updateServiceTicket} from './support.js';
+import {groqStatus} from '../ai-platform/groq-rate.js';
 
 const target=(value:string)=>parse(uuidSchema,value);
 const tenantSummary=`SELECT s.id,s.name,s.status,d.host FROM shops s JOIN domains d ON d.tenant_id=s.id AND d.primary_host `;
@@ -176,6 +177,31 @@ export class SaasPlatformController {
       const lastBackup=await one<{scope:string;action:string;checkedAt:Date;tables:number}>(db,`SELECT scope,action,checked_at AS "checkedAt",tables
         FROM saas_backup_checks ORDER BY checked_at DESC LIMIT 1`);
       return {database:'READY',api:'READY',schema,worker,domains:hosts,checkedAt:new Date().toISOString(),lastBackup:lastBackup??null};
+    });
+  }
+  @Get('readiness')
+  readiness(@Req() req:Request):Promise<ReleaseObservations> {
+    return this.access.platform(req,async db=>{
+      const mode=process.env.ATELIER_MODE??'unknown';
+      const hosts=await domains(db);
+      const validated=hosts.filter(item=>item.kind==='CUSTOM'&&item.verification==='VERIFIED'&&!item.revoked).length;
+      const staged=hosts.filter(item=>item.tls==='STAGING').length;
+      const last=await one<{at:Date}>(db,"SELECT max(checked_at) AS at FROM saas_backup_checks WHERE action='RESTORE' AND scope='FULL'");
+      const groq=await groqStatus(db);
+      return {mode,checkedAt:new Date().toISOString(),items:[
+        {id:'REL-05',label:'Tên miền đã xác minh',status:validated?'PASS':'BLOCKED',
+          detail:validated?validated+' tên miền có xác minh DNS còn hiệu lực trong registry.':'Chưa có tên miền chính thức có xác minh còn hiệu lực.'},
+        {id:'REL-06',label:'TLS tại cụm này',status:staged?'PASS':'NOT TESTED',
+          detail:staged?staged+' hostname có chứng chỉ staging thử nghiệm còn hiệu lực.':'Chưa có quan sát chứng chỉ TLS tại cụm này.'},
+        {id:'REL-07',label:'Merchant thanh toán',status:'BLOCKED',detail:'VNPAY Sandbox chờ merchant, credential và đối soát.'},
+        {id:'REL-08',label:'Giao vận GHN',status:'BLOCKED',detail:'Chờ tài khoản GHN thử nghiệm và chính sách giao nhận.'},
+        {id:'REL-09',label:'Groq Live',status:'BLOCKED',detail:groq.configuredEgress?
+          'Máy chủ có cấu hình thử nghiệm. Xác nhận kết quả bằng đợt đánh giá đã phê duyệt.':'Egress tắt. Chờ xác minh Free Plan, dữ liệu và đợt thử.'},
+        {id:'REL-10',label:'Phục hồi dữ liệu',status:last?.at?'PASS':'NOT TESTED',
+          detail:last?.at?'Có bản ghi khôi phục toàn cụm tại '+last.at.toISOString()+'.':'Chưa ghi nhận phục hồi toàn cụm tại đây.'},
+        {id:'REL-11',label:'Bảo mật và hồi quy',status:'NOT TESTED',detail:'Đối chiếu báo cáo nghiệm thu cùng phiên bản đang triển khai.'},
+        {id:'REL-12',label:'Chính sách và pilot',status:'BLOCKED',detail:'Chờ chủ nền tảng xác nhận chính sách, hạ tầng và cửa hàng tham gia.'},
+      ]};
     });
   }
   @Get('support')

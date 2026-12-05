@@ -30,3 +30,7 @@ Tool catalog có phiên bản schema, permission, limit khối lượng, deadlin
 Registry đang thực thi có 21 tool. Bốn hợp đồng mới là operations.snapshot, supplier.analysis, finance.compare và owner.activity. catalog.search thêm bộ lọc VND/tồn và biến thể. order.status trả dữ liệu vận đơn và danh số yêu cầu trả ở đơn chính chủ. Công cụ truyền quyền, schema input/output, timeout cho truy vấn, scope, idempotency key cho ghi và audit theo timeline. Smoke fixture có một tool riêng chỉ đọc mẫu tổng hợp.
 
 [Registry triển khai](../apps/api/src/ai-platform/tools.ts) · [Ma trận quyền Agent](ai-agents/11_AGENT_PERMISSION_MATRIX.md)
+## Bổ sung tại RC
+
+Registry giữ 21 công cụ nghiệp vụ. Groq workflow fixture cung cấp một tên công cụ đọc mặt giao tiếp, ánh xạ về công cụ đã đăng ký và kiểm lại schema, Agent, quyền và tenant. Không có công cụ mua/thanh toán thay người dùng hoặc publish ngoài quy trình duyệt. [Kiểm định thực thi](release/04_AI_EXECUTION_AUDIT.md)
+

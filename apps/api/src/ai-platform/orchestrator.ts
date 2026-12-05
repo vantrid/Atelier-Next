@@ -16,6 +16,8 @@ import {actorForRun,agentConfiguration,lockRun,mayInitiate,RUN_AGENT,setRun,sign
 import {executeTool,TOOLS,type ToolNameV3} from './tools.js';
 import {eventTick,retentionTick,scheduleTick} from './triggers.js';
 import {shoppingIntent} from './shopping-intent.js';
+import {activeGroqWorkflow,type GroqWorkflowScope} from './groq-rate.js';
+import {groqWorkflow} from './groq-workflow.js';
 
 const chatInput=z.strictObject({seq:z.number().int().positive(),revision:z.number().int().positive(),agent:z.enum(['SUPPORT','SHOPPING']).optional()});
 const productInput=z.strictObject({productId:z.uuid(),receiptId:z.uuid().optional(),variantId:z.uuid().optional(),
@@ -27,7 +29,7 @@ const generationSchema=z.strictObject({outcome:z.enum(['SUMMARY_READY','REVIEW_N
 const workingChat=z.object({products:TOOLS['catalog.search'].output,citations:TOOLS['knowledge.search'].output,answer:z.string().max(1000),
   maxPrice:z.number().int().positive().optional(),checkout:z.boolean().optional(),orderId:z.uuid().optional()});
 const dbCodes=new Set(['40001','40P01','57014','57P01','08006','53300']);
-type Valid= {run:Run;actor:Account;agent:AiAgentView;settings:AiSettings};
+type Valid= {run:Run;actor:Account;agent:AiAgentView;settings:AiSettings;fixture?:GroqWorkflowScope};
 type Claim={id:string;lease:string};
 
 async function stopRun(db:Tx,run:Run,code:string,state:'FAILED'|'CANCELLED'='FAILED') {
@@ -109,13 +111,18 @@ async function validateWork(db:Tx,claim:Claim):Promise<Valid|undefined> {
   if(run.agentVersion===null) await db.query('UPDATE ai_runs SET agent_version=$2 WHERE id=$1',[run.id,agent.version]);
   return {run,actor,settings,agent};
 }
-async function use<K extends ToolNameV3>(db:Tx,work:Valid,name:K,input:unknown) {
+async function use<K extends ToolNameV3>(db:Tx,work:Valid,name:K,input:unknown):Promise<Awaited<ReturnType<typeof TOOLS[K]['execute']>>> {
   if(work.run.toolCalls>=work.agent.maxTools) throw new Failure(409,'TOOL_LIMIT','Đã hết lượt gọi công cụ của tác vụ.');
   const value=await executeTool(name,{db,actor:work.actor,allowed:work.agent.tools},input);
   await db.query('UPDATE ai_runs SET tool_calls=tool_calls+1 WHERE id=$1',[work.run.id]);
   work.run.toolCalls+=1;
   await stepLog(db,work.run.id,work.run.step,'TOOL_OK',name);
   return value;
+}
+function queueEvidence(db:Tx,work:Valid,checkpoint:Record<string,unknown>,nextStep:1|2=1) {
+  const scope=work.fixture;
+  return setRun(db,work.run,'QUEUED',{nextStep:scope?1:nextStep,checkpoint:scope?
+    {...checkpoint,groqApproval:scope.approvalId}:checkpoint});
 }
 function reportDay() {
   const previous=new Date(Date.now()-86400000);
@@ -136,7 +143,7 @@ async function gatherBusiness(db:Tx,work:Valid) {
     const supplier=await use(db,work,'supplier.analysis',{variantId});
     const message=supplier.quantity&&supplier.vendors.length?'Dự thảo liên hệ '+supplier.vendors[0].name+
       '. Vui lòng xác nhận khả năng cung ứng '+supplier.quantity+' đơn vị SKU '+supplier.vendors[0].vendorSku+' và thời gian giao dự kiến.':null;
-    return {supplier,message,
+    return {supplier,message,sourceVariantId:variantId,
       assumption:'Nhu cầu từ lượng giao 30 ngày. Trừ tồn bán và hàng đang về. Ưu tiên giá trong hồ sơ nhà cung cấp đang hoạt động.',method:'BACKEND'};
   }
   const input=parse(ownerQuestion,run.input);
@@ -203,7 +210,7 @@ async function gatherChat(db:Tx,work:Valid) {
     const filters={maxPrice:intent.maxPrice,size:intent.size,inStock:!!intent.maxPrice};
     if(followup) products=[await use(db,work,'inventory.available',{variantId:context.previous[0].variantId})];
     else if(keywords(intent.query).length||intent.maxPrice||intent.size||/^(goi y|tim san pham|xem san pham)/.test(normalized))
-      products=await use(db,work,'catalog.search',{query:keywords(intent.query).length?intent.query:'',limit:2,...filters});
+      products=await use(db,work,'catalog.search',{query:keywords(intent.query).length?intent.query:'',limit:work.fixture?1:2,...filters});
     if(!products.length&&intent.maxPrice) answer='Chưa tìm được SKU còn hàng trong ngân sách và yêu cầu này. Bạn có thể điều chỉnh tiêu chí.';
     if(!products.length&&!answer&&/^(tu van|goi y|minh muon mua|toi muon mua)$/.test(normalized))
       answer='Bạn đang tìm loại sản phẩm nào? Có thể cho biết ngân sách hoặc thuộc tính cần tìm.';
@@ -215,7 +222,7 @@ async function gatherChat(db:Tx,work:Valid) {
     await handoffConversation(db,context.row,'NO_RELIABLE_DATA',run.requestId,raw);
     return setRun(db,run,'WAITING_HUMAN',{code:'NO_RELIABLE_DATA'});
   }
-  return setRun(db,run,'QUEUED',{nextStep:1,checkpoint:{products,citations,answer,maxPrice:intent.maxPrice,orderId,checkout}});
+  return queueEvidence(db,work,{products,citations,answer,maxPrice:intent.maxPrice,orderId,checkout});
 }
 async function gather(db:Tx,work:Valid) {
   const {run}=work;
@@ -225,17 +232,20 @@ async function gather(db:Tx,work:Valid) {
     const balance=await use(db,work,'stock.sku',input);
     if(!balance.active||balance.available>balance.reorderPoint) return setRun(db,run,'COMPLETED',{result:{needed:false,sku:balance.sku}});
     const suggestion=await use(db,work,'purchases.suggest',input);
-    return setRun(db,run,'QUEUED',{nextStep:1,checkpoint:{suggestion}});
+    return queueEvidence(db,work,{suggestion});
   }
   const day=reportDay();
   if(run.kind==='REPORT') {
     const comparison=reportInput.safeParse(run.input);
-    if(comparison.success) return setRun(db,run,'QUEUED',{nextStep:2,checkpoint:{analysis:await use(db,work,'finance.compare',comparison.data),method:'BACKEND'}});
+    if(comparison.success) return queueEvidence(db,work,{analysis:await use(db,work,'finance.compare',comparison.data),method:'BACKEND'},2);
     const report=await use(db,work,'finance.report',{from:day,to:day,bucket:'day'});
-    return setRun(db,run,'QUEUED',{nextStep:1,checkpoint:{report}});
+    return queueEvidence(db,work,{report});
   }
-  if(run.kind==='OPERATIONS'||run.kind==='SUPPLIER'||run.kind==='OWNER')
-    return setRun(db,run,'QUEUED',{nextStep:2,checkpoint:await gatherBusiness(db,work)});
+  if(run.kind==='OPERATIONS'||run.kind==='SUPPLIER'||run.kind==='OWNER') {
+    const details=await gatherBusiness(db,work);
+    if(run.kind==='OWNER'&&!('activity' in details)) work.fixture=undefined;
+    return queueEvidence(db,work,details,2);
+  }
   if(run.kind!=='PRODUCT'&&run.kind!=='MARKETING') return stopRun(db,run,'UNKNOWN_STEP');
   const input=parse(productInput,run.input);
   const draft=await use(db,work,'product.draft',{productId:input.productId});
@@ -256,11 +266,11 @@ async function gather(db:Tx,work:Valid) {
     '\nXem thông tin và chọn biến thể trên website của cửa hàng.';
   const brief=receipt?draft.name+'\n'+(proposedDescription||'Bổ sung mô tả từ hồ sơ sản phẩm.')+
     '\nTiêu đề tìm kiếm đề xuất: '+draft.name+(missing.length?'\nThiếu: '+missing.join(', '):''):base;
-  return setRun(db,run,'QUEUED',{nextStep:1,checkpoint:{entityId:draft.id,proof:contentDigest(data),
+  return queueEvidence(db,work,{entityId:draft.id,proof:contentDigest(data),
     brief:brief.slice(0,2200),proposedDescription,missing,source:receipt??(report?{
       date:day,orders:report.orders,revenue:report.revenue,
       ...(campaign?{goal:'Giới thiệu sản phẩm đã công khai',imageBrief:'Sử dụng ảnh đã được duyệt của sản phẩm, đúng bao bì và biến thể.'}:{}),
-    }:null)}});
+    }:null)});
 }
 async function finishWork(db:Tx,work:Valid) {
   const {run,actor}=work;
@@ -283,7 +293,7 @@ async function finishWork(db:Tx,work:Valid) {
       return setRun(db,run,'WAITING_HUMAN',{code:'NO_RELIABLE_DATA'});
     }
     await postAiReply(db,context.row,current.length||!values.products.length?values.answer:'Thông tin sản phẩm đã đổi. Bạn có thể xem nguồn liên quan.',
-      current,citations,{checkout:values.checkout,orderId:values.orderId});
+      current,citations,{checkout:values.checkout,orderId:values.orderId,source:run.working.groqFixture===true?'GROQ_FIXTURE':'BACKEND'});
     return setRun(db,run,'COMPLETED',{result:{products:current.length,citations:citations.length},checkpoint:{}});
   }
   if(run.kind==='REPORT'||run.kind==='RESTOCK') {
@@ -365,7 +375,7 @@ async function providerAttempt(database:Database,tenant:string,claim:Claim,model
   if(fault) throw fault;
   return generated!;
 }
-export async function workClaimed(database:Database,tenant:string,claim:Claim) {
+export async function workClaimed(database:Database,tenant:string,claim:Claim,fixtureTransport?:typeof fetch) {
   try {
     const planned=await database.inShop(tenant,async (db,limit)=>{
       const work=await validateWork(db,claim);
@@ -373,14 +383,48 @@ export async function workClaimed(database:Database,tenant:string,claim:Claim) {
       if(work.run.step===0) {
         const meter=await quota(db,limit);
         if(meter.used+meter.reserved>=limit) return stopRun(db,work.run,'QUOTA_EXCEEDED');
+        work.fixture=await activeGroqWorkflow(db,tenant,work.agent.code)??undefined;
         await gather(db,work);return;
       }
-      if(work.run.step===2) {await finishWork(db,work);return;}
+      if(work.run.step===2) {
+        const approved=z.uuid().safeParse(work.run.working.groqApproval);
+        if(approved.success&&!await activeGroqWorkflow(db,tenant,work.agent.code,approved.data))
+          return stopRun(db,work.run,'AI_EGRESS_DISABLED');
+        await finishWork(db,work);return;
+      }
       if(work.run.step===3) {await performApproved(db,work.run);return;}
       if(work.run.step!==1) return stopRun(db,work.run,'UNKNOWN_STEP');
-      return {...await assignedModels(db,work.agent.code),allowFallback:work.settings.fallback};
+      const approval=z.uuid().safeParse(work.run.working.groqApproval);
+      if(approval.success) {
+        const scope=await activeGroqWorkflow(db,tenant,work.agent.code,approval.data);
+        if(!scope) return stopRun(db,work.run,'AI_EGRESS_DISABLED');
+        return {mode:'FIXTURE' as const,scope};
+      }
+      return {mode:'LOCAL' as const,...await assignedModels(db,work.agent.code),allowFallback:work.settings.fallback};
     });
     if(!planned) return;
+    if(planned.mode==='FIXTURE') {
+      const result=await groqWorkflow(database,planned.scope,async db=>{
+        const work=await validateWork(db,claim);
+        if(!work||work.agent.code!==planned.scope.agent) throw new GatewayFault('AI_CANCELLED');
+        if(work.run.kind==='CHAT') {
+          const {seq,revision}=chatRequest(work.run);
+          if(!await chatContext(db,work.run,work.actor,revision,seq)) throw new GatewayFault('AI_CANCELLED');
+        }
+        return {run:work.run,actorId:work.actor.id,costLimit:work.settings.costLimit,
+          use:<K extends ToolNameV3>(name:K,args:unknown)=>use(db,work,name,args)};
+      },fixtureTransport);
+      await database.inShop(tenant,async db=>{
+        const work=await validateWork(db,claim);
+        if(!work) return;
+        if(!await activeGroqWorkflow(db,tenant,work.agent.code,planned.scope.approvalId))
+          return stopRun(db,work.run,'AI_EGRESS_DISABLED');
+        if(result.outcome==='REVIEW_NEEDED') return stopRun(db,work.run,'AI_REVIEW_NEEDED');
+        await stepLog(db,work.run.id,work.run.step,'GROQ_FIXTURE_VALIDATED');
+        await setRun(db,work.run,'QUEUED',{nextStep:2,checkpoint:{...work.run.working,groqFixture:true}});
+      });
+      return;
+    }
     const fallback=planned.fallback?()=>providerAttempt(database,tenant,claim,planned.fallback!):undefined;
     const generated=await generateWithFallback(()=>providerAttempt(database,tenant,claim,planned.primary),fallback,planned.allowFallback);
     const decision=generationSchema.parse(generated.value);

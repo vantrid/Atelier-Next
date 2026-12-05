@@ -1,0 +1,40 @@
+{
+  "mode": "MOCK",
+  "stages": [
+    {
+      "name": "Tồn thấp và đơn tồn đọng theo lịch",
+      "ms": 332,
+      "status": "PASS"
+    },
+    {
+      "name": "Tư vấn, người mua chọn SKU và xác nhận COD",
+      "ms": 118,
+      "status": "PASS"
+    },
+    {
+      "name": "Nhân viên giao hàng, AI đọc trạng thái và bàn giao ngoại lệ",
+      "ms": 152,
+      "status": "PASS"
+    },
+    {
+      "name": "Nhập hàng, tạo bản chuẩn bị và duyệt đăng",
+      "ms": 173,
+      "status": "PASS"
+    },
+    {
+      "name": "Lập nội dung, phê duyệt và ghi nhận Facebook mock",
+      "ms": 125,
+      "status": "PASS"
+    },
+    {
+      "name": "Cuối ngày tổng hợp và đề xuất bước tiếp theo",
+      "ms": 111,
+      "status": "PASS"
+    }
+  ],
+  "total": 9,
+  "completed": 9,
+  "approvals": 2,
+  "handoffs": 1,
+  "measuredMs": 1011
+}

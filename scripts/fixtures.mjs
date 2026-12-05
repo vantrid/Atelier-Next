@@ -1,4 +1,5 @@
 import { Client } from 'pg';
+import {randomUUID} from 'node:crypto';
 
 export const demoShops = [
   {
@@ -29,7 +30,44 @@ export const demoShops = [
   },
 ];
 
-export async function seed(connectionString, accounts, { platform = 'atelier.localhost', port = 3000 } = {}) {
+const homeware={
+  slug:'bep',name:'Bếp An',industry:'homeware',logo:'BẾP AN',
+  eyebrow:'DỤNG CỤ BẾP',headline:'Ấm nước cho những buổi sáng chậm',
+  description:'Đồ dùng gọn gàng cho căn bếp. Thông số và ảnh ở cửa hàng này dùng cho diễn tập pilot.',
+  theme:'ink',layout:'split',accent:'#32465d',
+  categories:[['thiet-bi-bep','Thiết bị bếp'],['do-luu-tru','Đồ lưu trữ']],
+  products:[['thiet-bi-bep','BEP-01','Ấm Dáng Mộc',520000,20,'kettle','Ấm điện màu kem, tay cầm đen, có đế rời.',
+    [['Công suất','1500 W'],['Dung tích','1,2 lít'],['Kích thước','22 × 17 × 22 cm'],['Bảo hành','12 tháng']]]],
+  draft:['do-luu-tru','BEP-NHAP','Hộp bếp Mộc'],
+};
+
+async function seedPilotRecords(db,shop,tenantId) {
+  const {saveAddress,updateCart,createQuote,checkout}=await import('../apps/api/dist/commerce/checkout.js');
+  const {saveDocument,changeDocument}=await import('../apps/api/dist/ai-platform/knowledge.js');
+  const {startSubscription}=await import('../apps/api/dist/saas/service.js');
+  const {rows:users}=await db.query('SELECT id,role,name,email,grants FROM shop_users WHERE tenant_id=$1',[tenantId]);
+  const owner=users.find(row=>row.role==='OWNER');
+  const buyer=users.find(row=>row.role==='CUSTOMER');
+  const variant=(await db.query('SELECT id,price,sku FROM variants WHERE tenant_id=$1 AND sku=$2',[tenantId,shop.products[0][1]])).rows[0];
+  const vendor=(await db.query('INSERT INTO suppliers(tenant_id,name,contact,note) VALUES($1,$2,$3,$4) RETURNING id',
+    [tenantId,'Kho mẫu '+shop.name,'Đầu mối diễn tập','Nguồn hàng tổng hợp'])).rows[0];
+  await db.query('INSERT INTO supplier_items(tenant_id,supplier_id,variant_id,vendor_sku,unit_cost) VALUES($1,$2,$3,$4,$5)',
+    [tenantId,vendor.id,variant.id,variant.sku+'-NCC',Math.floor(variant.price/2)]);
+  const trace=randomUUID();
+  const doc=await saveDocument(db,owner,{title:'Chính sách đổi trả '+shop.name,kind:'POLICY',audience:'PUBLIC',format:'TEXT',
+    content:'Trong diễn tập, khách gửi yêu cầu đổi trả từ chi tiết đơn. Nhân viên kiểm tra hàng và xác nhận theo điều kiện của cửa hàng.'},undefined,trace);
+  await changeDocument(db,owner,doc.id,{action:'PUBLISH',version:doc.revision},trace);
+  const plan=(await db.query('SELECT v.id FROM saas_plan_versions v JOIN saas_plans p ON p.id=v.plan_id WHERE p.code=$1 ORDER BY v.version DESC LIMIT 1',
+    [shop.industry==='homeware'?'professional':'business'])).rows[0];
+  await startSubscription(db,plan.id,randomUUID(),0);
+  const address=await saveAddress(db,buyer.id,{recipient:'Khách diễn tập',phone:'0900000000',
+    street:'12 Đường Mẫu',ward:'Phường Mẫu',city:'TP. Hồ Chí Minh'});
+  await updateCart(db,buyer.id,{variantId:variant.id,quantity:1,mode:'set'});
+  const quote=await createQuote(db,buyer.id,{addressId:address.id,payment:'COD',delivery:'MANUAL'});
+  await checkout(db,buyer.id,{quoteId:quote.id,key:randomUUID()});
+}
+
+export async function seed(connectionString, accounts, { platform = 'atelier.localhost', port = 3000, includeHomeware=false, pilot=false } = {}) {
   const { hashPassword } = await import('../apps/api/dist/auth.js');
   const hashes = new Map();
   await Promise.all(Object.values(accounts).map(async account => hashes.set(account.email, await hashPassword(account.password))));
@@ -42,7 +80,7 @@ export async function seed(connectionString, accounts, { platform = 'atelier.loc
     await db.query(
       'INSERT INTO platform_users(name,email,password_hash) VALUES ($1,$2,$3) ON CONFLICT (email) DO NOTHING',
       ['Quản trị Atelier', accounts.admin.email, hashes.get(accounts.admin.email)]);
-    for (const shop of demoShops) {
+    for (const shop of includeHomeware?[...demoShops,homeware]:demoShops) {
       const existing = await db.query('SELECT id FROM shops WHERE slug=$1', [shop.slug]);
       if (existing.rowCount) continue;
       const created = await db.query('INSERT INTO shops(slug,name,industry,ai_limit) VALUES ($1,$2,$3,25000) RETURNING id',
@@ -53,7 +91,10 @@ export async function seed(connectionString, accounts, { platform = 'atelier.loc
       if(phase2) {
         await db.query('INSERT INTO commerce_settings(tenant_id) VALUES($1)',[tenantId]);
         await db.query('INSERT INTO shop_themes(tenant_id) VALUES($1)',[tenantId]);
-        const attributes=shop.industry==='fashion'
+        const attributes=shop.industry==='homeware'
+          ? [['cong-suat','Công suất',['1500 W']],['dung-tich','Dung tích',['1,2 lít','1,7 lít']],
+            ['kich-thuoc','Kích thước',[]],['bao-hanh','Bảo hành',['12 tháng']]]
+          : shop.industry==='fashion'
           ? [['size','Kích cỡ',['S','M','L']],['mau','Màu',['Kem','Ôliu']],['chat-lieu','Chất liệu',['Linen','Canvas']]]
           : [['dung-tich','Dung tích',['30 ml','50 ml','100 ml']],['ket-cau','Kết cấu',['Lỏng','Kem','Gel']],['loai-da','Loại da',[]],['thanh-phan','Thành phần',[]]];
         for(const [key,label,choices] of attributes) await db.query(
@@ -90,8 +131,8 @@ export async function seed(connectionString, accounts, { platform = 'atelier.loc
       }
       if(phase2) {
         const target=shop.products[0][1];
-        const options=shop.industry==='fashion'?{size:'M'}:{'dung-tich':'30 ml'};
-        const alternate=shop.industry==='fashion'?{size:'L'}:{'dung-tich':'50 ml'};
+        const options=shop.industry==='fashion'?{size:'M'}:{'dung-tich':shop.industry==='homeware'?'1,2 lít':'30 ml'};
+        const alternate=shop.industry==='fashion'?{size:'L'}:{'dung-tich':shop.industry==='homeware'?'1,7 lít':'50 ml'};
         await db.query('UPDATE variants SET options=$1 WHERE tenant_id=$2 AND sku=$3',[JSON.stringify(options),tenantId,target]);
         await db.query(`INSERT INTO variants(tenant_id,product_id,sku,price,asset_key,options)
           SELECT tenant_id,id,sku||'-B',price+20000,asset_key,$3 FROM products WHERE tenant_id=$1 AND sku=$2`,
@@ -100,6 +141,7 @@ export async function seed(connectionString, accounts, { platform = 'atelier.loc
       const [category, sku, name] = shop.draft;
       await db.query('INSERT INTO products(tenant_id,category_id,sku,name,description,price,stock) VALUES ($1,$2,$3,$4,$5,280000,5)',
         [tenantId, categories.get(category), sku, name, 'Bản nháp minh họa quy trình duyệt đăng.']);
+      if(pilot||shop.slug==='bep') await seedPilotRecords(db,shop,tenantId);
     }
     await db.query('COMMIT');
   } catch (error) {

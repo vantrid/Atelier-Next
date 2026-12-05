@@ -11,14 +11,18 @@ export function cookieName() {
 export function secureCookies() { return process.env.ATELIER_MODE !== 'local'; }
 export function apiOrigin() { return process.env.ATELIER_API_URL || 'http://127.0.0.1:4310'; }
 export function requestAuthority(source:Pick<Headers,'get'>) {
-  if(['staging','production'].includes(process.env.ATELIER_MODE??'')) {
+  const mode=process.env.ATELIER_MODE;
+  if(mode!=='local'&&mode!=='staging'&&mode!=='production') return null;
+  if(mode!=='local') {
     const expected=process.env.ATELIER_INGRESS_SECRET;
     const supplied=source.get('x-atelier-ingress-key');
     if(!expected||expected.length<32||!supplied||
       !timingSafeEqual(createHash('sha256').update(expected).digest(),createHash('sha256').update(supplied).digest()))
       return null;
   }
-  return authority(source.get('host'));
+  const parsed=authority(source.get('host'));
+  if(mode==='production'&&(!parsed||!(process.env.ATELIER_CONFIRMED_HOSTS??'').split(/[\s,]+/).includes(parsed.host))) return null;
+  return parsed;
 }
 
 export async function relay(path: string, host: string, token?: string, method = 'GET', body?: string) {

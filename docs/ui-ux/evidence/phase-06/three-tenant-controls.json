@@ -1,0 +1,27 @@
+{
+  "checks": [
+    {
+      "slug": "bep",
+      "catalogStaff": 200,
+      "tenantSessionIsolated": true,
+      "staffCannotReadBilling": true,
+      "privateAttachmentScope": true
+    },
+    {
+      "slug": "nep",
+      "catalogStaff": 200,
+      "tenantSessionIsolated": true,
+      "staffCannotReadBilling": true,
+      "privateAttachmentScope": true
+    },
+    {
+      "slug": "moc",
+      "catalogStaff": 200,
+      "tenantSessionIsolated": true,
+      "staffCannotReadBilling": true,
+      "privateAttachmentScope": true
+    }
+  ],
+  "migration": 17,
+  "restrictedPlatformSupport": true
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import type {DomainView,PlatformSignals} from '@atelier/contracts';
+import type {DomainView,PlatformSignals,ReadinessStatus,ReleaseObservations} from '@atelier/contracts';
 import {number,time} from '@/lib/browser';
 import {Data,useResource} from '../resources';
 
@@ -22,5 +22,24 @@ export function SaasMonitor() {
         (row.lastBackup.action==='RESTORE'?'Khôi phục · ':'Đã sao lưu · ')+time(row.lastBackup.checkedAt):'Chưa có bản ghi kiểm tra'}</dd></div>
       <div><dt>Kiểm tra lúc</dt><dd>{time(row.checkedAt)}</dd></div>
     </dl></>}/>
+  </section>;
+}
+
+const readinessLabel:Record<ReadinessStatus,string>={
+  PASS:'Đã quan sát',FAIL:'Chưa đạt',BLOCKED:'Đang chờ', 'NOT TESTED':'Chưa kiểm','NOT APPLICABLE':'Không áp dụng',
+};
+export function ReleaseReadiness() {
+  const resource=useResource<ReleaseObservations>('platform/saas/readiness');
+  return <section className="panel saas-section" aria-labelledby="release-observations">
+    <div className="panel-heading"><div><h2 id="release-observations">Kiểm tra trên cụm đang chạy</h2>
+      <p>Trạng thái phát hành cần hồ sơ nghiệm thu và phê duyệt pilot.</p></div>
+      <button type="button" className="button secondary" onClick={resource.refresh}>Kiểm tra lại</button></div>
+    <Data resource={resource} render={row=><>
+      <p className="muted">Môi trường {row.mode} · {time(row.checkedAt)}</p>
+      <ul className="saas-list plain-list">{row.items.map(item=><li className="saas-list-row" key={item.id}>
+        <div><strong>{item.label}</strong><p>{item.detail}</p></div>
+        <span className="status" data-state={item.status}>{readinessLabel[item.status]}</span>
+      </li>)}</ul>
+    </>}/>
   </section>;
 }

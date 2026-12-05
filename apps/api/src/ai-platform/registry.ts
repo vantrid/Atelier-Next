@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
-import type {AgentCode,AiModelConfig,AiModelView,AiProviderView,AiRouteView,AiSettings,Input,aiPlatformPolicyInput,
-  aiPolicyInput,modelRouteInput,providerInput} from '@atelier/contracts';
+import {GROQ_MODEL,type AgentCode,type AiModelConfig,type AiModelView,type AiProviderView,type AiRouteView,type AiSettings,
+  type Input,type aiPlatformPolicyInput,type aiPolicyInput,type modelRouteInput,type providerInput} from '@atelier/contracts';
 import {audit,bindTenant,one,type Tx} from '../db.js';
 import {conflict,missing} from '../errors.js';
 import {GatewayFault,MockProvider,type Driver} from './gateway.js';
@@ -23,7 +23,7 @@ export async function platformPolicy(db:Tx,tenant:string,input?:Input<typeof aiP
   if(!await one(db,'SELECT id FROM shops WHERE id=$1',[tenant])) throw missing();
   await bindTenant(db,tenant);
   if(input) {
-    if(input.costLimit!==0||input.liveAggregates||input.fallback) throw conflict('Chính sách Groq chỉ cho phép 0 đồng và smoke fixture.');
+    if(input.costLimit!==0||input.liveAggregates||input.fallback) throw conflict('Chính sách Groq chỉ cho phép 0 đồng và dữ liệu thử nghiệm.');
     await db.query('INSERT INTO ai_shop_settings(tenant_id) VALUES(current_tenant()) ON CONFLICT DO NOTHING');
     const changed=await db.query(`UPDATE ai_shop_settings SET platform_enabled=$1,allow_live_aggregates=$2,
       allow_fallback=$3,monthly_cost_micros=$4,concurrent_limit=$5,retention_days=$6,
@@ -92,7 +92,7 @@ export async function saveRoute(db:Tx,purpose:AgentCode,input:Input<typeof model
   const selected=await candidate(db,input.modelId);
   const fallback=input.fallbackId?await candidate(db,input.fallbackId):null;
   if(!selected||selected.driver!=='MOCK'||input.fallbackId&&fallback?.driver!=='MOCK')
-    throw conflict('Workflow cục bộ dùng model mock. Groq Live chỉ dùng smoke fixture đã duyệt.');
+    throw conflict('Phân công model mặc định dùng mock. Groq dùng cổng phê duyệt thử nghiệm riêng.');
   const route=await one<AiRouteView>(db,`UPDATE ai_model_routes SET model_id=$2,fallback_id=$3,version=version+1
     WHERE purpose=$1 AND version=$4 RETURNING `+ROUTES,[purpose,input.modelId,input.fallbackId,input.version]);
   if(!route) throw conflict('Phân công model đã thay đổi.');
@@ -103,6 +103,10 @@ export async function saveRoute(db:Tx,purpose:AgentCode,input:Input<typeof model
 export type Candidate=AiModelView&{driver:Driver;providerEnabled:boolean;secretRef:string|null};
 export async function candidate(db:Tx,id:string) {
   return one<Candidate>(db,'SELECT '+MODEL_FIELDS+',p.driver,p.enabled AS "providerEnabled",p.secret_ref AS "secretRef"'+MODEL_FROM+'WHERE m.id=$1',[id]);
+}
+export function groqCandidate(db:Tx) {
+  return one<Candidate>(db,'SELECT '+MODEL_FIELDS+',p.driver,p.enabled AS "providerEnabled",p.secret_ref AS "secretRef"'+
+    MODEL_FROM+"WHERE m.provider_key='groq' AND m.model_id=$1",[GROQ_MODEL]);
 }
 export async function assignedModels(db:Tx,purpose:AgentCode) {
   const route=await one<AiRouteView>(db,'SELECT '+ROUTES+' FROM ai_model_routes WHERE purpose=$1',[purpose]);
@@ -115,7 +119,7 @@ export async function assignedModels(db:Tx,purpose:AgentCode) {
 export function adapterFor(model:Candidate,_settings:AiSettings,_data:'LOCAL_ONLY'|'AGGREGATE') {
   if(!model.enabled||!model.providerEnabled) throw new GatewayFault('AI_UNAVAILABLE',true);
   if(!model.capabilities.includes('STRUCTURED')) throw new GatewayFault('AI_BAD_OUTPUT');
-  if(model.driver==='MOCK') return new MockProvider();
+  if(model.driver==='MOCK') return new MockProvider(process.env.ATELIER_MODE==='local'&&process.env.ATELIER_LOAD_MOCK_LATENCY_MS==='35'?35:0);
   throw new GatewayFault('AI_EGRESS_DISABLED');
 }
 export async function takeSlot(db:Tx,model:Candidate) {

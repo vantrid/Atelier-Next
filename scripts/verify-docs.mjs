@@ -42,11 +42,12 @@ for (const phase of ['02','03','04','05']) {
   }
 }
 const csv = (await readFile(new URL('19_REQUIREMENTS_TRACEABILITY.csv',docs),'utf8')).replace(/^\uFEFF/,'').trimEnd();
-const records = csv.split(/\r?\n/).map(line=>{
+const parseCsv = text=>text.split(/\r?\n/).map(line=>{
   const fields = [...line.matchAll(/(?:^|,)"((?:[^"]|"")*)"/g)].map(match=>match[1].replaceAll('""','"'));
   if (fields.map(value=>'"'+value.replaceAll('"','""')+'"').join(',')!==line) throw new Error('Sai định dạng CSV.');
   return fields;
 });
+const records=parseCsv(csv);
 const [header,...rows] = records;
 const ids = new Set();
 const references = new Set();
@@ -62,5 +63,29 @@ for (const path of references) await access(new URL(path,root)).catch(()=>{throw
 const required = (await readFile(new URL('01_BUSINESS_REQUIREMENTS.md',docs),'utf8'))
   .split(/\r?\n/).flatMap(line=>line.match(/^\| ([A-Z]{2,4}-\d{2}) \|/)?.[1] ?? []);
 for (const id of required) if (!ids.has(id)) throw new Error('Thiếu yêu cầu nghiệp vụ ' + id);
+const releaseFiles=await readdir(new URL('release/',docs));
+for(let number=0;number<=22;number++) {
+  const prefix=String(number).padStart(2,'0')+'_';
+  if(!releaseFiles.some(name=>name.startsWith(prefix))) throw new Error('Thiếu hồ sơ phát hành '+prefix);
+}
+for(const name of ['PROJECT_REPORT','ARCHITECTURE','DATABASE_DESIGN','API_CATALOG','BUSINESS_RULES','PERMISSION_MATRIX',
+  'AI_AGENT_CATALOG','SCREEN_INVENTORY','TEST_REPORT','ACCEPTANCE_REPORT','REMAINING_ISSUES']) {
+  await access(new URL('FINAL_'+name+'.md',docs));
+}
+for(const name of ['CUSTOMER','STAFF','SHOP_OWNER','PLATFORM_ADMIN','AI_CONFIGURATION','DEPLOYMENT','TROUBLESHOOTING']) {
+  await access(new URL('manual/'+name+(name==='TROUBLESHOOTING'?'':'_GUIDE')+'.md',docs));
+}
+const finalMatrix=(await readFile(new URL('release/22_FINAL_TRACEABILITY.csv',docs),'utf8')).replace(/^\uFEFF/,'').trimEnd();
+const [finalHeader,...finalRows]=parseCsv(finalMatrix);
+if(finalHeader.length!==15||finalRows.some(row=>row.length!==15)||
+  finalRows.filter(row=>/^PV-\d{2}$/.test(row[0])).length!==20||
+  finalRows.filter(row=>/^REL-\d{2}$/.test(row[0])).length!==17||
+  new Set(finalRows.map(row=>row[0])).size!==finalRows.length) throw new Error('Ma trận nghiệm thu cuối không đầy đủ hoặc trùng mã.');
+for(const row of finalRows) {
+  if(row[0].startsWith('REL-')&&!['PASS','FAIL','BLOCKED','NOT TESTED','NOT APPLICABLE'].includes(row[10]))
+    throw new Error('Trạng thái phát hành không hợp lệ '+row[0]);
+  for(const target of [row[4],row[9]]) if(target) await access(new URL(target,root));
+}
 console.log('Đã kiểm ' + ids.size + ' mã, ' + required.length + ' nhóm nghiệp vụ, ' + references.size + ' đường dẫn, ' + diagrams.length +
-  ' sơ đồ, 19 hồ sơ UI/UX, 20 hồ sơ AI, 25 tài liệu Agent/Groq và 22 hồ sơ SaaS.');
+  ' sơ đồ, 19 hồ sơ UI/UX, 20 hồ sơ AI, 25 tài liệu Agent/Groq, 22 hồ sơ SaaS và 23 mục hồ sơ phát hành. '+
+  finalRows.length+' dòng kiểm tầm nhìn và mức sẵn sàng.');

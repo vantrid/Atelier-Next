@@ -28,6 +28,7 @@ export function SaasSummary() {
 }
 function UsageBlock({usage}:{usage:UsageSummary}) {
   return <dl className="saas-facts"><div><dt>Lượt mock</dt><dd>{number(usage.mock+usage.legacyMock)}</dd></div>
+    <div><dt>Lượt thử workflow trên fixture</dt><dd>{number(usage.fixture??0)}</dd></div>
     <div><dt>Usage chưa xác định</dt><dd>{number(usage.unknown)}</dd></div>
     <div><dt>Lượt provider chưa đối soát</dt><dd>{number(usage.unreconciled)}</dd></div>
     <div><dt>Lượt đủ điều kiện tính phí</dt><dd>{number(usage.eligible)}</dd></div></dl>;
@@ -239,19 +240,22 @@ function StorageInventory() {
       onClick={()=>setShown(value=>!value)}>{shown?'Đóng kho tệp':'Xem kho tệp'}</button></div>{shown&&<StorageFiles/>}</section>;
 }
 function StorageFiles() {
-  const resource=useResource<{key:string;bytes:number;width:number;height:number}[]>('commerce/manage/media');
+  const resource=useResource<{key:string;bytes:number|null;width:number|null;height:number|null}[]>('commerce/manage/media');
   const action=useAction();
-  return <Data resource={resource} render={rows=>rows.length?<div className="saas-list">{rows.map(row=><article className="saas-list-row" key={row.key}>
+  return <Data resource={resource} render={rows=>{
+    const uploads=rows.filter(row=>row.bytes!==null);
+    return uploads.length?<div className="saas-list">{uploads.map(row=><article className="saas-list-row" key={row.key}>
     <div><a className="saas-wrap" href={'/api/media/'+row.key} target="_blank" rel="noreferrer">{row.key}</a>
       <small>{row.width} × {row.height} px</small></div>
-    <span>{number(row.bytes)} byte</span>
+    <span>{number(row.bytes??0)} byte</span>
     <Dialog label="Kiểm tra và xóa ảnh" title="Xóa ảnh khỏi kho tệp">
       <p>Ảnh đã gắn với sản phẩm, website hoặc ticket sẽ được bảo toàn.</p>
       <button className="button" type="button" disabled={action.pending} onClick={()=>void action.run(async()=>{
         await call('commerce/manage/media/'+row.key,'DELETE',{});resource.refresh();
       },'Đã xóa ảnh chưa dùng.')}>Xóa nếu ảnh chưa dùng</button><Feedback notice={action.notice}/>
     </Dialog>
-  </article>)}</div>:<Empty>Chưa có ảnh tải lên.</Empty>}/>;
+  </article>)}</div>:<Empty>Chưa có ảnh tải lên.</Empty>;
+  }}/>;
 }
 
 export function OwnerServiceCenter() {

@@ -14,7 +14,7 @@ import {WebsiteCenter} from './saas/wizard';
 import {DomainCenter} from './saas/domains-ui';
 import {PlanCenter} from './saas/plans-ui';
 import {SaasSummary,SubscriptionCenter} from './saas/service-ui';
-import {SaasMonitor} from './saas/monitor';
+import {ReleaseReadiness,SaasMonitor} from './saas/monitor';
 import {SupportDesk} from './saas/support-ui';
 
 const TABS = [
@@ -27,6 +27,7 @@ const TABS = [
   {id:'statements',label:'Chứng từ và đối soát',icon:Settings2},
   {id:'support',label:'Hỗ trợ dịch vụ',icon:Activity},
   {id:'ops',label:'Giám sát hệ thống',icon:Activity},
+  {id:'release',label:'Sẵn sàng phát hành',icon:Settings2},
   {id:'control-ai',label:'Trung tâm AI',icon:Sparkles},
   {id:'audit',label:'Nhật ký nền tảng',icon:Activity},
 ];
@@ -76,6 +77,7 @@ export function AdminWorkspace({user,shops,audit,scheme,port}: {user:Account; sh
     </div><SaasSummary/>{table}<PlatformOperations inline/><section className="panel"><div className="panel-heading"><div><h2>Hoạt động gần đây</h2></div><button className="text-button" onClick={()=>setTab('audit')}>Xem nhật ký</button></div><AuditList rows={audit.slice(0,5)}/></section></>}
     {tab==='shops' && table}
     {tab==='ops' && <><PlatformOperations/><SaasMonitor/></>}
+    {tab==='release'&&<ReleaseReadiness/>}
     {tab==='websites'&&<WebsiteCenter scheme={scheme} port={port} changed={()=>router.refresh()}/>}
     {tab==='domains'&&<DomainCenter shops={shops} changed={()=>router.refresh()}/>}
     {tab==='plans'&&<PlanCenter/>}

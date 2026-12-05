@@ -110,3 +110,7 @@ Platform API shop policy và Agent hỗ trợ `dailyUnits` từ 0 đến 160.000
 | /api/commerce/manage | GET/POST intakes, POST intakes/:id/review, GET media, DELETE media/:key | Quyền mua hàng/duyệt/catalog, owner xóa tệp chưa dùng |
 
 Tất cả POST/PUT/PATCH/DELETE từ BFF kiểm Origin và JSON cùng host. HTTP ghi nhận trạng thái 409 với xung đột phiên bản, quota, receipt hoặc idempotency. Phiếu CSV có Content-Type và attachment header. [Hợp đồng](../packages/contracts/src/saas.ts) · [Controller](../apps/api/src/saas/controller.ts)
+# Danh mục phiên bản RC
+
+Các tuyến đang khai báo được trích trực tiếp từ NestJS tại [FINAL_API_CATALOG](FINAL_API_CATALOG.md). Giai đoạn 6 thêm GET /v1/platform/saas/readiness cho Platform Admin, trả mode, thời điểm và điều kiện quan sát được. PUT /v1/platform/ai-center/groq bổ sung workflowAgent và approvedCalls. Kho danh mục qua một GET /v1/commerce/manage/media, lọc purpose CATALOG và quyền CATALOG_EDIT. Tệp dịch vụ dùng endpoint ticket có scope riêng.
+

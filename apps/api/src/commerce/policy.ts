@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { audit, one, type Tx } from '../db.js';
 import { conflict, missing } from '../errors.js';
 import { CURRENT_PERIOD } from '../ai-gateway.js';
+import { requireCatalogAssets } from './media.js';
 
 type EventName = 'ProductCreated' | 'ProductApproved' | 'InventoryReceived' | 'InventoryLow'
   | 'OrderCreated' | 'PaymentSucceeded' | 'PaymentFailed' | 'ShipmentDelayed' | 'ShipmentFailed' | 'OrderCompleted'
@@ -28,6 +29,7 @@ export async function theme(db:Tx,industry:Industry):Promise<StoreTheme> {
 }
 export async function writeTheme(db:Tx,industry:Industry,input:StoreTheme) {
   const {version,logoAsset,...content} = input;
+  await requireCatalogAssets(db,[logoAsset]);
   const ids = input.returnRules.map(rule=>rule.categoryId);
   const valid = await db.query('SELECT id FROM categories WHERE id=ANY($1::uuid[])',[ids]);
   if (valid.rowCount!==ids.length) throw missing();
@@ -52,6 +54,8 @@ export async function merchant(db:Tx) {
   return row;
 }
 export async function writeSettings(db:Tx,input:Omit<ShopSettings,'mode'>) {
+  if(process.env.ATELIER_MODE==='production'&&(input.onlineMock||input.ghnMock))
+    throw conflict('Phương thức mô phỏng chỉ được dùng trong môi trường kiểm thử.');
   await db.query(
     `UPDATE commerce_settings SET cod=$1,online_mock=$2,manual_shipping=$3,ghn_mock=$4,manual_fee=$5,ghn_fee=$6`,
     [input.cod,input.onlineMock,input.manualShipping,input.ghnMock,input.manualFee,input.ghnFee]);

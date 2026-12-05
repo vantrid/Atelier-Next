@@ -1,6 +1,6 @@
 'use client';
 
-import type {GroqLimitView} from '@atelier/contracts';
+import {AGENT_NAMES,type GroqLimitView} from '@atelier/contracts';
 import {Activity,Clock3,Gauge,ShieldCheck} from 'lucide-react';
 import {call,number,time} from '@/lib/browser';
 import {Data,Feedback,useAction,useResource} from '@/components/resources';
@@ -22,7 +22,8 @@ export function GroqPanel() {
         <div><span>Free Plan</span><strong>{data.enabled&&data.approvedUntil&&Date.parse(data.approvedUntil)>Date.now()?
           'Xác nhận đến '+time(data.approvedUntil):'Chờ xác nhận'}</strong></div>
         <div><span>Credential</span><strong>{data.credentialConfigured?'Đã có phía máy chủ':'Chưa cấu hình phía máy chủ'}</strong></div>
-        <div><span>Egress</span><strong>{data.canProbe?'Cho phép thử fixture':data.configuredEgress?'Đang chặn theo chính sách':'Đang tắt'}</strong></div>
+        <div><span>Egress</span><strong>{data.workflowAvailable?'Cho phép workflow fixture':
+          data.canProbe?'Cho phép smoke fixture':data.configuredEgress?'Đang chặn theo chính sách':'Đang tắt'}</strong></div>
         <div><span>Ngân sách</span><strong>{number(data.admittedBudgetVnd)} ₫</strong></div>
         <div><span>Chi phí đối soát</span><strong>Chưa có dữ liệu</strong></div>
         <div><span>Ước tính theo giá tham chiếu</span><strong>{data.referenceEstimateMicrosUsd===null?'Chưa có usage báo cáo':usd(data.referenceEstimateMicrosUsd)}</strong></div>
@@ -38,6 +39,7 @@ export function GroqPanel() {
         <div><dt>Lỗi giới hạn</dt><dd>{data.usage.rateErrors}</dd></div>
         <div><dt>Đang thực hiện</dt><dd>{data.usage.inFlight} / {data.limits.concurrent}</dd></div>
         <div><dt>Lượt smoke còn lại</dt><dd>{data.remainingSmokeRequests}</dd></div>
+        {data.workflowAgent&&<div><dt>Lượt workflow còn lại</dt><dd>{data.remainingWorkflowRequests} · {AGENT_NAMES[data.workflowAgent]}</dd></div>}
       </dl>
       {data.blockedUntil&&<p className="notice">Tạm hoãn đến {time(data.blockedUntil)}.</p>}
       <GroqProbe available={data.canProbe} saved={status.refresh}/>
@@ -52,18 +54,23 @@ function GroqApproval({data,saved}:{data:GroqLimitView;saved:()=>void}) {
       const counts=Object.fromEntries(dimensions.map(item=>[item.key,Number(form.get(item.key))]));
       const split=(key:string)=>form.get(key)?Number(form.get(key)):null;
       await call(path,'PUT',{enabled:true,version:data.version,freePlan:true,fixturesOnly:true,reference:form.get('reference'),
-        ...counts,itpm:split('itpm'),otpm:split('otpm')});saved();
+        ...counts,itpm:split('itpm'),otpm:split('otpm'),approvedCalls:Number(form.get('approvedCalls')),
+        ...(data.fixtureTenant?{workflowAgent:form.get('workflowAgent')}:{})});saved();
     },'Đã lưu xác nhận trong một giờ.');
   }}>
     <p>Đối chiếu Free Plan và giới hạn trong Groq Console. Nhập mã xác nhận nội bộ.</p>
     <label>Mã xác nhận<input name="reference" minLength={4} required maxLength={64}/></label>
+    {data.fixtureTenant&&<label>Agent cần thử<select name="workflowAgent">
+      {Object.entries(AGENT_NAMES).map(([code,name])=><option key={code} value={code}>{name}</option>)}
+    </select></label>}
     <div className="form-grid">{dimensions.map(item=><label key={item.key}>{item.label} theo Console
       <input name={item.key} type="number" min={1} max={{rpm:30,rpd:1000,tpm:8000,tpd:200000}[item.key]} required/></label>)}
       <label>ITPM theo Console<input name="itpm" type="number" min={1} max={8000}/></label>
       <label>OTPM theo Console<input name="otpm" type="number" min={1} max={8000}/></label>
+      <label>Số lượt được cấp<input name="approvedCalls" type="number" min={1} max={10} defaultValue={10} required/></label>
     </div>
     <label className="radio-row"><input type="checkbox" required/> Tôi đã xác minh tổ chức đang dùng Free Plan.</label>
-    <label className="radio-row"><input type="checkbox" required/> Tôi phê duyệt dữ liệu fixture và tối đa 10 lượt thử.</label>
+    <label className="radio-row"><input type="checkbox" required/> Tôi đã xác nhận Data Controls, vùng xử lý và số lượt thử với dữ liệu fixture.</label>
     <div className="row-wrap"><button className="button" disabled={action.pending}>Lưu xác nhận</button>
     {data.enabled&&<button type="button" className="button secondary" disabled={action.pending} onClick={()=>void action.run(async()=>{
       await call(path,'PUT',{enabled:false,version:data.version});saved();

@@ -3,6 +3,7 @@ import { type Tx, one } from './db.js';
 import { conflict, missing } from './errors.js';
 import { randomUUID } from 'node:crypto';
 import { lockStock, move } from './commerce/inventory.js';
+import { requireCatalogAssets } from './commerce/media.js';
 
 const BRAND = 'name, logo, eyebrow, headline, description, theme, layout, accent, hero_asset AS "heroAsset"';
 const PRODUCT = `p.id, p.sku, p.name, p.description, p.price, p.stock, p.attributes,
@@ -19,6 +20,7 @@ export async function brand(db: Tx) {
   return row;
 }
 export async function writeBrand(db: Tx, input: Brand, create = false) {
+  await requireCatalogAssets(db,[input.heroAsset]);
   const values = [input.name,input.logo,input.eyebrow,input.headline,input.description,
     input.theme,input.layout,input.accent,input.heroAsset];
   if (create) {
@@ -51,6 +53,7 @@ export function product(db: Tx, id: string, lock = false) {
   return one<Product>(db, 'SELECT ' + PRODUCT + FROM_PRODUCT + 'WHERE p.id=$1' + (lock ? ' FOR UPDATE OF p' : ''), [id]);
 }
 export async function writeProduct(db: Tx, input: ProductInput, change?: { id: string; version: number }) {
+  await requireCatalogAssets(db,[input.assetKey]);
   const values = [input.name,input.sku,input.description,input.categoryId,input.price,
     input.stock,input.assetKey,JSON.stringify(input.attributes)];
   if (change) {

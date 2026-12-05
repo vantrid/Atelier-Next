@@ -1,0 +1,48 @@
+{
+  "mode": "TRANSPORT_FIXTURE",
+  "results": [
+    {
+      "agent": "SHOPPING",
+      "state": "COMPLETED",
+      "transportRequests": 2
+    },
+    {
+      "agent": "SUPPORT",
+      "state": "COMPLETED",
+      "transportRequests": 2
+    },
+    {
+      "agent": "PRODUCT",
+      "state": "WAITING_APPROVAL",
+      "transportRequests": 2
+    },
+    {
+      "agent": "MARKETING",
+      "state": "WAITING_APPROVAL",
+      "transportRequests": 2
+    },
+    {
+      "agent": "OPERATIONS",
+      "state": "COMPLETED",
+      "transportRequests": 2
+    },
+    {
+      "agent": "SUPPLIER",
+      "state": "COMPLETED",
+      "transportRequests": 2
+    },
+    {
+      "agent": "ANALYTICS",
+      "state": "COMPLETED",
+      "transportRequests": 2
+    },
+    {
+      "agent": "OWNER",
+      "state": "COMPLETED",
+      "transportRequests": 2
+    }
+  ],
+  "grossRequests": 16,
+  "providerCalls": 0,
+  "fixtureCallsBilled": 0
+}

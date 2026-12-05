@@ -1,0 +1,12 @@
+ATELIER 0.6.0-rc.1 | isolated PostgreSQL and Microsoft Edge
+Command: npm.cmd test
+ Test Files  7 passed (7)
+      Tests  72 passed (72)
+   Duration  203.84s (tests 98%, import 2%)
+✓ Compiled successfully in 2.7s
+  30 passed (3.9m)
+Command: npm.cmd run test:e2e (final Visual QA retest)
+  ✓  28 tests\e2e\phase6.spec.ts:82:1 › UX6-01 · ba storefront, tìm kiếm, lọc, nhãn ảnh và responsive (6.7s)
+  ✓  29 tests\e2e\phase6.spec.ts:122:1 › UX6-02 · đồ gia dụng từ giỏ tới giao COD và cổng nhân viên (11.3s)
+  ✓  30 tests\e2e\phase6.spec.ts:216:1 › UX6-03 · chủ shop và quản trị xem đúng dữ liệu, quyền và trạng thái phát hành (4.5s)
+  30 passed (4.0m)

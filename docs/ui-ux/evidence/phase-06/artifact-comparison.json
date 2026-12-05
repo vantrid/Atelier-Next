@@ -1,0 +1,60 @@
+{
+  "suppliedHashMatchesCheckpoint": true,
+  "checkpointBeforePhase5": {
+    "archive": "source.zip",
+    "commit": "9cd300bcbedf8300e806adebd4310a65d6ea9ce1",
+    "version": "0.1.0",
+    "lockVersion": "0.1.0",
+    "sha256": "0a9e21103eb7923ba04a499089cb4487410eba43b358f37e0bd005724519eb82",
+    "fileCount": 366,
+    "lineEndingOnly": 267,
+    "schema": "012",
+    "migrations": {
+      "db/migrations/001_core.sql": "9b23f93c7cefaaa865e07858fa5700128187ad2f9d26a48256015a349ac39734",
+      "db/migrations/002_ai.sql": "17d4cf359e0abf76b60e7a0cf0055cf653eef838ae9c5a14cefc8003cc85e330",
+      "db/migrations/003_commerce_catalog_inventory.sql": "3ae5c103f087c1ab44db109d21b5914a86f02ba9860eaf20cd14badceda2f422",
+      "db/migrations/004_commerce_orders.sql": "e6dd347f12d3543e5b324934229fa698f224f7cb40c21b0f0773985b4255895a",
+      "db/migrations/005_return_freight.sql": "ebd328de1629d889239bad4d26e3028769a8b7e687b25c0267fec5b3b78e26bf",
+      "db/migrations/006_ai_registry.sql": "3bbd35eb7e89282a3f37730978e1e991fe3753c273c79078186838e9b8e0654f",
+      "db/migrations/007_ai_knowledge_conversations.sql": "5540e1cbfc4b448e7b14c0fb64fac817ecc311b76f834d931988295adf46ae7d",
+      "db/migrations/008_ai_workflows.sql": "7a06131180d170ee175165c0ca62cf41ca1993683d0adfa66aa2ba7f08a5e363",
+      "db/migrations/009_ai_support.sql": "88edc99c7e4652624812ecf9559db2c860a5d0b5114a5d084365af77cbbd02b6",
+      "db/migrations/010_groq_free_tier.sql": "6f063cc2bfb269a9a021cac95de6eb9c55a404a846d0fa37d6150eebf092b47c",
+      "db/migrations/011_agent_business.sql": "98d4f2b8b2a9ab5c91b91469b87c1f3a2ab68f6aee28dd711a7e05f62debf03b",
+      "db/migrations/012_conversation_retention.sql": "4095094c66e1a4cc052619e673fecfb0b732f66337ce985dd13814163670b0a3"
+    }
+  },
+  "phase5Release": {
+    "archive": "atelier-source.zip",
+    "commit": "d13b82df2970b6469c958a9c42b2bdc89fea5166",
+    "version": "0.5.0",
+    "lockVersion": "0.5.0",
+    "sha256": "dd9128ea3cde651632218a6cc6b871f41c0f4c02c3ce2f093147b610205dd66d",
+    "fileCount": 458,
+    "lineEndingOnly": 338,
+    "schema": "016",
+    "migrations": {
+      "db/migrations/001_core.sql": "9b23f93c7cefaaa865e07858fa5700128187ad2f9d26a48256015a349ac39734",
+      "db/migrations/002_ai.sql": "17d4cf359e0abf76b60e7a0cf0055cf653eef838ae9c5a14cefc8003cc85e330",
+      "db/migrations/003_commerce_catalog_inventory.sql": "3ae5c103f087c1ab44db109d21b5914a86f02ba9860eaf20cd14badceda2f422",
+      "db/migrations/004_commerce_orders.sql": "e6dd347f12d3543e5b324934229fa698f224f7cb40c21b0f0773985b4255895a",
+      "db/migrations/005_return_freight.sql": "ebd328de1629d889239bad4d26e3028769a8b7e687b25c0267fec5b3b78e26bf",
+      "db/migrations/006_ai_registry.sql": "3bbd35eb7e89282a3f37730978e1e991fe3753c273c79078186838e9b8e0654f",
+      "db/migrations/007_ai_knowledge_conversations.sql": "5540e1cbfc4b448e7b14c0fb64fac817ecc311b76f834d931988295adf46ae7d",
+      "db/migrations/008_ai_workflows.sql": "7a06131180d170ee175165c0ca62cf41ca1993683d0adfa66aa2ba7f08a5e363",
+      "db/migrations/009_ai_support.sql": "88edc99c7e4652624812ecf9559db2c860a5d0b5114a5d084365af77cbbd02b6",
+      "db/migrations/010_groq_free_tier.sql": "6f063cc2bfb269a9a021cac95de6eb9c55a404a846d0fa37d6150eebf092b47c",
+      "db/migrations/011_agent_business.sql": "98d4f2b8b2a9ab5c91b91469b87c1f3a2ab68f6aee28dd711a7e05f62debf03b",
+      "db/migrations/012_conversation_retention.sql": "4095094c66e1a4cc052619e673fecfb0b732f66337ce985dd13814163670b0a3",
+      "db/migrations/013_saas_websites.sql": "3e91725c6de47523762e7e08c9913398a2e7054f036d358e29c04a1ca246490b",
+      "db/migrations/014_saas_billing.sql": "8438025fe130a08fa6a6678c137ddcf47356be85b12f076c12a74bb903174ad9",
+      "db/migrations/015_saas_support_intake.sql": "bc4a4b1b76e3a9292c0f510706f3e35e3645fecf5311f0fbc61d7d0af2244629",
+      "db/migrations/016_saas_operational_checks.sql": "6c8a0f515dbde2c70fba20fab494ca0176c2be5f58ac19c20394a531d6a9fa83"
+    }
+  },
+  "unchangedLegacyMigrations": 12,
+  "phase6Checkpoint": "8db05c75a773da940b93453d5f6628d0bd01500a",
+  "worktreeTree": "b499353035df1940881d67566b07887fd8f63fd9",
+  "worktreeMatchesRelease": true,
+  "head": "unborn main"
+}

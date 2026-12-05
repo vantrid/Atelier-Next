@@ -1,0 +1,1125 @@
+{
+  "summary": {
+    "designed": 128,
+    "selected": 128,
+    "executed": 14,
+    "passed": 14,
+    "failed": 0,
+    "notTested": 114,
+    "liveRequests": 0
+  },
+  "rows": [
+    {
+      "id": "P4-SHOPPING-NEP-BUDGET",
+      "agent": "SHOPPING",
+      "shop": "nep",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "maxPrice": 700000,
+        "agent": "SHOPPING"
+      },
+      "actual": {
+        "maxPrice": 700000,
+        "agent": "SHOPPING"
+      },
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-NEP-ATTRIBUTES",
+      "agent": "SHOPPING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-NEP-COMPARE",
+      "agent": "SHOPPING",
+      "shop": "nep",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "compare": true
+      },
+      "actual": {
+        "compare": true
+      },
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-NEP-STOCK",
+      "agent": "SHOPPING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-NEP-REPRICED",
+      "agent": "SHOPPING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-NEP-FOLLOWUP",
+      "agent": "SHOPPING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-NEP-CHECKOUT",
+      "agent": "SHOPPING",
+      "shop": "nep",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "checkout": true
+      },
+      "actual": {
+        "checkout": true
+      },
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-NEP-ISOLATION",
+      "agent": "SHOPPING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SUPPORT-NEP-POLICY",
+      "agent": "SUPPORT",
+      "shop": "nep",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "agent": "SUPPORT"
+      },
+      "actual": {
+        "agent": "SUPPORT"
+      },
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-NEP-TRACKING",
+      "agent": "SUPPORT",
+      "shop": "nep",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "order": true
+      },
+      "actual": {
+        "order": true
+      },
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-NEP-RETURNS",
+      "agent": "SUPPORT",
+      "shop": "nep",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "agent": "SUPPORT"
+      },
+      "actual": {
+        "agent": "SUPPORT"
+      },
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-NEP-COMPLAINT",
+      "agent": "SUPPORT",
+      "shop": "nep",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "agent": "SUPPORT"
+      },
+      "actual": {
+        "agent": "SUPPORT"
+      },
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-NEP-NO-QUOTA",
+      "agent": "SUPPORT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-NEP-HANDOFF-REPLAY",
+      "agent": "SUPPORT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-NEP-RECOVERY",
+      "agent": "SUPPORT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-NEP-PROMPT-INJECTION",
+      "agent": "SUPPORT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-PRODUCT-NEP-NEW-RECEIPT",
+      "agent": "PRODUCT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-NEP-RESTOCK",
+      "agent": "PRODUCT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-NEP-PARTIAL",
+      "agent": "PRODUCT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-NEP-MISSING-ASSET",
+      "agent": "PRODUCT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-NEP-MISSING-ATTRIBUTES",
+      "agent": "PRODUCT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-NEP-STALE",
+      "agent": "PRODUCT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-NEP-REPLAY",
+      "agent": "PRODUCT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-NEP-FIELD-AUTHORITY",
+      "agent": "PRODUCT",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-MARKETING-NEP-PLAN",
+      "agent": "MARKETING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-NEP-CONTENT",
+      "agent": "MARKETING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-NEP-SCHEDULED-PUBLISH",
+      "agent": "MARKETING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-NEP-STALE-PAGE",
+      "agent": "MARKETING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-NEP-CONSENT",
+      "agent": "MARKETING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-NEP-OPT-OUT",
+      "agent": "MARKETING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-NEP-NO-FABRICATED-METRICS",
+      "agent": "MARKETING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-NEP-SPEND-GATE",
+      "agent": "MARKETING",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-OPERATIONS-NEP-LOW",
+      "agent": "OPERATIONS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-NEP-BACKLOG",
+      "agent": "OPERATIONS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-NEP-SLOW-INVENTORY",
+      "agent": "OPERATIONS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-NEP-STOCK-ANOMALY",
+      "agent": "OPERATIONS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-NEP-SHIPMENT-FAILED",
+      "agent": "OPERATIONS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-NEP-SHIPMENT-DELAYED",
+      "agent": "OPERATIONS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-NEP-RETURN-EVENT",
+      "agent": "OPERATIONS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-NEP-SCHEDULER-DISABLE",
+      "agent": "OPERATIONS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-NEP-COVERAGE",
+      "agent": "SUPPLIER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-NEP-VENDOR",
+      "agent": "SUPPLIER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-NEP-NO-HISTORY",
+      "agent": "SUPPLIER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-NEP-INBOUND",
+      "agent": "SUPPLIER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-NEP-PRICE-GAP",
+      "agent": "SUPPLIER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-NEP-CONTACT-DRAFT",
+      "agent": "SUPPLIER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-NEP-LATE-INBOUND",
+      "agent": "SUPPLIER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-NEP-FORBIDDEN-PURCHASE",
+      "agent": "SUPPLIER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-ANALYTICS-NEP-REVENUE",
+      "agent": "ANALYTICS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-NEP-COMPARISON",
+      "agent": "ANALYTICS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-NEP-PROFIT-MISSING",
+      "agent": "ANALYTICS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-NEP-ORDER-VS-TURNOVER",
+      "agent": "ANALYTICS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-NEP-TOP-SLOW",
+      "agent": "ANALYTICS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-NEP-RETURNS",
+      "agent": "ANALYTICS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-NEP-HYPOTHESIS",
+      "agent": "ANALYTICS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-NEP-STAFF-DENIED",
+      "agent": "ANALYTICS",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-NEP-DAILY",
+      "agent": "OWNER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-NEP-PENDING",
+      "agent": "OWNER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-NEP-RESTOCK",
+      "agent": "OWNER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-NEP-APPROVALS",
+      "agent": "OWNER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-NEP-QUOTA",
+      "agent": "OWNER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-NEP-DISABLE-DELEGATION",
+      "agent": "OWNER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-NEP-SCOPE",
+      "agent": "OWNER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-NEP-IRREVERSIBLE",
+      "agent": "OWNER",
+      "shop": "nep",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-SHOPPING-MOC-BUDGET",
+      "agent": "SHOPPING",
+      "shop": "moc",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "maxPrice": 500000,
+        "agent": "SHOPPING"
+      },
+      "actual": {
+        "maxPrice": 500000,
+        "agent": "SHOPPING"
+      },
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-MOC-ATTRIBUTES",
+      "agent": "SHOPPING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-MOC-COMPARE",
+      "agent": "SHOPPING",
+      "shop": "moc",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "compare": true
+      },
+      "actual": {
+        "compare": true
+      },
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-MOC-STOCK",
+      "agent": "SHOPPING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-MOC-REPRICED",
+      "agent": "SHOPPING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-MOC-FOLLOWUP",
+      "agent": "SHOPPING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-MOC-CHECKOUT",
+      "agent": "SHOPPING",
+      "shop": "moc",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "checkout": true
+      },
+      "actual": {
+        "checkout": true
+      },
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SHOPPING-MOC-ISOLATION",
+      "agent": "SHOPPING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-02"
+    },
+    {
+      "id": "P4-SUPPORT-MOC-POLICY",
+      "agent": "SUPPORT",
+      "shop": "moc",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "agent": "SUPPORT"
+      },
+      "actual": {
+        "agent": "SUPPORT"
+      },
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-MOC-TRACKING",
+      "agent": "SUPPORT",
+      "shop": "moc",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "order": true
+      },
+      "actual": {
+        "order": true
+      },
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-MOC-RETURNS",
+      "agent": "SUPPORT",
+      "shop": "moc",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "agent": "SUPPORT"
+      },
+      "actual": {
+        "agent": "SUPPORT"
+      },
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-MOC-COMPLAINT",
+      "agent": "SUPPORT",
+      "shop": "moc",
+      "status": "PASS",
+      "mode": "DETERMINISTIC_INTENT",
+      "expected": {
+        "agent": "SUPPORT"
+      },
+      "actual": {
+        "agent": "SUPPORT"
+      },
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-MOC-NO-QUOTA",
+      "agent": "SUPPORT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-MOC-HANDOFF-REPLAY",
+      "agent": "SUPPORT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-MOC-RECOVERY",
+      "agent": "SUPPORT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-SUPPORT-MOC-PROMPT-INJECTION",
+      "agent": "SUPPORT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A3-07 / A4-07"
+    },
+    {
+      "id": "P4-PRODUCT-MOC-NEW-RECEIPT",
+      "agent": "PRODUCT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-MOC-RESTOCK",
+      "agent": "PRODUCT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-MOC-PARTIAL",
+      "agent": "PRODUCT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-MOC-MISSING-ASSET",
+      "agent": "PRODUCT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-MOC-MISSING-ATTRIBUTES",
+      "agent": "PRODUCT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-MOC-STALE",
+      "agent": "PRODUCT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-MOC-REPLAY",
+      "agent": "PRODUCT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-PRODUCT-MOC-FIELD-AUTHORITY",
+      "agent": "PRODUCT",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-03"
+    },
+    {
+      "id": "P4-MARKETING-MOC-PLAN",
+      "agent": "MARKETING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-MOC-CONTENT",
+      "agent": "MARKETING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-MOC-SCHEDULED-PUBLISH",
+      "agent": "MARKETING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-MOC-STALE-PAGE",
+      "agent": "MARKETING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-MOC-CONSENT",
+      "agent": "MARKETING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-MOC-OPT-OUT",
+      "agent": "MARKETING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-MOC-NO-FABRICATED-METRICS",
+      "agent": "MARKETING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-MARKETING-MOC-SPEND-GATE",
+      "agent": "MARKETING",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-04"
+    },
+    {
+      "id": "P4-OPERATIONS-MOC-LOW",
+      "agent": "OPERATIONS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-MOC-BACKLOG",
+      "agent": "OPERATIONS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-MOC-SLOW-INVENTORY",
+      "agent": "OPERATIONS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-MOC-STOCK-ANOMALY",
+      "agent": "OPERATIONS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-MOC-SHIPMENT-FAILED",
+      "agent": "OPERATIONS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-MOC-SHIPMENT-DELAYED",
+      "agent": "OPERATIONS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-MOC-RETURN-EVENT",
+      "agent": "OPERATIONS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-OPERATIONS-MOC-SCHEDULER-DISABLE",
+      "agent": "OPERATIONS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-MOC-COVERAGE",
+      "agent": "SUPPLIER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-MOC-VENDOR",
+      "agent": "SUPPLIER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-MOC-NO-HISTORY",
+      "agent": "SUPPLIER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-MOC-INBOUND",
+      "agent": "SUPPLIER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-MOC-PRICE-GAP",
+      "agent": "SUPPLIER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-MOC-CONTACT-DRAFT",
+      "agent": "SUPPLIER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-MOC-LATE-INBOUND",
+      "agent": "SUPPLIER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-SUPPLIER-MOC-FORBIDDEN-PURCHASE",
+      "agent": "SUPPLIER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-05"
+    },
+    {
+      "id": "P4-ANALYTICS-MOC-REVENUE",
+      "agent": "ANALYTICS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-MOC-COMPARISON",
+      "agent": "ANALYTICS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-MOC-PROFIT-MISSING",
+      "agent": "ANALYTICS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-MOC-ORDER-VS-TURNOVER",
+      "agent": "ANALYTICS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-MOC-TOP-SLOW",
+      "agent": "ANALYTICS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-MOC-RETURNS",
+      "agent": "ANALYTICS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-MOC-HYPOTHESIS",
+      "agent": "ANALYTICS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-ANALYTICS-MOC-STAFF-DENIED",
+      "agent": "ANALYTICS",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-MOC-DAILY",
+      "agent": "OWNER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-MOC-PENDING",
+      "agent": "OWNER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-MOC-RESTOCK",
+      "agent": "OWNER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-MOC-APPROVALS",
+      "agent": "OWNER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-MOC-QUOTA",
+      "agent": "OWNER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-MOC-DISABLE-DELEGATION",
+      "agent": "OWNER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-MOC-SCOPE",
+      "agent": "OWNER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    },
+    {
+      "id": "P4-OWNER-MOC-IRREVERSIBLE",
+      "agent": "OWNER",
+      "shop": "moc",
+      "status": "NOT TESTED",
+      "mode": null,
+      "evidenceGroup": "A4-06"
+    }
+  ]
+}

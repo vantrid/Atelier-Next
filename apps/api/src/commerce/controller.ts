@@ -52,8 +52,6 @@ export class CommerceController {
   reviewIntake(@Req() req:Request,@Param('id') id:string,@Body() body:unknown) {
     return this.signed(req,['APPROVE'],(db,actor)=>reviewSupplierIntake(db,actor,target(id),parse(supplierIntakeDecision,body),requestId(req)));
   }
-  @Get('manage/media')
-  mediaList(@Req() req:Request) {return this.signed(req,'owner',mediaList);}
   @Delete('manage/media/:key')
   deleteMedia(@Req() req:Request,@Param('key') key:string) {
     return this.signed(req,'owner',async(db,actor,scope)=>{
@@ -335,8 +333,7 @@ export class CommerceController {
   }
   @Get('manage/media')
   images(@Req() req:Request) {
-    return this.signed(req,['CATALOG_EDIT'],async db=>(await db.query(
-      'SELECT a.key,m.width,m.height FROM tenant_assets a LEFT JOIN shop_media m ON a.tenant_id=m.tenant_id AND a.key=m.key ORDER BY a.key LIMIT 160')).rows);
+    return this.signed(req,['CATALOG_EDIT'],mediaList);
   }
   @Post('manage/media')
   upload(@Req() req:Request,@Body() body:unknown) {

@@ -13,3 +13,5 @@ finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($atelierGroqPointer) }
 ```
 
 Chế độ khởi chạy mặc định dùng ATELIER_AI_EGRESS=disabled. Giữ key trong môi trường server, tránh lưu vào transcript hoặc tệp được Git theo dõi. Dừng tiến trình và xóa biến môi trường khỏi phiên PowerShell sau thử nghiệm. [Chính sách](GROQ_FREE_TIER_POLICY.md) · [Kịch bản smoke](GROQ_LIVE_SMOKE_TEST.md)
+Giai đoạn 6 bổ sung luồng workflow fixture trên một tenant và một Agent trong cụm pilot cô lập. Xem yêu cầu phê duyệt riêng, cách chọn shop và cách tắt ở [hướng dẫn cấu hình AI](../manual/AI_CONFIGURATION_GUIDE.md). Provider Live vẫn chờ điều kiện.
+

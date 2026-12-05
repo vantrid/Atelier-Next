@@ -67,3 +67,7 @@ Caddy là lựa chọn cho hạ tầng dự kiến. Chứng minh staging trên r
 ## ADR-011 · Phiên bản gói và tách ledger thanh toán
 
 SaaS dùng bảng subscription, kỳ, chứng từ, payment và điều chỉnh riêng. Lưu giá theo điều khoản và usage theo nguồn. PostgreSQL xử lý unique và khóa giao dịch, giữ tiền VND nguyên và đối soát mock có event ID. Entitlement đọc tại API và worker. Quyền hiện hành của shop cũ được giữ khi chưa chỉ định gói. Lưu ảnh WebP trong PostgreSQL cho staging giúp quota và backup cùng transaction, đổi lại cần đánh giá tăng dung lượng và I/O trước pilot. [Billing](saas/12_BILLING_ENGINE.md) · [Lưu trữ](saas/14_MEDIA_STORAGE.md)
+
+## ADR-012 · Phạm vi thử workflow Groq
+
+Giữ đường chạy nghiệp vụ và registry. Bổ sung cổng opt-in dưới launcher pilot fixture, ghim một tenant và một Agent, giữ hạn mức toàn tổ chức, tenant, Agent và lượt có phê duyệt. Hai lượt độc lập đọc công cụ rồi đánh giá số liệu. Provider chỉ nhận projection số và boolean từ dữ liệu tổng hợp. Tách loại FIXTURE khỏi billing và hủy thử nếu quyền hoặc phạm vi đã đổi. Đổi lại, tính năng chỉ chứng minh điều phối ở phạm vi cố định, cần thử Live riêng trước kết luận chất lượng. [Luồng AI](release/04_AI_EXECUTION_AUDIT.md) · [Phạm vi Groq](release/05_GROQ_LIVE_EVALUATION.md)

@@ -36,3 +36,7 @@ Chủ nền tảng chốt Groq, `openai/gpt-oss-20b`, Free Plan, ngân sách 0 V
 | OQ-09 | RPO/RTO, lịch snapshot, TTL backup, quyền phục hồi và chính sách pháp lý | Snapshot mã hóa, drill cô lập, dọn chat hết hạn; RPO 24 giờ và RTO 4 giờ là đề xuất |
 | OQ-10 | Quyền thương mại hóa Groq Free Plan theo điều khoản, dữ liệu và phạm vi đánh giá fixture | Egress tắt, giá dự kiến và ledger mock tách nguồn |
 | OQ-11 | Điều khoản dịch vụ, bên ký nghiệm thu, hỗ trợ và kế hoạch pilot | Tài khoản fixture và ticket theo phân công |
+
+## Trạng thái xác nhận tại RC
+
+Đã triển khai cụm pilot tổng hợp và UAT theo vai trò. OQ-01/02 còn merchant, credential, chính sách giao nhận và đổi trả. OQ-03/10 còn Free Plan, giới hạn tổ chức, Data Controls, vùng xử lý và đợt thử có phê duyệt. OQ-04/08 còn ngưỡng nhiều người duyệt, giá vốn và chi phí. OQ-05/06/09/11 còn giá, thuế, hóa đơn, domain, hạ tầng, RPO/RTO và điều khoản. OQ-07 cần chọn một shop và đại diện kiểm thực tế. [Readiness](release/20_RELEASE_READINESS.md)

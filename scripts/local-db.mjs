@@ -34,9 +34,9 @@ function protectLocalStorage() {
   return storageReady;
 }
 
-export function demoAccounts() {
+export function demoAccounts(includeHomeware=false) {
   const accounts = { admin: { email: 'admin@atelier.test', password: secret() } };
-  for (const shop of ['nep', 'moc']) {
+  for (const shop of includeHomeware?['nep','moc','bep']:['nep','moc']) {
     for (const role of ['owner', 'staff', 'customer']) {
       accounts[shop + role] = { email: role + '@' + shop + '.test', password: secret() };
     }
@@ -97,7 +97,7 @@ export async function startLocalDb(directory, port, migrationOptions) {
   }
   const config = await readOrCreate(join(directory, 'pg-config.json'),
     () => ({ migrator: secret(), runtime: secret(), edge: secret() }));
-  const accounts = await readOrCreate(join(directory, 'demo-accounts.json'), demoAccounts);
+  const accounts = await readOrCreate(join(directory, 'demo-accounts.json'),()=>demoAccounts(!!migrationOptions?.includeHomeware));
   const data = join(directory, 'pgdata');
   const db = await cluster(directory,data,port,config);
   try {

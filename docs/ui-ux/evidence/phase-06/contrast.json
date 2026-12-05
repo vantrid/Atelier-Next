@@ -1,0 +1,26 @@
+[
+  {
+    "screen": "nep catalog",
+    "ratio": 12.88
+  },
+  {
+    "screen": "moc catalog",
+    "ratio": 12.64
+  },
+  {
+    "screen": "bep catalog",
+    "ratio": 11.36
+  },
+  {
+    "screen": "staff overview",
+    "ratio": 14.07
+  },
+  {
+    "screen": "owner overview",
+    "ratio": 14.28
+  },
+  {
+    "screen": "admin release",
+    "ratio": 14.28
+  }
+]

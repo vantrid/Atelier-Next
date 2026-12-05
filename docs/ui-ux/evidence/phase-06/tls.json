@@ -1,0 +1,10 @@
+{
+  "tls": "verified with pinned staging certificate",
+  "sniMismatch": 421,
+  "foreignSan": "rejected",
+  "oversize": 413,
+  "redirect": 308,
+  "sse": true,
+  "forwardedHostDiscarded": true,
+  "expiresAt": "2026-12-07T01:50:51.000Z"
+}

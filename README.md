@@ -2,7 +2,9 @@
 
 Nền tảng SaaS đa cửa hàng với storefront, khu vực nhân viên, khu vực chủ shop và quản trị nền tảng. Giai đoạn 4 triển khai tám nhóm Agent dùng công cụ nghiệp vụ, chiến dịch Facebook mock, kiểm soát Groq Free Plan và retention 30 ngày. Nếp Studio và Mộc Dịu dùng dữ liệu fixture. Mặc định AI, VNPAY và GHN chạy mô phỏng cục bộ.
 
-Giai đoạn 5 thêm cung cấp website theo gói, registry domain, billing SaaS, hỗ trợ theo ticket và staging TLS. Bản ứng dụng có version 0.5.0, schema 016. Báo cáo phân biệt local, staging, Sandbox và Live. [Nghiệm thu](docs/PHASE_05_ACCEPTANCE_REPORT.md)
+Giai đoạn 5 thêm cung cấp website theo gói, registry domain, billing SaaS, hỗ trợ theo ticket và staging TLS. Phiên bản 0.5.0 dùng schema 016. [Xác minh bản 0.5.0](docs/PHASE_06_BASELINE_VERIFICATION.md)
+
+Phiên bản **0.6.0-rc.1** dùng schema 017. Có ba website fixture trong cụm pilot loopback, đường Groq workflow cho đợt thử được duyệt, tệp hỗ trợ riêng, kiểm tải và báo cáo phát hành. Groq egress mặc định tắt. Production, provider Live và UAT của người dùng thật có điều kiện nghiệm thu riêng. [Báo cáo cuối](docs/FINAL_PROJECT_REPORT.md) · [Release notes](docs/RELEASE_NOTES_0.6.0-rc.1.md)
 
 ## Khởi chạy trên Windows
 
@@ -43,6 +45,10 @@ Staging dùng DB, tài khoản và chứng chỉ riêng. Qua trust anchor của 
 Dừng phiên foreground bằng `Ctrl+C`. API và worker được biên dịch trước khi chạy. Sau khi sửa backend hoặc contract, dừng rồi chạy lại `npm.cmd run dev`. Frontend có hot reload. Cổng mặc định web 3000, API 4310, DB 55432. Dùng [.env.example](.env.example) nếu cần đổi cổng. Kiểm tra sẵn sàng qua `http://127.0.0.1:3000/healthz`. Host trình duyệt nên đúng bảng trên để giữ phạm vi cookie và branding.
 
 Trong lần kiểm tra trên Windows, launcher mất khoảng 32 giây để cả web, API và PostgreSQL sẵn sàng. Đợi terminal in URL trước khi mở trình duyệt.
+
+### Diễn tập ba cửa hàng
+
+Chạy npm.cmd run pilot để tạo cụm dữ liệu tổng hợp trên loopback, cổng web 3600. Quản trị tại atelier.localhost:3600/admin và ba website tại nep.localhost:3600, moc.localhost:3600 và bep.localhost:3600. Tài khoản riêng của cụm này nằm dưới .atelier/pilot. [Hướng dẫn cho các vai trò](docs/FINAL_SCREEN_INVENTORY.md) · [UAT](docs/release/18_UAT_PLAN.md)
 
 ## Build và kiểm thử
 

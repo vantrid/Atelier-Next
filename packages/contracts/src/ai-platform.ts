@@ -86,9 +86,12 @@ export type KnowledgeDoc={id:string;title:string;kind:z.infer<typeof knowledgeIn
 export type KnowledgeRevision=Omit<KnowledgeDoc,'revision'|'activeRevision'|'status'|'updatedAt'>&{
   revision:number;content:string;format:'TEXT'|'MARKDOWN';createdAt:string};
 export type KnowledgeCitation={id:string;title:string;revision:number;position:number;excerpt:string};
-export type ProductEvidence={id:string;name:string;price:number;sku:string;variantId:string;available:number;assetKey:string|null;options?:Record<string,string>};
+export type ProductEvidence={id:string;name:string;price:number;sku:string;variantId:string;available:number;assetKey:string|null;
+  options?:Record<string,string>;attributes?:{label:string;value:string}[]};
+export type AiResultSource='BACKEND'|'GROQ_FIXTURE'|'GROQ_TRANSPORT'|'GROQ_LIVE_FIXTURE';
+export type AiRuntimeReceipt={source:'GROQ_TRANSPORT'|'GROQ_LIVE_FIXTURE';tools:string[];focus:string;recommendation:string};
 export type ConversationMessage={seq:number;role:'CUSTOMER'|'HUMAN'|'AI'|'SYSTEM';body:string;sentAt:string;
-  resources:{products?:ProductEvidence[];citations?:KnowledgeCitation[];checkout?:boolean;orderId?:string;source?:'BACKEND'|'GROQ_FIXTURE'}};
+  resources:{products?:ProductEvidence[];citations?:KnowledgeCitation[];checkout?:boolean;orderId?:string;source?:AiResultSource;tools?:string[]}};
 export type ConversationListRow={id:string;state:'AI'|'WAITING'|'HUMAN'|'CLOSED';revision:number;
   updatedAt:string;reason:string|null;customer:string;assignee:string|null;assignedTo:string|null;orderId:string|null;summary:string|null};
 export type ConversationView=ConversationListRow&{messages:ConversationMessage[];processing:boolean};

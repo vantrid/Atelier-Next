@@ -4,7 +4,7 @@ Nền tảng SaaS đa cửa hàng với storefront, khu vực nhân viên, khu v
 
 Giai đoạn 5 thêm cung cấp website theo gói, registry domain, billing SaaS, hỗ trợ theo ticket và staging TLS. Phiên bản 0.5.0 dùng schema 016. [Xác minh bản 0.5.0](docs/PHASE_06_BASELINE_VERIFICATION.md)
 
-Phiên bản **0.6.0-rc.1** dùng schema 017. Có ba website fixture trong cụm pilot loopback, đường Groq workflow cho đợt thử được duyệt, tệp hỗ trợ riêng, kiểm tải và báo cáo phát hành. Groq egress mặc định tắt. Production, provider Live và UAT của người dùng thật có điều kiện nghiệm thu riêng. [Báo cáo cuối](docs/FINAL_PROJECT_REPORT.md) · [Release notes](docs/RELEASE_NOTES_0.6.0-rc.1.md)
+Phiên bản **0.6.0-rc.2** dùng schema 018. Runtime cho phép model chọn công cụ đọc tuần tự, chọn bằng chứng và soạn bản nháp trong đợt đánh giá dữ liệu mẫu được duyệt. Cụm pilot loopback có Nếp Studio, Mộc Dịu và Bếp An. Groq egress mặc định tắt. Nghiệm thu Groq thật, Sandbox, production, UAT và pilot thực tế có điều kiện riêng. [Nghiệm thu RC.2](docs/release/RC2_ACCEPTANCE_REPORT.md) · [Tổng kết nền tảng](docs/FINAL_PROJECT_REPORT.md)
 
 ## Khởi chạy trên Windows
 

@@ -1,10 +1,10 @@
 'use client';
 
 import {useState,type FormEvent} from 'react';
-import type {Account,AiWorkflowRow,AiWorkflowView} from '@atelier/contracts';
+import type {Account,AiRuntimeReceipt,AiWorkflowRow,AiWorkflowView} from '@atelier/contracts';
 import {call,money,number,time} from '@/lib/browser';
 import {Data,Feedback,useAction,useResource} from '@/components/resources';
-import {AiBadge,Section,shopAi,workLabels} from './common';
+import {AiBadge,label,ResultSource,RuntimeSummary,Section,shopAi,workLabels} from './common';
 
 type Operations={low:number;slow:number;adjustments:number;openOrders:number;overdue:number;delayed:number|null;failed:number|null;
   returns:number|null;tasks:number;failedWorkflows:number;orders:{id:string;number:string;status:string}[]};
@@ -71,7 +71,7 @@ function TaskResult({id,open}:{id:string;open:(id:string)=>void}) {
   const source=useResource<AiWorkflowView>(shopAi+'/workflows/'+id,2000);
   return <Section title="Kết quả công việc" action={<button className="button secondary" onClick={()=>open(id)}>Mở timeline</button>}>
     <Data resource={source} render={value=><><AiBadge state={value.state}/>
-      {value.errorCode&&<p className="notice danger">Công việc cần kiểm tra trong timeline.</p>}
+      {value.errorCode&&<p className="notice danger">{label(value.errorCode)}</p>}
       {value.result&&<BusinessResult result={value.result}/>}</>}/>
   </Section>;
 }
@@ -84,8 +84,11 @@ export function BusinessResult({result}:{result:Record<string,unknown>}) {
   const analysis=result.analysis as Analysis|null|undefined;
   const activity=result.activity as Activity|null|undefined;
   const text=typeof result.message==='string'?result.message:typeof result.idea==='string'?result.idea:null;
+  const runtime=result.runtime as AiRuntimeReceipt|undefined;
   return <div className="form-stack">
+    {runtime?<RuntimeSummary receipt={runtime}/>:result.method==='BACKEND'&&<ResultSource source="BACKEND"/>}
     {text&&<p className="notice">{text}</p>}
+    {typeof result.lowStockCount==='number'&&<Facts rows={[["SKU tồn thấp đã xác minh",result.lowStockCount]]}/>}
     {ops&&<><Facts rows={[
       ['SKU tồn thấp',ops.low],['Tồn chậm 30 ngày',ops.slow],['Điều chỉnh tồn cần xem',ops.adjustments],
       ['Đơn đang chờ',ops.openOrders],['Đơn chờ hơn 24 giờ',ops.overdue],['Giao chậm',ops.delayed??'Theo quyền kho vận'],

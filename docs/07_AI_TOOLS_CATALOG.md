@@ -34,3 +34,5 @@ Registry đang thực thi có 21 tool. Bốn hợp đồng mới là operations.
 
 Registry giữ 21 công cụ nghiệp vụ. Groq workflow fixture cung cấp một tên công cụ đọc mặt giao tiếp, ánh xạ về công cụ đã đăng ký và kiểm lại schema, Agent, quyền và tenant. Không có công cụ mua/thanh toán thay người dùng hoặc publish ngoài quy trình duyệt. [Kiểm định thực thi](release/04_AI_EXECUTION_AUDIT.md)
 
+Trong RC.2, 11 tên hàm Groq cho quyền đọc có giới hạn qua cùng Registry. `search_products` ánh xạ `catalog.search`, `check_stock` ánh xạ `inventory.available`. `read_order` chỉ nhận đơn đã gắn với chat. `read_finance` chọn báo cáo hoặc so kỳ theo loại workflow. `read_stock`, `read_supplier`, `read_operations`, `read_activity`, `read_product`, `search_policy` và `read_cart` giữ quyền của tool nghiệp vụ. Mã tham chiếu trong prompt chỉ có hiệu lực trong lượt của tenant. [Hợp đồng và ánh xạ](../apps/api/src/ai-platform/runtime-evidence.ts) · [Ma trận Agent](release/RC2_AI_CAPABILITY_MATRIX.md)
+

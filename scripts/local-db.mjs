@@ -13,7 +13,7 @@ export const secret = () => randomBytes(32).toString('base64url');
 const execute = promisify(execFile);
 let storageReady;
 
-function protectLocalStorage() {
+export function protectLocalStorage() {
   storageReady ??= (async () => {
     await mkdir(localBase,{recursive:true,mode:0o700});
     const actualBase = await realpath(localBase);

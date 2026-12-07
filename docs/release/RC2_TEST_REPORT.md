@@ -1,0 +1,11 @@
+# Kiểm thử RC.2
+
+Môi trường Windows dùng Node.js 24.19 và npm 11.17, PostgreSQL loopback và Microsoft Edge. Baseline RC.1 từ ZIP đạt 72/72 Vitest, 30/30 Edge và smoke TLS. Regression RC.2 giữ lại các ca gốc và có kiểm mới cho điều phối theo schema, chọn tool, quyền, dữ liệu lỗi, phê duyệt, retry, 429, quota, nhân viên và retention. [Baseline từ ZIP](../ui-ux/evidence/rc2/baseline-rc1.txt) · [Kiểm runtime](../../tests/core/rc2-runtime.test.mjs) · [Kiểm UI](../../tests/e2e/rc2.spec.ts)
+
+Kết quả quan sát, lần chạy lại và số đếm có trong bằng chứng. Ảnh lấy từ Edge trên dịch vụ cục bộ đang chạy. Hộp thư AI, chat, chủ shop, Marketing, Sản phẩm, duyệt và Platform được kiểm bằng trạng thái backend. Phạm vi UI mặc định hiển thị xử lý xác định và Groq chưa có phản hồi thật. [Tóm tắt lệnh chạy](../ui-ux/evidence/rc2/test-summary.txt) · [Responsive](../ui-ux/evidence/rc2/responsive.json) · [Ảnh](../ui-ux/screenshots/rc2/)
+
+Vitest đạt 176/176 ca. Edge đạt 32/32 ca, có 12 ảnh được rà trực quan và 49 phép đo trên bảy độ rộng từ 360 đến 1920 px. Không ghi nhận tràn ngang toàn trang trong mẫu. Kiểm focus khi đóng chat, bàn phím mở chat, phản hồi nhân viên và trạng thái chưa có Groq thật. [Chat mobile](../ui-ux/screenshots/rc2/chat-mobile.png) · [Hộp thư](../ui-ux/screenshots/rc2/staff-inbox.png) · [Owner Assistant](../ui-ux/screenshots/rc2/owner-assistant.png) · [Groq](../ui-ux/screenshots/rc2/platform-groq.png)
+
+Lần thử đầu chạm hạn mức thực của cửa sổ phút trong cùng cụm thử nghiệm. Các ca độc lập được tách cửa sổ fixture, còn bài 429 và trần lượt giữ nguyên kiểm soát. Khi thu hồi Agent, transaction dự trữ có thể rollback nguyên nhân dừng. Worker kiểm lại và ghi trạng thái trong transaction lỗi. Các lần sửa fixture nhập kho, vận đơn, giá và báo cáo giữ nguyên kỳ vọng nghiệp vụ. [Bản ghi theo ID](../ui-ux/evidence/rc2/evaluation.json)
+
+Một lần chạy Edge, staging và core đồng thời ghi nhận `icacls.exe` lỗi khi chuẩn bị thư mục PostgreSQL. Edge của phiên đó hoàn tất. Staging và core được chạy lại tuần tự để thu bằng chứng. [Smoke staging](../ui-ux/evidence/rc2/staging-smoke.json) · [Quét credential](../ui-ux/evidence/rc2/credential-scan.json) · [Dependency audit](../ui-ux/evidence/rc2/dependency-audit.json)

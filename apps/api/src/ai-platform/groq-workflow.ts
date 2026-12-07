@@ -68,10 +68,11 @@ async function readEvidence({run,use}:Phase,agent:AgentCode) {
   return {purpose:'OWNER',active:activity.active,approvals:activity.approvals,handoffs:activity.handoff};
 }
 
-export async function groqWorkflow(database:Database,scope:GroqWorkflowScope,
-  inspect:(db:Tx)=>Promise<Phase>,transport?:typeof fetch) {
-  const turn=async(spec:Generation,label:string) => {
+export function groqWorkflowTurn(database:Database,scope:GroqWorkflowScope,
+  inspect:(db:Tx)=>Promise<Phase>,transport?:typeof fetch,signal?:AbortSignal) {
+  return async(spec:Generation,label:string) => {
     const ready=await database.inShop(scope.tenant,async(db,limit)=>{
+      if(signal?.aborted) throw new GatewayFault('AI_CANCELLED');
       const phase=await inspect(db);
       const model=await groqCandidate(db);
       if(!model||!model.enabled||!model.providerEnabled||!model.capabilities.includes('TOOLS')||
@@ -79,7 +80,7 @@ export async function groqWorkflow(database:Database,scope:GroqWorkflowScope,
       const credential=groqEnvironment().credential;
       if(!credential) throw new GatewayFault('AI_EGRESS_DISABLED');
       const input=groqInputBound(spec);
-      const global=await reserveGroq(db,phase.run.requestId,input,spec.maxOutput,scope);
+      const global=await reserveGroq(db,phase.run.requestId,input,spec.maxOutput,scope,transport?'TRANSPORT_FIXTURE':'LIVE_FIXTURE');
       const quota=await reserve(db,phase.run,scope.agent,[phase.run.step,phase.run.attempts,scope.approvalId,label].join('/'),
         model,limit,phase.costLimit,input+spec.maxOutput);
       await takeSlot(db,model);
@@ -96,7 +97,7 @@ export async function groqWorkflow(database:Database,scope:GroqWorkflowScope,
         if(!await activeGroqWorkflow(db,scope.tenant,scope.agent,scope.approvalId))
           throw new GatewayFault('AI_EGRESS_DISABLED');
       });
-      result=await generate(new GroqAdapter(ready.credential,transport),spec,3800) as GroqResult;
+      result=await generate(new GroqAdapter(ready.credential,transport),{...spec,signal},3800) as GroqResult;
       return result;
     } catch(error) {
       failure=error instanceof GatewayFault?error:new GroqFault('AI_UNAVAILABLE',true);
@@ -109,6 +110,11 @@ export async function groqWorkflow(database:Database,scope:GroqWorkflowScope,
       });
     }
   };
+}
+
+export async function groqWorkflow(database:Database,scope:GroqWorkflowScope,
+  inspect:(db:Tx)=>Promise<Phase>,transport?:typeof fetch,signal?:AbortSignal) {
+  const turn=groqWorkflowTurn(database,scope,inspect,transport,signal);
   const request={model:GROQ_MODEL,maxOutput:256};
   const first=await turn({...request,instructions:'Đọc bằng chứng của tác vụ mẫu bằng một công cụ get đã cấp. Không suy diễn số liệu.',
     input:'Chạy công cụ đọc bằng chứng cho tác vụ '+scope.agent+'.',tools:[evidenceTool]},'EVIDENCE');

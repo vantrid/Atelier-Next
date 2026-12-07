@@ -6,32 +6,40 @@ import {GatewayFault} from './gateway.js';
 import {GroqFault,type GroqResult} from './groq.js';
 
 const leaseSeconds=18;
-type Control={version:number;enabled:boolean;providerEnabled:boolean;verified:boolean;approvalId:string|null;approvedUntil:string|null;
-  fixtureTenant:string|null;fixtureAgent:AgentCode|null;approvedCalls:number;
+type FixtureMode=NonNullable<GroqLimitView['fixtureMode']>;
+export type GroqObservation='TRANSPORT_FIXTURE'|'LIVE_FIXTURE';
+const smokeFixtures=['TEXT','TOOLS','STRUCTURED','STREAM'];
+type Control={version:number;enabled:boolean;providerEnabled:boolean;verified:boolean;approvalId:string|null;approvedUntil:Date|null;
+  fixtureTenant:string|null;fixtureAgent:AgentCode|null;workflowMode:FixtureMode|null;approvedCalls:number;smokeVerified:boolean;
   rpm:number|null;rpd:number|null;tpm:number|null;tpd:number|null;itpm:number|null;otpm:number|null;
   headerRpd:number|null;headerTpm:number|null;requestsLeft:number|null;tokensLeft:number|null;
-  blockedUntil:string|null;blocked:boolean;health:string|null};
-type Counters=GroqLimitView['usage']&{inputMinute:number;outputMinute:number;usedSmoke:number;estimated:number|null};
+  blockedUntil:Date|null;blocked:boolean;health:string|null};
+type Counters=GroqLimitView['usage']&{inputMinute:number;outputMinute:number;usedSmoke:number;estimated:number|null;
+  liveResponses:number;transportResponses:number};
+const credentialDigest=(credential:string)=>createHash('sha256').update(credential).digest('hex');
 async function control(db:Tx,lock=false) {
+  const {credential}=groqEnvironment();
   return (await one<Control>(db,`SELECT g.version,g.enabled,p.enabled AND m.enabled AS "providerEnabled",
     coalesce(g.approved_until>clock_timestamp(),false) AS verified,g.approval_id AS "approvalId",
     g.approved_until AS "approvedUntil",g.fixture_tenant_id AS "fixtureTenant",g.fixture_agent AS "fixtureAgent",
+    g.workflow_mode AS "workflowMode",coalesce(g.smoke_key_digest=$2 AND g.smoke_fixtures @> $3::text[],false) AS "smokeVerified",
     g.approved_calls AS "approvedCalls",g.rpm,g.rpd,g.tpm,g.tpd,g.itpm,g.otpm,g.header_rpd AS "headerRpd",g.header_tpm AS "headerTpm",
     CASE WHEN g.request_reset_at>clock_timestamp() THEN g.remaining_requests END AS "requestsLeft",
     CASE WHEN g.token_reset_at>clock_timestamp() THEN g.remaining_tokens END AS "tokensLeft",
     g.blocked_until AS "blockedUntil",coalesce(g.blocked_until>clock_timestamp(),false) AS blocked,g.health
     FROM ai_groq_control g JOIN ai_providers p ON p.key='groq'
     JOIN ai_models m ON m.provider_key=p.key AND m.model_id=$1 WHERE g.singleton`+
-    (lock?' FOR UPDATE OF g':''),[GROQ_MODEL]))!;
+    (lock?' FOR UPDATE OF g':''),[GROQ_MODEL,credential?credentialDigest(credential):null,smokeFixtures]))!;
 }
 export function groqEnvironment() {
   const key=process.env.GROQ_API_KEY;
   const credential=key&&/^gsk_[A-Za-z0-9_-]{20,150}$/.test(key)?key:null;
   const mode=process.env.ATELIER_AI_EGRESS;
   const tenant=uuidSchema.safeParse(process.env.ATELIER_GROQ_WORKFLOW_FIXTURE_TENANT);
-  const workflowTenant=mode==='groq-workflow-fixtures'&&process.env.ATELIER_MODE==='local'&&
+  const workflowMode:FixtureMode|null=mode==='groq-runtime-fixtures'?'RUNTIME':mode==='groq-workflow-fixtures'?'EVIDENCE':null;
+  const workflowTenant=workflowMode&&process.env.ATELIER_MODE==='local'&&
     process.env.ATELIER_PILOT_FIXTURES==='1'&&tenant.success?tenant.data:null;
-  return {credential,egress:mode==='groq-fixtures',workflowTenant};
+  return {credential,egress:mode==='groq-fixtures',workflowTenant,workflowMode};
 }
 function caps(gate:Control) {
   return {rpm:Math.min(GROQ_INTERNAL.rpm,gate.rpm??Infinity),
@@ -56,21 +64,26 @@ async function counters(db:Tx,approvalId:string|null) {
       count(*) FILTER(WHERE state='UNKNOWN' OR state='RESERVED' AND created_at<=now()-$2*interval '1 second')::int AS unknown,
       count(*) FILTER(WHERE error_code='AI_RATE_LIMIT')::int AS "rateErrors",
       count(*) FILTER(WHERE approval_id=$1 AND state<>'RELEASED')::int AS "usedSmoke",
+      count(*) FILTER(WHERE observation='LIVE_FIXTURE' AND state IN ('REPORTED','UNKNOWN') AND error_code IS NULL AND latency_ms IS NOT NULL)::int AS "liveResponses",
+      count(*) FILTER(WHERE observation='TRANSPORT_FIXTURE' AND state IN ('REPORTED','UNKNOWN') AND error_code IS NULL AND latency_ms IS NOT NULL)::int AS "transportResponses",
       sum(estimated_micros)::float8 AS estimated FROM slots`,[approvalId,leaseSeconds]))!;
 }
 export async function groqStatus(db:Tx):Promise<GroqLimitView> {
   const environment=groqEnvironment();
   const gate=await control(db);
-  const {inputMinute:_,outputMinute:__,usedSmoke,estimated,...usage}=await counters(db,gate.approvalId);
+  const {inputMinute:_,outputMinute:__,usedSmoke,estimated,liveResponses,transportResponses,...usage}=await counters(db,gate.approvalId);
   const active=!!environment.credential&&gate.enabled&&gate.providerEnabled&&gate.verified&&!gate.blocked&&gate.health!=='AI_AUTH';
   const allowance=gate.verified?Math.max(0,gate.approvedCalls-usedSmoke):0;
+  const workflow=environment.workflowTenant&&environment.workflowMode&&gate.fixtureAgent&&gate.approvalId?
+    {tenant:environment.workflowTenant,agent:gate.fixtureAgent,approvalId:gate.approvalId,mode:environment.workflowMode}:null;
   return {model:GROQ_MODEL,credentialConfigured:!!environment.credential,configuredEgress:environment.egress||!!environment.workflowTenant,
     canProbe:environment.egress&&!gate.fixtureTenant&&active&&allowance>0,
     fixtureTenant:environment.workflowTenant,workflowAgent:gate.fixtureAgent,
-    workflowAvailable:!!environment.workflowTenant&&environment.workflowTenant===gate.fixtureTenant&&active&&allowance>0,
+    fixtureMode:environment.workflowTenant?environment.workflowMode:null,smokeVerified:gate.smokeVerified,liveResponses,transportResponses,
+    workflowAvailable:!!workflow&&mayRunWorkflow(gate,workflow)&&active&&allowance>0,
     remainingWorkflowRequests:gate.fixtureTenant?allowance:0,
-    enabled:gate.enabled,approvedUntil:gate.approvedUntil,version:gate.version,remainingSmokeRequests:gate.fixtureTenant?0:allowance,
-    blockedUntil:gate.blocked?gate.blockedUntil:null,limits:caps(gate),usage,admittedBudgetVnd:0,verifiedSpendVnd:null,
+    enabled:gate.enabled,approvedUntil:gate.approvedUntil?.toISOString()??null,version:gate.version,remainingSmokeRequests:gate.fixtureTenant?0:allowance,
+    blockedUntil:gate.blocked?gate.blockedUntil?.toISOString()??null:null,limits:caps(gate),usage,admittedBudgetVnd:0,verifiedSpendVnd:null,
     health:gate.health,referenceEstimateMicrosUsd:estimated};
 }
 export async function configureGroq(db:Tx,actor:string,trace:string,input:Input<typeof groqApprovalInput>) {
@@ -83,33 +96,38 @@ export async function configureGroq(db:Tx,actor:string,trace:string,input:Input<
     !await one(db,"SELECT 1 FROM shops s JOIN domains d ON d.tenant_id=s.id WHERE s.id=$1 AND d.verification='LOCAL' AND s.status='ACTIVE'",[tenant]))) {
     throw conflict('Tác vụ Groq yêu cầu cụm pilot cục bộ đã chọn một shop fixture và cấu hình credential.');
   }
+  const workflowMode=tenant?environment.workflowMode:null;
+  if(workflowMode==='RUNTIME'&&(!input.dataControls||!input.processingRegion||!input.evaluationApproved||!(await control(db)).smokeVerified))
+    throw conflict('Runtime cần smoke Groq thật đủ bốn kiểu bằng cùng credential và phê duyệt riêng cho đợt đánh giá.');
   const result=await db.query(`UPDATE ai_groq_control SET enabled=$1,version=version+1,
     approval_id=CASE WHEN $1 THEN $3::uuid END,approval_reference_hash=CASE WHEN $1 THEN $4::text END,
     approved_until=CASE WHEN $1 THEN now()+interval '1 hour' END,
-    rpm=$5,rpd=$6,tpm=$7,tpd=$8,itpm=$9,otpm=$10,fixture_tenant_id=$11,fixture_agent=$12,approved_calls=$13,
+    rpm=$5,rpd=$6,tpm=$7,tpd=$8,itpm=$9,otpm=$10,fixture_tenant_id=$11,fixture_agent=$12,approved_calls=$13,workflow_mode=$14,
     health=CASE WHEN health='AI_AUTH' AND $1 THEN NULL ELSE health END
     WHERE singleton AND version=$2`,
   [input.enabled,input.version,approvalId,reference,input.rpm??null,input.rpd??null,input.tpm??null,input.tpd??null,
-    input.itpm??null,input.otpm??null,tenant,workflowAgent,input.approvedCalls??10]);
+    input.itpm??null,input.otpm??null,tenant,workflowAgent,input.approvedCalls??10,workflowMode]);
   if(!result.rowCount) throw conflict('Đọc lại cấu hình Groq trước khi lưu.');
   await db.query("UPDATE ai_providers SET enabled=$1,version=version+1,updated_at=now() WHERE key='groq'",[input.enabled]);
   await audit(db,actor,approvalId,input.enabled?(workflowAgent?'ai_groq.approved_workflow_fixture':'ai_groq.approved_fixtures'):'ai_groq.disabled',trace,'platform');
   return groqStatus(db);
 }
-export type GroqWorkflowScope={tenant:string;agent:AgentCode;approvalId:string};
+export type GroqWorkflowScope={tenant:string;agent:AgentCode;approvalId:string;mode:FixtureMode};
 function mayRunWorkflow(gate:Control,scope:GroqWorkflowScope) {
   const env=groqEnvironment();
   return gate.fixtureTenant===scope.tenant&&gate.fixtureAgent===scope.agent&&gate.approvalId===scope.approvalId&&
-    env.workflowTenant===scope.tenant&&!!env.credential;
+    env.workflowTenant===scope.tenant&&env.workflowMode===scope.mode&&gate.workflowMode===scope.mode&&!!env.credential&&
+    (scope.mode==='EVIDENCE'||gate.smokeVerified);
 }
 export async function activeGroqWorkflow(db:Tx,tenant:string,agent:AgentCode,expected?:string) {
-  if(groqEnvironment().workflowTenant!==tenant) return null;
+  const env=groqEnvironment();
+  if(env.workflowTenant!==tenant||!env.workflowMode) return null;
   const gate=await control(db);
-  const scope=gate.approvalId?{tenant,agent,approvalId:gate.approvalId}:null;
+  const scope=gate.approvalId?{tenant,agent,approvalId:gate.approvalId,mode:env.workflowMode}:null;
   return scope&&gate.enabled&&gate.providerEnabled&&gate.verified&&(!expected||expected===gate.approvalId)&&mayRunWorkflow(gate,scope)
     ?scope:null;
 }
-export async function reserveGroq(db:Tx,trace:string,input:number,output:number,workflow?:GroqWorkflowScope) {
+export async function reserveGroq(db:Tx,trace:string,input:number,output:number,workflow?:GroqWorkflowScope,observation?:GroqObservation) {
   const gate=await control(db,true);
   if(!gate.enabled||!gate.providerEnabled||!gate.verified||gate.health==='AI_AUTH') throw new GroqFault('AI_EGRESS_DISABLED');
   if(workflow?!mayRunWorkflow(gate,workflow):!!gate.fixtureTenant) throw new GroqFault('AI_EGRESS_DISABLED');
@@ -121,14 +139,23 @@ export async function reserveGroq(db:Tx,trace:string,input:number,output:number,
     used.tpm+input+output>limit.tpm||used.tpd+input+output>limit.tpd||used.inFlight>=limit.concurrent||
     used.inputMinute+input>(gate.itpm??Infinity)||used.outputMinute+output>(gate.otpm??Infinity)||
     (gate.requestsLeft??Infinity)<1||(gate.tokensLeft??Infinity)<input+output)
-    throw new GroqFault('AI_RATE_LIMIT',true,false,{retryAfter:60});
+    throw new GroqFault('AI_RATE_LIMIT',true,false,{retryAfter:gate.blockedUntil?
+      Math.max(1,Math.ceil((gate.blockedUntil.getTime()-Date.now())/1000)):60});
   const id=randomUUID();
-  await db.query('INSERT INTO ai_groq_calls(id,approval_id,correlation_id,reserved_input,reserved_output,purpose) VALUES($1,$2,$3,$4,$5,$6)',
-    [id,gate.approvalId,trace,input,output,workflow?'WORKFLOW_FIXTURE':'SMOKE']);
+  await db.query(`INSERT INTO ai_groq_calls(id,approval_id,correlation_id,reserved_input,reserved_output,purpose,observation)
+    VALUES($1,$2,$3,$4,$5,$6,$7)`,[id,gate.approvalId,trace,input,output,workflow?'WORKFLOW_FIXTURE':'SMOKE',observation??'UNSPECIFIED']);
   await db.query(`UPDATE ai_groq_control SET
     remaining_requests=CASE WHEN request_reset_at>now() AND remaining_requests IS NOT NULL THEN greatest(0,remaining_requests-1) END,
     remaining_tokens=CASE WHEN token_reset_at>now() AND remaining_tokens IS NOT NULL THEN greatest(0,remaining_tokens-$1) END WHERE singleton`,[input+output]);
   return id;
+}
+export async function recordGroqSmoke(db:Tx,credential:string,fixture:string,callId:string) {
+  await db.query(`UPDATE ai_groq_control g SET smoke_key_digest=$1,
+    smoke_fixtures=CASE WHEN smoke_key_digest IS DISTINCT FROM $1 THEN ARRAY[$2]::text[]
+      WHEN $2=ANY(smoke_fixtures) THEN smoke_fixtures ELSE array_append(smoke_fixtures,$2) END
+    WHERE g.singleton AND EXISTS(SELECT 1 FROM ai_groq_calls c WHERE c.id=$3 AND c.approval_id=g.approval_id
+      AND c.purpose='SMOKE' AND c.observation='LIVE_FIXTURE' AND c.latency_ms IS NOT NULL AND c.error_code IS NULL)`,
+  [credentialDigest(credential),fixture,callId]);
 }
 export async function settleGroq(db:Tx,id:string,out:GroqResult|null,error:GatewayFault|null) {
   await control(db,true);

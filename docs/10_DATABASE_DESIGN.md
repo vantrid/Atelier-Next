@@ -49,3 +49,5 @@ erDiagram
 ```
 
 Migration 013 mở registry và thuê bao, 014 thêm billing độc lập, 015 thêm hỗ trợ và nguồn SKU, 016 thêm thời hạn DNS và quan sát backup. RLS áp dụng cho profile, invite, kỳ, chứng từ, payment, adjustment, bài hỗ trợ và intake. Khóa ngoại ghép các dòng tenant. Plan, price và tên miền dùng registry chung; API control plane kiểm platform admin trước khi bind tenant. Checkout của khách giữ bảng tiền hàng hiện tại. [Các sơ đồ](diagrams/13_PHASE_05_SAAS.md) · [Chi tiết migration](PHASE_05_IMPLEMENTATION_REPORT.md)
+
+RC.2 dùng migration 018. `ai_groq_control` lưu loại cổng thử, fingerprint credential và tập kiểu smoke đã xác nhận. `ai_groq_calls.observation` phân biệt transport fixture, Live fixture và lịch sử chưa phân loại. Dữ liệu nghiệp vụ và nguồn kết quả giữ trong bảng workflow, snapshot phê duyệt và conversation có RLS. Backup logic bỏ fingerprint và chứng cứ smoke. Khôi phục xóa phê duyệt egress. [Migration 018](../db/migrations/018_ai_runtime_readiness.sql)

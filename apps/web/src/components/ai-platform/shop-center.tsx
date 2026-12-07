@@ -3,12 +3,12 @@
 import {useState,type FormEvent} from 'react';
 import {Activity,ClipboardCheck,Headphones,ListChecks} from 'lucide-react';
 import {AGENT_NAMES,type Account,type AiAgentView,type AiNotification,type AiQuota,type AiSettings,type AiUsageRow,
-  type AiWorkflowRow,type AiWorkflowView,type Catalog,type Permission,type Report,type WorkflowApproval,type WorkKind} from '@atelier/contracts';
+  type AiRuntimeReceipt,type AiWorkflowRow,type AiWorkflowView,type Catalog,type Permission,type Report,type WorkflowApproval,type WorkKind} from '@atelier/contracts';
 import {call,money,number,time} from '@/lib/browser';
 import {Data,Feedback,useAction,useResource} from '@/components/resources';
 import {Metric} from '@/components/workspace';
 import {Dialog,Timeline} from '@/components/commerce/ui';
-import {AgentOptions,AiBadge,label,platformAi,QuotaMeter,Section,shopAi,Subnav,usd,workLabels} from './common';
+import {AgentOptions,AiBadge,label,platformAi,QuotaMeter,ResultSource,Section,shopAi,Subnav,usd,workLabels} from './common';
 import {StaffAiInbox} from './chat';
 import {KnowledgePanel,SchedulesPanel} from './knowledge-ui';
 import {TechnicalSupport} from './support-ui';
@@ -212,7 +212,7 @@ function WorkflowDetail({id,actor,saved}:{id:string;actor:Account;saved:()=>void
         {suggestion.supplier&&' · '+suggestion.supplier}</p>}
       {work.result?.channel==='FACEBOOK_MOCK'&&<p className="notice">Đã ghi chứng từ phát hành Facebook mô phỏng.</p>}
       {work.result?.status==='PUBLISHED'&&<p className="notice">Sản phẩm đã hiển thị trên storefront.</p>}
-      {work.result?.method==='BACKEND'&&<BusinessResult result={work.result}/>}
+      {work.result&&(work.result.method==='BACKEND'||!!work.result.runtime)&&<BusinessResult result={work.result}/>}
       <Timeline>{work.timeline.map((item,index)=><li key={index}><div><strong>{label(item.stage)}</strong>
         {item.tool&&<p><code>{item.tool}</code></p>}{item.code&&<p>{label(item.code)}</p>}</div><time>{time(item.at)}</time></li>)}</Timeline>
       {actor.role==='OWNER'&&!['COMPLETED','FAILED','CANCELLED'].includes(work.state)&&<Dialog label="Hủy quy trình" title="Dừng quy trình AI">
@@ -241,6 +241,8 @@ function ApprovalDetail({item,updated}:{item:WorkflowApproval;updated:()=>void})
   const proof=item.snapshot.product as {name:string;version:number;variants?:{sku:string;price:number}[]};
   const campaign=item.snapshot.campaign as {title:string;publishAt:string;page:{label:string}}|undefined;
   const source=item.snapshot.source as {receiptId?:string;accepted?:number;goal?:string;imageBrief?:string}|undefined;
+  const runtime=item.snapshot.runtime as AiRuntimeReceipt|undefined;
+  const draft=item.snapshot.draftProposal as {category:string;attributes:{label:string;value:string}[]}|undefined;
   const [decision,setDecision]=useState('APPROVE');
   function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();const data=new FormData(e.currentTarget);
@@ -251,6 +253,11 @@ function ApprovalDetail({item,updated}:{item:WorkflowApproval;updated:()=>void})
   }
   return <div className="form-stack"><div className="row-between"><strong>{proof?.name} · bản {proof?.version}</strong><AiBadge state={item.state}/></div>
     <div className="ai-source"><p>{String(item.snapshot.prepared??'')}</p></div><p>{String(item.snapshot.impact??'')}</p>
+    {runtime&&<ResultSource source={runtime.source} tools={runtime.tools}/>}
+    {draft?.category&&<div><p>Danh mục đề xuất · {draft.category}</p>
+      {draft.attributes.length>0&&<dl className="report-values">{draft.attributes.map(attribute=><div key={attribute.label}>
+        <dt>{attribute.label}</dt><dd>{attribute.value}</dd></div>)}</dl>}
+      <p className="muted">Bước đăng áp dụng mô tả đã duyệt. Tên và thuộc tính đề xuất được lưu trong hồ sơ duyệt.</p></div>}
     {campaign&&<p>{campaign.page.label} · {campaign.title} · Dự kiến {time(campaign.publishAt)}</p>}
     {source?.receiptId&&<p>Phiếu nhận <code>{source.receiptId}</code> · {source.accepted} đơn vị đạt kiểm nhận</p>}
     {source?.goal&&<p>{source.goal}</p>}{source?.imageBrief&&<p>{source.imageBrief}</p>}

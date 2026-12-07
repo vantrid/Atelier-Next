@@ -64,8 +64,10 @@ beforeAll(async()=>{
   const post=(await migrator.query("INSERT INTO saas_support_posts(tenant_id,ticket_id,request_key,actor_role,actor_id,body,asset_key) VALUES($1,$2,$3,'OWNER',$4,'Ảnh kiểm thử', $5) RETURNING id",
     [shops.bep,ticket,randomUUID(),owner,media])).rows[0].id;
   legacy={media,ticket,post};
-  const applied=await migrate(instance.migrationUrl);
+  const applied=await migrate(instance.migrationUrl,{through:'017_release_boundaries.sql'});
   expect(applied).toEqual(['017_release_boundaries.sql']);
+  expect(await migrator.query('SELECT name FROM atelier_migrations')).toMatchObject({rowCount:17});
+  expect(await migrate(instance.migrationUrl)).toContain('018_ai_runtime_readiness.sql');
   expect(await migrate(instance.migrationUrl)).toEqual([]);
   const port=await freePort();
   base='http://127.0.0.1:'+port;
@@ -104,7 +106,7 @@ async function login(host,key) {
 }
 
 test('P6-01 · migration 016 → 017 và quyền ảnh hỗ trợ trên ba tenant',async()=>{
-  expect(await migrator.query('SELECT name FROM atelier_migrations')).toMatchObject({rowCount:17});
+  expect(await migrator.query("SELECT name FROM atelier_migrations WHERE name='017_release_boundaries.sql'")).toMatchObject({rowCount:1});
   const permission=await migrator.query('SELECT purpose FROM tenant_assets WHERE tenant_id=$1 AND key=$2',[shops.bep,legacy.media]);
   expect(permission.rows).toEqual([{purpose:'SERVICE_SUPPORT'}]);
   const checks=[];

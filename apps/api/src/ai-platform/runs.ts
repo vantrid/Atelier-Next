@@ -127,8 +127,10 @@ export async function workDetail(db:Tx,id:string,actor?:Account):Promise<AiWorkf
   if(actor&&!mayViewWork(actor,row.kind)) throw denied();
   if(actor&&row.kind==='OPERATIONS'&&row.result?.operations&&typeof row.result.operations==='object') {
     const original=row.result.operations as Record<string,unknown>;
+    const runtime=row.result.runtime as {focus?:string}|undefined;
     row.result={...row.result,operations:{...original,delayed:can(actor,'SHIPPING')?original.delayed:null,
       failed:can(actor,'SHIPPING')?original.failed:null,returns:can(actor,'RETURNS')?original.returns:null}};
+    if(runtime?.focus==='DELIVERY'&&!can(actor,'SHIPPING')) delete row.result.runtime;
   }
   const timeline=(await db.query<AiWorkflowView['timeline'][number]>(
     'SELECT stage,step,tool,code,created_at AS at FROM ai_run_steps WHERE run_id=$1 ORDER BY seq LIMIT 100',[id])).rows;

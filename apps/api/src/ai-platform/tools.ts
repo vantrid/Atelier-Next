@@ -19,7 +19,7 @@ const nn=z.number().int().nonnegative();
 const sku=z.string().min(1).max(50);
 const preferId=z.strictObject({variantId:uid});
 const publicProduct=z.object({id:uid,name:z.string(),price:nn,sku,variantId:uid,available:nn,assetKey:z.string().nullable(),
-  options:z.record(z.string(),z.string()).optional()});
+  options:z.record(z.string(),z.string()).optional(),attributes:z.array(z.object({label:z.string(),value:z.string()})).optional()});
 const citation=z.object({id:uid,title:z.string(),revision:nn,position:nn,excerpt:z.string()});
 const stock=z.object({id:uid,sku,productName:z.string(),productId:uid,available:nn,reorderPoint:nn,active:z.boolean()});
 const stats=z.object({from:z.iso.date(),to:z.iso.date(),orders:nn,orderValue:z.number(),revenue:z.number(),profit:z.number().nullable(),
@@ -53,7 +53,7 @@ const catalogInput=z.strictObject({query:z.string().trim().max(180),category:z.s
   maxPrice:nn.max(1000000000).optional(),inStock:z.boolean().optional(),size:z.string().max(4).optional()});
 type CatalogRow=ProductEvidence&{search:string};
 const PRESENT=`p.id,p.name,v.price,v.sku,v.id AS "variantId",v.on_hand-v.reserved AS available,
-  coalesce(v.asset_key,p.asset_key) AS "assetKey",v.options`;
+ coalesce(v.asset_key,p.asset_key) AS "assetKey",v.options,p.attributes`;
 const PUBLISHED=` FROM variants v JOIN products p ON p.tenant_id=v.tenant_id AND p.id=v.product_id
   JOIN categories c ON c.tenant_id=p.tenant_id AND c.id=p.category_id WHERE v.active AND p.status='PUBLISHED'`;
 async function catalogSearch(db:Tx,input:z.infer<typeof catalogInput>) {

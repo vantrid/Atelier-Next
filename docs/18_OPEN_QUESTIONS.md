@@ -40,3 +40,5 @@ Chủ nền tảng chốt Groq, `openai/gpt-oss-20b`, Free Plan, ngân sách 0 V
 ## Trạng thái xác nhận tại RC
 
 Đã triển khai cụm pilot tổng hợp và UAT theo vai trò. OQ-01/02 còn merchant, credential, chính sách giao nhận và đổi trả. OQ-03/10 còn Free Plan, giới hạn tổ chức, Data Controls, vùng xử lý và đợt thử có phê duyệt. OQ-04/08 còn ngưỡng nhiều người duyệt, giá vốn và chi phí. OQ-05/06/09/11 còn giá, thuế, hóa đơn, domain, hạ tầng, RPO/RTO và điều khoản. OQ-07 cần chọn một shop và đại diện kiểm thực tế. [Readiness](release/20_RELEASE_READINESS.md)
+
+RC.2 hoàn thiện cổng điều phối cho dữ liệu mẫu và bộ chạy đánh giá từng ID. Các mục OQ-03/10 vẫn chờ chủ nền tảng xác nhận tài khoản, dữ liệu và số lượt. Việc mở dữ liệu khách thật có quyết định riêng sau đánh giá mẫu. [Thiết lập](release/RC2_AI_LIVE_SETUP.md)

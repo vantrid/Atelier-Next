@@ -18,14 +18,16 @@ import {eventTick,retentionTick,scheduleTick} from './triggers.js';
 import {shoppingIntent} from './shopping-intent.js';
 import {activeGroqWorkflow,type GroqWorkflowScope} from './groq-rate.js';
 import {groqWorkflow} from './groq-workflow.js';
+import {GroqFault} from './groq.js';
+import {runGroqRuntime} from './groq-runtime.js';
+import {runtimeChatInput as chatInput,runtimeProductInput as productInput} from './runtime-evidence.js';
 
-const chatInput=z.strictObject({seq:z.number().int().positive(),revision:z.number().int().positive(),agent:z.enum(['SUPPORT','SHOPPING']).optional()});
-const productInput=z.strictObject({productId:z.uuid(),receiptId:z.uuid().optional(),variantId:z.uuid().optional(),
-  campaign:z.object({title:z.string(),publishAt:z.iso.datetime()}).optional()});
 const stockInput=z.strictObject({variantId:z.uuid()});
 const supplierInput=stockInput.partial();
 const ownerQuestion=z.strictObject({question:z.string().min(4).max(320)});
 const generationSchema=z.strictObject({outcome:z.enum(['SUMMARY_READY','REVIEW_NEEDED'])});
+const receiptSchema=z.object({source:z.enum(['GROQ_TRANSPORT','GROQ_LIVE_FIXTURE']),tools:z.array(z.string()).max(2),
+  focus:z.string(),recommendation:z.string().max(300)});
 const workingChat=z.object({products:TOOLS['catalog.search'].output,citations:TOOLS['knowledge.search'].output,answer:z.string().max(1000),
   maxPrice:z.number().int().positive().optional(),checkout:z.boolean().optional(),orderId:z.uuid().optional()});
 const dbCodes=new Set(['40001','40P01','57014','57P01','08006','53300']);
@@ -122,7 +124,7 @@ async function use<K extends ToolNameV3>(db:Tx,work:Valid,name:K,input:unknown):
 function queueEvidence(db:Tx,work:Valid,checkpoint:Record<string,unknown>,nextStep:1|2=1) {
   const scope=work.fixture;
   return setRun(db,work.run,'QUEUED',{nextStep:scope?1:nextStep,checkpoint:scope?
-    {...checkpoint,groqApproval:scope.approvalId}:checkpoint});
+    {...checkpoint,groqApproval:scope.approvalId,groqMode:scope.mode}:checkpoint});
 }
 function reportDay() {
   const previous=new Date(Date.now()-86400000);
@@ -169,6 +171,13 @@ async function gatherBusiness(db:Tx,work:Valid) {
   return {message,operations,analysis,activity,checkedAt,method:'BACKEND'};
 }
 function chatRequest(run:Run) {const {seq,revision}=parse(chatInput,run.input);return {seq,revision};}
+function orderReply(order:z.infer<typeof TOOLS['order.status']['output']>) {
+  const labels:Record<string,string>={NEW:'Đã tạo',CONFIRMED:'Đã xác nhận',PREPARING:'Đang chuẩn bị',PACKED:'Đã đóng gói',
+    HANDED_OVER:'Đã bàn giao',IN_TRANSIT:'Đang giao',DELIVERED:'Đã giao',COMPLETED:'Hoàn thành',CANCELLED:'Đã hủy',DELIVERY_FAILED:'Giao thất bại'};
+  return 'Đơn '+order.number+' hiện ở trạng thái '+(labels[order.status]??'đang cập nhật')+'.'+
+    (order.tracking?' Mã vận đơn '+order.tracking+'.':'')+
+    (order.returns.length?' Có '+order.returns.length+' yêu cầu đổi trả. Bạn có thể xem hồ sơ trong chi tiết đơn.':'');
+}
 async function gatherChat(db:Tx,work:Valid) {
   const {run,actor}=work;
   const {seq,revision}=chatRequest(run);
@@ -194,11 +203,7 @@ async function gatherChat(db:Tx,work:Valid) {
   if(orderQuery&&context.row.orderId) {
     const order=await use(db,work,'order.status',{orderId:context.row.orderId});
     orderId=order.id;
-    const labels:Record<string,string>={NEW:'Đã tạo',CONFIRMED:'Đã xác nhận',PREPARING:'Đang chuẩn bị',PACKED:'Đã đóng gói',
-      HANDED_OVER:'Đã bàn giao',IN_TRANSIT:'Đang giao',DELIVERED:'Đã giao',COMPLETED:'Hoàn thành',CANCELLED:'Đã hủy',DELIVERY_FAILED:'Giao thất bại'};
-    answer='Đơn '+order.number+' hiện ở trạng thái '+(labels[order.status]??'đang cập nhật')+'.';
-    if(order.tracking) answer+=' Mã vận đơn '+order.tracking+'.';
-    if(order.returns.length) answer+=' Có '+order.returns.length+' yêu cầu đổi trả. Bạn có thể xem hồ sơ trong chi tiết đơn.';
+    answer=orderReply(order);
   } else if(orderQuery) answer='Mở chi tiết đơn trong Tài khoản và bắt đầu hội thoại của đơn để xem tình trạng.';
   else if(intent.checkout) {
     const cart=await use(db,work,'cart.read',{});
@@ -274,6 +279,7 @@ async function gather(db:Tx,work:Valid) {
 }
 async function finishWork(db:Tx,work:Valid) {
   const {run,actor}=work;
+  const receipt=receiptSchema.safeParse(run.working.runtime).data;
   if(run.kind==='CHAT') {
     const {seq,revision}=chatRequest(run);
     const context=await chatContext(db,run,actor,revision,seq);
@@ -292,8 +298,22 @@ async function finishWork(db:Tx,work:Valid) {
       await handoffConversation(db,context.row,'NO_RELIABLE_DATA',run.requestId);
       return setRun(db,run,'WAITING_HUMAN',{code:'NO_RELIABLE_DATA'});
     }
-    await postAiReply(db,context.row,current.length||!values.products.length?values.answer:'Thông tin sản phẩm đã đổi. Bạn có thể xem nguồn liên quan.',
-      current,citations,{checkout:values.checkout,orderId:values.orderId,source:run.working.groqFixture===true?'GROQ_FIXTURE':'BACKEND'});
+    let answer=current.length||!values.products.length?values.answer:'Thông tin sản phẩm đã đổi. Bạn có thể xem nguồn liên quan.';
+    let checkout=values.checkout;
+    if(receipt?.focus==='ORDER') {
+      if(!values.orderId||values.orderId!==context.row.orderId) return stopRun(db,run,'NO_RELIABLE_DATA');
+      answer=orderReply(await use(db,work,'order.status',{orderId:values.orderId}));
+    } else if(receipt?.focus==='CHECKOUT') {
+      checkout=(await use(db,work,'cart.read',{})).lines.length>0;
+      if(!checkout) answer='Giỏ hàng đang trống. Hãy chọn sản phẩm trước khi tiếp tục thanh toán.';
+    } else if(receipt?.focus==='POLICY') {
+      if(!citations.length) return stopRun(db,run,'NO_RELIABLE_DATA');
+      answer=citations[0].excerpt;
+    } else if(receipt?.focus==='COMPARE'&&current.length<2) {
+      answer='Danh mục vừa thay đổi. Xem lựa chọn đang có dữ liệu bên dưới.';
+    }
+    await postAiReply(db,context.row,answer,current,citations,{checkout,orderId:values.orderId,
+      source:receipt?.source??(run.working.groqFixture===true?'GROQ_FIXTURE':'BACKEND'),...(receipt?{tools:receipt.tools}:{})});
     return setRun(db,run,'COMPLETED',{result:{products:current.length,citations:citations.length},checkpoint:{}});
   }
   if(run.kind==='REPORT'||run.kind==='RESTOCK') {
@@ -303,21 +323,22 @@ async function finishWork(db:Tx,work:Valid) {
       if(!suggestion.quantity) return setRun(db,run,'COMPLETED',{result:{needed:false,sku:suggestion.sku}});
       await notify(db,{kind:'INVENTORY_LOW',resource:'WORKFLOW',entity:run.id,
         title:'Tồn kho thấp · Có đề xuất nhập',permission:'INVENTORY',priority:'IMPORTANT'});
-      return setRun(db,run,'COMPLETED',{result:{suggestion}});
+      return setRun(db,run,'COMPLETED',{result:{suggestion,...(receipt?{runtime:receipt}:{})}});
     }
     if(run.working.analysis) {
       const analysis=TOOLS['finance.compare'].output.parse(run.working.analysis);
       await use(db,work,'notifications.internal',{id:run.id});
-      return setRun(db,run,'COMPLETED',{result:{analysis,method:'BACKEND'}});
+      return setRun(db,run,'COMPLETED',{result:{analysis,method:'BACKEND',...(receipt?{runtime:receipt}:{})}});
     }
     const report=TOOLS['finance.report'].output.parse(run.working.report);
     await use(db,work,'notifications.internal',{id:run.id});
-    return setRun(db,run,'COMPLETED',{result:{report}});
+    return setRun(db,run,'COMPLETED',{result:{report,...(receipt?{runtime:receipt}:{})}});
   }
   if(run.kind==='OPERATIONS'||run.kind==='SUPPLIER'||run.kind==='OWNER') {
     if(run.kind!=='OPERATIONS'||run.working.operations) await notify(db,{kind:'RESULT_READY',resource:'WORKFLOW',entity:run.id,
       title:run.kind==='OPERATIONS'?'Có kết quả kiểm tra vận hành':'Đề xuất nội bộ đã sẵn sàng',permission:'AI_VIEW'});
-    return setRun(db,run,'COMPLETED',{result:run.working});
+    const {groqApproval:_,groqMode:__,...result}=run.working;
+    return setRun(db,run,'COMPLETED',{result});
   }
   await requestWorkflowApproval(db,run,z.uuid().parse(run.working.entityId),z.string().min(1).max(2200).parse(run.working.brief),run.working.source);
 }
@@ -336,7 +357,7 @@ async function providerAttempt(database:Database,tenant:string,claim:Claim,model
     const key=await reserve(db,run,agent.code,run.step+'/'+run.attempts+'/'+model.id,model,limit,settings.costLimit,
       48+Math.ceil(Buffer.byteLength(JSON.stringify(run.working),'utf8')/32));
     await db.query('UPDATE ai_runs SET model_id=$2 WHERE id=$1',[run.id,model.id]);
-    await stepLog(db,run.id,run.step,'PROVIDER_REQUEST');
+    await stepLog(db,run.id,run.step,model.driver==='MOCK'?'MOCK_REQUEST':'PROVIDER_REQUEST');
     return {key,source,maxOutput:model.outputTokens,data:aggregate?'AGGREGATE' as const:'LOCAL_ONLY' as const};
   });
   const control=new AbortController();
@@ -376,6 +397,7 @@ async function providerAttempt(database:Database,tenant:string,claim:Claim,model
   return generated!;
 }
 export async function workClaimed(database:Database,tenant:string,claim:Claim,fixtureTransport?:typeof fetch) {
+  let runtimeAttempt=false;
   try {
     const planned=await database.inShop(tenant,async (db,limit)=>{
       const work=await validateWork(db,claim);
@@ -384,6 +406,7 @@ export async function workClaimed(database:Database,tenant:string,claim:Claim,fi
         const meter=await quota(db,limit);
         if(meter.used+meter.reserved>=limit) return stopRun(db,work.run,'QUOTA_EXCEEDED');
         work.fixture=await activeGroqWorkflow(db,tenant,work.agent.code)??undefined;
+        if(work.fixture?.mode==='RUNTIME') {await queueEvidence(db,work,{});return;}
         await gather(db,work);return;
       }
       if(work.run.step===2) {
@@ -404,16 +427,48 @@ export async function workClaimed(database:Database,tenant:string,claim:Claim,fi
     });
     if(!planned) return;
     if(planned.mode==='FIXTURE') {
-      const result=await groqWorkflow(database,planned.scope,async db=>{
+      const inspect=async(db:Tx)=>{
         const work=await validateWork(db,claim);
         if(!work||work.agent.code!==planned.scope.agent) throw new GatewayFault('AI_CANCELLED');
         if(work.run.kind==='CHAT') {
           const {seq,revision}=chatRequest(work.run);
           if(!await chatContext(db,work.run,work.actor,revision,seq)) throw new GatewayFault('AI_CANCELLED');
         }
-        return {run:work.run,actorId:work.actor.id,costLimit:work.settings.costLimit,
+        return {run:work.run,actorId:work.actor.id,actor:work.actor,agent:work.agent.code,
+          costLimit:work.settings.costLimit,maxTools:work.agent.maxTools,
           use:<K extends ToolNameV3>(name:K,args:unknown)=>use(db,work,name,args)};
-      },fixtureTransport);
+      };
+      runtimeAttempt=planned.scope.mode==='RUNTIME';
+      if(runtimeAttempt) {
+        const control=new AbortController();
+        let renewing=false;
+        const renew=setInterval(()=>{
+          if(renewing||control.signal.aborted) return;
+          renewing=true;
+          void database.inShop(tenant,async db=>{
+            await inspect(db);
+            if(!await activeGroqWorkflow(db,tenant,planned.scope.agent,planned.scope.approvalId)) {control.abort();return;}
+            const extended=await db.query(`UPDATE ai_runs SET lease_until=clock_timestamp()+interval '24 seconds'
+              WHERE id=$1 AND lease=$2 AND deadline>clock_timestamp()`,[claim.id,claim.lease]);
+            if(!extended.rowCount) control.abort();
+          }).catch(()=>control.abort()).finally(()=>{renewing=false;});
+        },1000);
+        renew.unref();
+        try {
+          const result=await runGroqRuntime(database,planned.scope,inspect,fixtureTransport,control.signal);
+          await database.inShop(tenant,async db=>{
+            const work=await validateWork(db,claim);
+            if(!work) return;
+            if(!await activeGroqWorkflow(db,tenant,work.agent.code,planned.scope.approvalId))
+              return stopRun(db,work.run,'AI_EGRESS_DISABLED');
+            if('handoff' in result) return stopRun(db,work.run,'AI_REVIEW_NEEDED');
+            await stepLog(db,work.run.id,work.run.step,'GROQ_RUNTIME_VALIDATED');
+            await setRun(db,work.run,'QUEUED',{nextStep:2,checkpoint:{...work.run.working,...result.checkpoint}});
+          });
+        } finally {clearInterval(renew);}
+        return;
+      }
+      const result=await groqWorkflow(database,planned.scope,inspect,fixtureTransport);
       await database.inShop(tenant,async db=>{
         const work=await validateWork(db,claim);
         if(!work) return;
@@ -438,10 +493,14 @@ export async function workClaimed(database:Database,tenant:string,claim:Claim,fi
     const code=error instanceof Failure||error instanceof GatewayFault?error.code:'WORKER_ERROR';
     const retryable=error instanceof GatewayFault?error.retryable:dbCodes.has((error as {code?:string})?.code??'');
     await database.inShop(tenant,async db=>{
+      // A provider recheck can roll back the state transition when its reservation transaction aborts.
+      if(code==='AI_CANCELLED'&&!await validateWork(db,claim)) return;
       const run=await lockRun(db,claim.id,claim.lease);
       if(!run) return;
       await abandonAttempts(db,run.id);
-      if(retryable&&run.attempts<3) await setRun(db,run,'RETRYING',{code,retrySeconds:2**run.attempts});
+      const after=runtimeAttempt&&error instanceof GroqFault?error.rate.retryAfter??0:0;
+      if(retryable&&run.attempts<3&&!(runtimeAttempt&&run.kind==='CHAT'&&code==='AI_RATE_LIMIT'))
+        await setRun(db,run,'RETRYING',{code,retrySeconds:Math.max(2**run.attempts,after)});
       else await stopRun(db,run,code);
     });
   }

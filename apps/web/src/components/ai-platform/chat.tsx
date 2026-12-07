@@ -6,7 +6,7 @@ import type {Account,ConversationListRow,ConversationMessage,ConversationView,Pr
 import {call,money,time} from '@/lib/browser';
 import {Data,Feedback,useAction,useResource} from '@/components/resources';
 import {Dialog,Photo} from '@/components/commerce/ui';
-import {AiBadge,label,Section,shopAi} from './common';
+import {AiBadge,label,ResultSource,Section,shopAi} from './common';
 
 const path=shopAi+'/conversations';
 const roleNames={CUSTOMER:'Khách hàng',AI:'Trợ lý AI',HUMAN:'Nhân viên',SYSTEM:'Hệ thống'};
@@ -67,7 +67,7 @@ function Messages({entries,id,shopping=false}:{entries:ConversationMessage[];id:
     {entries.map(entry=><article key={entry.seq} ref={entry.seq===latestSeq?latest:undefined} className="ai-chat-message" data-author={entry.role}>
       <div className="row-between"><strong>{roleNames[entry.role]}</strong><time dateTime={entry.sentAt}>{time(entry.sentAt)}</time></div>
       <p>{entry.body}</p>
-      {entry.resources.source==='GROQ_FIXTURE'&&<small className="muted">Groq đã kiểm tra dữ liệu thử nghiệm.</small>}
+      {entry.resources.source&&<ResultSource source={entry.resources.source} tools={entry.resources.tools}/>}
       {!!entry.resources.products?.length&&<ul className="ai-chat-products">{entry.resources.products.map(product=>
         <li key={product.variantId}><Photo asset={product.assetKey} name={product.name}/>
           <div><a href={'/products/'+product.id}><strong>{product.name}</strong></a>

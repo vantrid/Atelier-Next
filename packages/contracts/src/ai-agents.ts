@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {agentCode,type AgentCode} from './ai-platform.js';
+import {agentCode,type AgentCode,type AiRuntimeReceipt} from './ai-platform.js';
 
 export const GROQ_MODEL='openai/gpt-oss-20b';
 export const GROQ_INTERNAL={rpm:20,rpd:800,tpm:6000,tpd:160000,concurrent:2} as const;
@@ -11,11 +11,14 @@ export const groqApprovalInput=z.strictObject({
   rpm:count(30).optional(),rpd:count(1000).optional(),tpm:count(8000).optional(),tpd:count(200000).optional(),
   itpm:count(8000).nullable().optional(),otpm:count(8000).nullable().optional(),
   workflowAgent:agentCode.optional(),approvedCalls:count(10).optional(),
+  dataControls:z.literal(true).optional(),processingRegion:z.literal(true).optional(),
+  evaluationApproved:z.literal(true).optional(),
 }).refine(value=>!value.enabled||!!(value.freePlan&&value.fixturesOnly&&value.reference&&value.rpm&&value.rpd&&value.tpm&&value.tpd));
 export const groqSmokeInput=z.strictObject({fixture:z.enum(['TEXT','TOOLS','STRUCTURED','STREAM']),acknowledge:z.literal(true)});
 export type GroqLimitView={
   model:string;credentialConfigured:boolean;configuredEgress:boolean;canProbe:boolean;enabled:boolean;
   fixtureTenant:string|null;workflowAgent:AgentCode|null;workflowAvailable:boolean;remainingWorkflowRequests:number;
+  fixtureMode:'EVIDENCE'|'RUNTIME'|null;smokeVerified:boolean;liveResponses:number;transportResponses:number;
   approvedUntil:string|null;version:number;remainingSmokeRequests:number;blockedUntil:string|null;
   limits:{rpm:number;rpd:number;tpm:number;tpd:number;concurrent:number};
   usage:{rpm:number;rpd:number;tpm:number;tpd:number;inFlight:number;reported:number;unknown:number;rateErrors:number};
@@ -36,8 +39,8 @@ export const businessTaskInput=z.discriminatedUnion('kind',[
 export type BusinessAutomation=z.infer<typeof businessAutomationInput>;
 export type FacebookPage=z.infer<typeof facebookPageInput>;
 export type CampaignView={id:string;runId:string;productId:string;productName:string;title:string;publishAt:string;
-  state:string;publicationId:string|null;publishedAt:string|null;content:string|null};
+  state:string;publicationId:string|null;publishedAt:string|null;content:string|null;runtime?:AiRuntimeReceipt|null};
 export type ProductIntakeView={productId:string;receiptId:string;sku:string;name:string;accepted:number;
-  state:string;catalogState:string;runId:string;missing:string[];receivedAt:string};
+  state:string;catalogState:string;runId:string;missing:string[];receivedAt:string;runtime?:AiRuntimeReceipt|null};
 export type BusinessHub={automation:BusinessAutomation;page:FacebookPage|null;campaigns:CampaignView[];
   intakes:ProductIntakeView[];consent:{optedIn:number;optedOut:number}|null};

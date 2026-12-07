@@ -158,13 +158,13 @@ export class GroqAdapter implements ProviderAdapter {
 }
 
 export async function sequentialTools(spec:Generation,turn:(spec:Generation)=>Promise<GenerationResult>,
-  execute:(call:GenerationResult['calls'][number])=>Promise<unknown>,limit=4) {
+  execute:(call:GenerationResult['calls'][number])=>Promise<unknown>,limit=4,conclude?:()=>Promise<GenerationResult>) {
   const messages:ChatMessage[]=[...(spec.messages??[{role:'user',content:spec.input} as const])];
   const used=new Set<string>();
   const max=Math.min(4,Math.max(0,Math.floor(limit)));
   for(let step=0;step<=max;step++) {
     const output=await turn({...spec,messages});
-    if(!output.calls.length) return output;
+    if(!output.calls.length) return conclude?conclude():output;
     if(output.calls.length!==1||step>=max) throw new GatewayFault('AI_BAD_OUTPUT');
     const [call]=output.calls;
     if(used.has(call.id)||!spec.tools?.some(tool=>tool.name===call.name&&tool.schema.safeParse(call.args).success))
@@ -174,6 +174,7 @@ export async function sequentialTools(spec:Generation,turn:(spec:Generation)=>Pr
     if(!result||Buffer.byteLength(result,'utf8')>1500) throw new GatewayFault('AI_BAD_OUTPUT');
     messages.push({role:'assistant',content:null,tool_calls:[{id:call.id,type:'function',
       function:{name:call.name,arguments:JSON.stringify(call.args)}}]},{role:'tool',tool_call_id:call.id,content:result});
+    if(conclude&&used.size===max) return conclude();
   }
   throw new GatewayFault('AI_BAD_OUTPUT');
 }

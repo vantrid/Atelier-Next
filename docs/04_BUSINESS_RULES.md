@@ -50,3 +50,12 @@ Giai đoạn 3 giữ giá, tồn, đơn và báo cáo từ nghiệp vụ hiện 
 - BR-507. Restore cần đích cô lập, schema khớp và xử lý chat hết hạn trước khi mở quyền truy cập.
 
 [Thuê bao và Entitlement](saas/09_ENTITLEMENT_ENGINE.md) · [Chứng từ](saas/13_INVOICE_AND_PAYMENT.md)
+
+## Quy tắc AI Runtime RC.2
+
+- BR-RC2-01. Lượt điều phối Groq thật phải dùng cụm dữ liệu mẫu, tenant và Agent được duyệt. Credential trùng bằng chứng smoke bốn kiểu. Phê duyệt mới có cửa sổ và trần request riêng.
+- BR-RC2-02. Model chọn trong công cụ đọc theo Agent. Backend giữ phiên bản, dữ liệu có thẩm quyền và sự đồng ý của người mua. Kết quả không có mã căn cứ phù hợp thì chuyển người kiểm tra.
+- BR-RC2-03. Bản nháp sản phẩm và Marketing cần snapshot và digest trùng. Đăng sản phẩm cập nhật mô tả đã duyệt. Facebook chỉ ghi chứng từ mô phỏng.
+- BR-RC2-04. Đọc trước dispatch, kiểm quyền trước ghi và dừng phiên bị hủy. Lượt thử được đếm vào giới hạn thử nghiệm và loại khỏi phí AI của thuê bao.
+
+[Nghiệm thu Runtime](release/RC2_ACCEPTANCE_REPORT.md)

@@ -28,14 +28,15 @@ export async function businessHub(db:Tx,actor:Account):Promise<BusinessHub> {
   const campaigns=review?(await db.query<CampaignView>(`SELECT c.id,c.run_id AS "runId",c.product_id AS "productId",p.name AS "productName",
     c.title,c.publish_at AS "publishAt",CASE WHEN r.state='QUEUED' AND r.step=3 THEN 'SCHEDULED' ELSE r.state END AS state,
     pub.id AS "publicationId",pub.created_at AS "publishedAt",
-    coalesce(pub.content,a.snapshot->>'prepared') AS content
+    coalesce(pub.content,a.snapshot->>'prepared') AS content,r.working->'runtime' AS runtime
     FROM ai_campaigns c JOIN products p ON p.tenant_id=c.tenant_id AND p.id=c.product_id
     JOIN ai_runs r ON r.tenant_id=c.tenant_id AND r.id=c.run_id
     LEFT JOIN ai_mock_publications pub ON pub.tenant_id=c.tenant_id AND pub.run_id=c.run_id
     LEFT JOIN ai_workflow_approvals a ON a.tenant_id=c.tenant_id AND a.run_id=c.run_id
     ORDER BY c.publish_at DESC,c.id LIMIT 60`)).rows:[];
   const intakes=catalog?(await db.query<ProductIntakeView>(`SELECT p.id AS "productId",i.receipt_id AS "receiptId",v.sku,p.name,l.accepted,
-    r.state,p.status AS "catalogState",r.id AS "runId",coalesce(r.working->'missing','[]') AS missing,pr.received_at AS "receivedAt"
+    r.state,p.status AS "catalogState",r.id AS "runId",coalesce(r.working->'missing','[]') AS missing,pr.received_at AS "receivedAt",
+    r.working->'runtime' AS runtime
     FROM ai_product_intakes i JOIN ai_runs r ON r.tenant_id=i.tenant_id AND r.id=i.run_id
     JOIN products p ON p.tenant_id=i.tenant_id AND p.id=i.product_id
     JOIN variants v ON v.tenant_id=i.tenant_id AND v.id=i.variant_id

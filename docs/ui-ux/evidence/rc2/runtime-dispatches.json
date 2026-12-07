@@ -1,0 +1,16 @@
+{
+    "source":  "TRANSPORT_FIXTURE",
+    "transportDispatches":  58,
+    "liveRequests":  0,
+    "transportCases":  20,
+    "agents":  [
+                   "ANALYTICS",
+                   "MARKETING",
+                   "OPERATIONS",
+                   "OWNER",
+                   "PRODUCT",
+                   "SHOPPING",
+                   "SUPPLIER",
+                   "SUPPORT"
+               ]
+}

@@ -1,0 +1,11 @@
+{
+    "runtime":  "Next.js, NestJS và PostgreSQL staging",
+    "tls":  "trusted fixture certificate",
+    "webBind":  "127.0.0.1",
+    "storefront":  200,
+    "hostMismatch":  421,
+    "directBypass":  404,
+    "wrongOrigin":  403,
+    "secureHostCookie":  true,
+    "readyMs":  42486
+}

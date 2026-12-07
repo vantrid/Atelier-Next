@@ -71,3 +71,7 @@ SaaS dùng bảng subscription, kỳ, chứng từ, payment và điều chỉnh 
 ## ADR-012 · Phạm vi thử workflow Groq
 
 Giữ đường chạy nghiệp vụ và registry. Bổ sung cổng opt-in dưới launcher pilot fixture, ghim một tenant và một Agent, giữ hạn mức toàn tổ chức, tenant, Agent và lượt có phê duyệt. Hai lượt độc lập đọc công cụ rồi đánh giá số liệu. Provider chỉ nhận projection số và boolean từ dữ liệu tổng hợp. Tách loại FIXTURE khỏi billing và hủy thử nếu quyền hoặc phạm vi đã đổi. Đổi lại, tính năng chỉ chứng minh điều phối ở phạm vi cố định, cần thử Live riêng trước kết luận chất lượng. [Luồng AI](release/04_AI_EXECUTION_AUDIT.md) · [Phạm vi Groq](release/05_GROQ_LIVE_EVALUATION.md)
+
+## ADR-013 · Điều phối tuần tự và kiểm căn cứ
+
+Một worker xử lý cả mock, cổng kiểm căn cứ RC.1 và điều phối dữ liệu mẫu RC.2. Đường RC.2 dùng cùng adapter, ledger và state machine. Worker tạo danh sách công cụ từ nhiệm vụ, tối đa hai lựa chọn đọc rồi chuyển sang lượt JSON Schema riêng. Model chọn gợi ý từ các căn cứ đọc được. Backend dựng dữ kiện giao dịch và kiểm snapshot. Sản phẩm và Marketing cho phép soạn văn bản trong bản nháp. Thiết kế giữ phạm vi egress rõ ràng, với chi phí thêm lượt và giới hạn ngữ cảnh. Cổng tắt mặc định và có kiểm chứng smoke riêng theo credential. [Triển khai](release/RC2_AI_IMPLEMENTATION_REPORT.md)

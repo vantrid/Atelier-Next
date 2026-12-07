@@ -6,7 +6,7 @@ import type {BusinessAutomation,BusinessHub,CampaignView,Catalog,FacebookPage} f
 import {call,number,time} from '@/lib/browser';
 import {Data,Feedback,useAction,useResource} from '@/components/resources';
 import {Dialog} from '@/components/commerce/ui';
-import {AiBadge,Section,shopAi} from './common';
+import {AiBadge,ResultSource,Section,shopAi} from './common';
 
 const path=shopAi+'/business';
 type OpenWorkflow=(id:string)=>void;
@@ -18,6 +18,7 @@ export function ProductCenter({owner,open}:{owner:boolean;open:OpenWorkflow}) {
       {data.intakes.length?<div className="job-list">{data.intakes.map(item=><article key={item.productId}>
         <div className="row-between"><h3><PackageCheck size={18}/> {item.name}</h3><AiBadge state={item.state}/></div>
         <p>{item.sku} · {number(item.accepted)} đơn vị đạt kiểm nhận · {time(item.receivedAt)}</p>
+        {item.runtime&&<ResultSource source={item.runtime.source} tools={item.runtime.tools}/>}
         {item.missing.length>0&&<p className="notice">Cần kiểm tra {item.missing.join(', ')}.</p>}
         <button className="button secondary" onClick={()=>open(item.runId)}>Mở quy trình sản phẩm</button>
       </article>)}</div>:<p className="empty">Chưa có phiếu nhận hàng tạo đề xuất sản phẩm.</p>}
@@ -119,6 +120,7 @@ function ContentCalendar({rows,open}:{rows:CampaignView[];open:OpenWorkflow}) {
     {filtered.length?<div className="job-list">{filtered.map(item=><article key={item.id}>
       <div className="row-between"><h3>{item.title}</h3><AiBadge state={item.state}/></div>
       <p>{item.productName} · Lịch {time(item.publishAt)}</p>
+      {item.runtime&&<ResultSource source={item.runtime.source} tools={item.runtime.tools}/>}
       {item.publishedAt&&<p>Đã ghi phát hành mô phỏng lúc {time(item.publishedAt)}.</p>}
       {item.content&&<details><summary>Xem nội dung</summary><p className="business-copy">{item.content}</p></details>}
       <button className="button secondary" onClick={()=>open(item.runId)}>Mở quy trình chiến dịch</button>

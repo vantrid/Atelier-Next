@@ -114,3 +114,7 @@ Tất cả POST/PUT/PATCH/DELETE từ BFF kiểm Origin và JSON cùng host. HTT
 
 Các tuyến đang khai báo được trích trực tiếp từ NestJS tại [FINAL_API_CATALOG](FINAL_API_CATALOG.md). Giai đoạn 6 thêm GET /v1/platform/saas/readiness cho Platform Admin, trả mode, thời điểm và điều kiện quan sát được. PUT /v1/platform/ai-center/groq bổ sung workflowAgent và approvedCalls. Kho danh mục qua một GET /v1/commerce/manage/media, lọc purpose CATALOG và quyền CATALOG_EDIT. Tệp dịch vụ dùng endpoint ticket có scope riêng.
 
+### Hợp đồng bổ sung RC.2
+
+`GET /v1/platform/ai-center/groq` trả chế độ fixture, bằng chứng smoke của credential hiện tại cùng số phản hồi Groq thật và transport ở 24 giờ gần nhất. `PUT` kiểm `dataControls`, `processingRegion` và `evaluationApproved` khi cấp chế độ Runtime. API quản trị giữ fingerprint phía máy chủ. Chat trả nguồn và tên công cụ đã dùng trong `resources`. Chi tiết workflow, hồ sơ duyệt và Business Center hiện nguồn ở bản ghi thành công. Các tuyến giữ scope và cách xác thực cũ. [Hợp đồng Groq](../packages/contracts/src/ai-agents.ts) · [Hợp đồng kết quả chat](../packages/contracts/src/ai-platform.ts)
+

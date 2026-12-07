@@ -1,7 +1,7 @@
 'use client';
 
 import type {ReactNode} from 'react';
-import {AGENT_NAMES,type AiQuota,type WorkKind} from '@atelier/contracts';
+import {AGENT_NAMES,type AiQuota,type AiResultSource,type AiRuntimeReceipt,type WorkKind} from '@atelier/contracts';
 import {number} from '@/lib/browser';
 
 export const shopAi='ai-center';
@@ -18,6 +18,8 @@ const states:Record<string,string>={
   READY:'Sẵn sàng',ERROR:'Có lỗi',OPEN:'Tạm ngắt',UNKNOWN:'Chưa xác định',MOCK:'Mô phỏng',REPORTED:'Provider báo cáo',FIXTURE:'Thử trên fixture',
   RELEASED:'Đã giải phóng',INFO:'Thông tin',IMPORTANT:'Quan trọng',URGENT:'Khẩn',USER:'Người dùng',EVENT:'Sự kiện',SCHEDULE:'Theo lịch',
   TOOL_OK:'Đã chạy công cụ',PROVIDER_REQUEST:'Gọi provider',SCHEDULED:'Đã lên lịch',DISABLED:'Đã tắt',
+  GROQ_FIXTURE_REQUEST:'Lượt Groq cho dữ liệu mẫu',GROQ_FIXTURE_VALIDATED:'Đã kiểm căn cứ RC.1',
+  GROQ_RUNTIME_VALIDATED:'Đã kiểm kết quả điều phối',MOCK_REQUEST:'Gateway mô phỏng',
 };
 const codes:Record<string,string>={
   QUOTA_EXCEEDED:'Hạn mức hoặc ngân sách đã hết',AI_DISABLED:'AI đang tạm dừng',NO_RELIABLE_DATA:'Thiếu thông tin tin cậy',
@@ -27,8 +29,23 @@ const codes:Record<string,string>={
   SOURCE_CHANGED:'Dữ liệu nguồn đã thay đổi',APPROVAL_STALE:'Bản đã duyệt đã thay đổi',APPROVAL_EXPIRED:'Hết hạn phê duyệt',
   APPROVAL_REVOKED:'Yêu cầu đã thu hồi',CONVERSATION_CHANGED:'Hội thoại đã chuyển trạng thái',
   ACTION_NOT_ALLOWED:'Thao tác nằm ngoài quyền của trợ lý',AI_REVIEW_NEEDED:'Cần người phụ trách kiểm tra kết quả AI',
+  AI_FIXTURE_OUT_OF_SCOPE:'Ngoài bộ dữ liệu mẫu được duyệt',AI_UNGROUNDED:'Kết quả thiếu căn cứ đã xác minh',
+  AI_BAD_OUTPUT:'Phản hồi sai hợp đồng',AI_REFUSED:'Model không trả kết quả',TOOL_LIMIT:'Đã hết lượt gọi công cụ',
+  SELECT_1:'Chọn công cụ',SELECT_2:'Chọn công cụ tiếp theo',COMPOSE:'Tổng hợp kết quả theo schema',
 };
 export const label=(value:string)=>states[value]??codes[value]??value;
+const resultSources:Record<AiResultSource,string>={BACKEND:'Dữ liệu nghiệp vụ · xử lý xác định',
+  GROQ_FIXTURE:'Kiểm căn cứ bằng fixture RC.1',GROQ_TRANSPORT:'Groq · transport fixture',GROQ_LIVE_FIXTURE:'Groq thật · dữ liệu mẫu'};
+const toolNames:Record<string,string>={search_products:'Tìm danh mục',check_stock:'Kiểm giá và tồn SKU',search_policy:'Đọc chính sách',
+  read_order:'Tra cứu đơn',read_cart:'Đọc giỏ',read_product:'Đọc hồ sơ sản phẩm',read_operations:'Đọc vận hành',
+  read_stock:'Đọc tồn kho',read_supplier:'Phân tích nguồn cung',read_finance:'Đọc báo cáo tài chính',read_activity:'Đọc trạng thái công việc'};
+export function ResultSource({source,tools=[]}:{source:AiResultSource;tools?:string[]}) {
+  return <small className="muted">{resultSources[source]}{tools.length>0?' · '+tools.map(tool=>toolNames[tool]??tool).join(', '):''}</small>;
+}
+export function RuntimeSummary({receipt}:{receipt:AiRuntimeReceipt}) {
+  return <div className="ai-source"><ResultSource source={receipt.source} tools={receipt.tools}/>
+    <p>{receipt.recommendation}</p></div>;
+}
 export function AiBadge({state}:{state:string}) {
   const tone=['COMPLETED','APPROVED','EXECUTED','READY','ACTIVE'].includes(state)?'good':
     ['FAILED','ERROR','URGENT','REVOKED','STALE'].includes(state)?'bad':

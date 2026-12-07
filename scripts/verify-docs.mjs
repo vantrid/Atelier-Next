@@ -64,6 +64,12 @@ const required = (await readFile(new URL('01_BUSINESS_REQUIREMENTS.md',docs),'ut
   .split(/\r?\n/).flatMap(line=>line.match(/^\| ([A-Z]{2,4}-\d{2}) \|/)?.[1] ?? []);
 for (const id of required) if (!ids.has(id)) throw new Error('Thiếu yêu cầu nghiệp vụ ' + id);
 const releaseFiles=await readdir(new URL('release/',docs));
+const rc2=['AI_RUNTIME_AUDIT','AI_CAPABILITY_MATRIX','AI_IMPLEMENTATION_REPORT','AI_EVALUATION_REPORT','AI_LIVE_SETUP',
+  'TEST_REPORT','ACCEPTANCE_REPORT','REMAINING_ISSUES'];
+const candidateVersion=JSON.parse(await readFile(new URL('package.json',root),'utf8')).version;
+if(candidateVersion==='0.6.0-rc.2') for(const name of rc2) {
+  if(!releaseFiles.includes('RC2_'+name+'.md')) throw new Error('Thiếu hồ sơ RC.2 '+name);
+}
 for(let number=0;number<=22;number++) {
   const prefix=String(number).padStart(2,'0')+'_';
   if(!releaseFiles.some(name=>name.startsWith(prefix))) throw new Error('Thiếu hồ sơ phát hành '+prefix);
@@ -88,4 +94,4 @@ for(const row of finalRows) {
 }
 console.log('Đã kiểm ' + ids.size + ' mã, ' + required.length + ' nhóm nghiệp vụ, ' + references.size + ' đường dẫn, ' + diagrams.length +
   ' sơ đồ, 19 hồ sơ UI/UX, 20 hồ sơ AI, 25 tài liệu Agent/Groq, 22 hồ sơ SaaS và 23 mục hồ sơ phát hành. '+
-  finalRows.length+' dòng kiểm tầm nhìn và mức sẵn sàng.');
+  finalRows.length+' dòng kiểm tầm nhìn và mức sẵn sàng.'+(candidateVersion==='0.6.0-rc.2'?' Đủ '+rc2.length+' báo cáo RC.2.':''));

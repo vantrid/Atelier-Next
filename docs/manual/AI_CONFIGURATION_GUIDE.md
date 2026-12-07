@@ -2,6 +2,8 @@
 
 Mặc định egress tắt, model Groq openai/gpt-oss-20b, ngân sách 0 VNĐ và retention hội thoại tối đa 720 giờ. Facebook tiếp tục mô phỏng. Biểu đồ usage phân biệt mock, fixture và số liệu có đối soát.
 
+RC.2 có cổng riêng cho điều phối dữ liệu mẫu. Chạy smoke ở cụm pilot mẫu, kiểm bốn kiểu đã thành công bằng cùng credential rồi xin duyệt theo từng Agent. [Thiết lập và dữ liệu được phép gửi](../release/RC2_AI_LIVE_SETUP.md)
+
 ## Smoke Groq sau khi đủ điều kiện
 
 1. Chủ nền tảng đối chiếu Free Plan và model trong Groq Console, ghi Limits tổ chức, vùng xử lý, Data Controls, giới hạn lượt và phạm vi fixture. Không dán credential vào chat.

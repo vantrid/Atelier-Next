@@ -4,7 +4,7 @@ import {audit,type Tx} from '../db.js';
 import {Failure} from '../errors.js';
 import {generate,GatewayFault,type Generation} from './gateway.js';
 import {GroqAdapter,GroqFault,groqInputBound,sequentialTools,type GroqResult} from './groq.js';
-import {groqEnvironment,reserveGroq,settleGroq} from './groq-rate.js';
+import {groqEnvironment,recordGroqSmoke,reserveGroq,settleGroq} from './groq-rate.js';
 
 type Authorize=<T>(fn:(db:Tx,actor:{id:string})=>Promise<T>)=>Promise<T>;
 type Transaction=<T>(fn:(db:Tx)=>Promise<T>)=>Promise<T>;
@@ -22,13 +22,15 @@ export async function runGroqSmoke(authorize:Authorize,transaction:Transaction,t
   let reported=0;
   let usageReported=false;
   let usedTool=false;
+  let lastCall:string|null=null;
   const turn=async(spec:Generation)=>{
     const hold=await authorize(async(db,actor)=>{
       if(signal?.aborted||!groqEnvironment().egress) throw new GroqFault('AI_CANCELLED');
-      const id=await reserveGroq(db,trace,groqInputBound(spec),spec.maxOutput);
+      const id=await reserveGroq(db,trace,groqInputBound(spec),spec.maxOutput,undefined,transport?'TRANSPORT_FIXTURE':'LIVE_FIXTURE');
       await audit(db,actor.id,id,'ai_groq.fixture_dispatched',trace,'platform');
       return id;
     });
+    lastCall=hold;
     calls++;
     let result:GroqResult|null=null;
     let failure:GatewayFault|null=null;
@@ -49,6 +51,12 @@ export async function runGroqSmoke(authorize:Authorize,transaction:Transaction,t
         turn,async call=>{usedTool=true;return samples[fixtureTool.schema.parse(call.args).category];},1)
       :await turn({...basic,stream:fixture==='STREAM',...(fixture==='STRUCTURED'?
         {schema:z.strictObject({ready:z.boolean()}),input:'Đặt ready thành true.'}:{})});
+    if(fixture==='TOOLS'&&!usedTool||fixture==='STRUCTURED'&&(result.value as {ready:boolean}).ready!==true)
+      throw new GatewayFault('AI_BAD_OUTPUT');
+    if(!transport&&lastCall&&groqEnvironment().credential===environment.credential) {
+      const id=lastCall;
+      await transaction(db=>recordGroqSmoke(db,environment.credential!,fixture,id));
+    }
     return {fixture,calls,usedTool,latencyMs:result.latencyMs,hasOutput:!!result.text,reportedTokens:usageReported?reported:null};
   } catch(error) {
     if(error instanceof GatewayFault) throw new Failure(error.code==='AI_RATE_LIMIT'?429:409,error.code,

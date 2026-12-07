@@ -91,3 +91,10 @@ AI hoạt động ở chế độ mock. Thanh toán, thương mại, nhà cung c
 - 6E kiểm TLS loopback, khôi phục DB/media, quyền runtime và ngày diễn tập. Đo tải đến 50 người dùng đồng thời trong fixture. Thêm trang báo cáo điều kiện phát hành đọc bằng chứng quan sát và ghi rõ việc còn chờ. [Kiểm tải](release/10_LOAD_TEST_REPORT.md) · [Khôi phục](release/16_BACKUP_DISASTER_RECOVERY.md)
 - 6F chuẩn bị cụm local ba shop, ảnh mẫu Bếp An, kịch bản UAT và kế hoạch pilot cho một cửa hàng. UAT có người dùng và pilot thực tế đang chờ. [UAT](release/18_UAT_PLAN.md) · [Pilot](release/19_PILOT_PLAN.md)
 - 6G build RC và kiểm hồi quy 72/72 Vitest, 30/30 Edge. Rà ảnh bốn khu vực. Bổ sung điểm đợi dữ liệu cho ảnh giỏ, tài chính và ngữ cảnh chuyển giao. Hồ sơ cuối có kết quả, hướng dẫn theo vai trò và điều kiện nghiệm thu cho từng môi trường. [Kiểm định](FINAL_TEST_REPORT.md) · [Nghiệm thu](FINAL_ACCEPTANCE_REPORT.md)
+
+## 07/12/2026 · Release candidate 2
+
+- Xác minh SHA-256, manifest, schema 017 và cây nguồn RC.1. Giữ checkpoint `fc647ff` bằng index riêng. Build, 72 Vitest, 30 Edge và smoke TLS chạy lại từ ZIP RC.1. [Kiểm định baseline](release/RC2_AI_RUNTIME_AUDIT.md)
+- Thêm migration 018 và Runtime đọc theo tool cho tám Agent. Giữ đường kiểm căn cứ RC.1. Tách mẫu đã duyệt, kiểm nguồn, phê duyệt Groq theo credential và ledger fixture. [Kiến trúc](release/RC2_AI_IMPLEMENTATION_REPORT.md)
+- Bài kiểm đầu chạm hai bộ giới hạn phút vì fixture dồn nhiều Agent. Mỗi nhóm thử được tách cửa sổ giả lập, giữ kiểm 429 và trần lượt. Sửa trạng thái thu hồi Agent bị rollback trong bước dự trữ. Chuẩn hóa báo cáo thời gian Groq và fixture số liệu. [Kiểm thử](release/RC2_TEST_REPORT.md)
+- Thêm bộ chạy theo ID, ấn định nguồn mock và transport fixture trên giao diện và kiểm bảy viewport. Egress mặc định tắt. [Đánh giá](release/RC2_AI_EVALUATION_REPORT.md) · [Điều kiện Groq thật](release/RC2_AI_LIVE_SETUP.md)

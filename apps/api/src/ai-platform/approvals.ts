@@ -37,6 +37,8 @@ export async function requestWorkflowApproval(db:Tx,run:Run,entityId:string,brie
   if(campaign&&!campaign.page?.enabled) return setRun(db,run,'FAILED',{code:'SOURCE_CHANGED'});
   const snapshot={product:data,prepared:brief,source,productDigest:contentDigest(data),
     ...(campaign?{campaign,campaignDigest:contentDigest(campaign)}:{}),
+    ...(run.working.runtime?{runtime:run.working.runtime}:{}),
+    ...(run.working.draftProposal?{draftProposal:run.working.draftProposal}:{}),
     ...(typeof run.working.proposedDescription==='string'?{proposedDescription:run.working.proposedDescription}:{}),
     action:run.kind==='PRODUCT'?'PUBLISH_PRODUCT':'PUBLISH_FACEBOOK_MOCK',
     impact:run.kind==='PRODUCT'?'Sản phẩm sẽ được hiển thị trên storefront.':'Tạo chứng từ phát hành mô phỏng trong shop.',
@@ -105,7 +107,7 @@ export async function performApproved(db:Tx,run:Run) {
   const proof=await currentSource(db,item);
   if(!proof||item.digest!==contentDigest(item.snapshot))
     return disposition(db,run,item,'STALE',null,'Dữ liệu nguồn đã thay đổi.',run.requestId);
-  let result:unknown;
+  let result:Record<string,unknown>;
   if(item.kind==='PRODUCT') {
     const desc=typeof item.snapshot.proposedDescription==='string'?item.snapshot.proposedDescription:null;
     const published=await one<{id:string;version:number;status:string}>(db,`UPDATE products SET status='PUBLISHED',version=version+1,
@@ -123,7 +125,8 @@ export async function performApproved(db:Tx,run:Run) {
   }
   await db.query("UPDATE ai_workflow_approvals SET state='EXECUTED' WHERE id=$1",[item.id]);
   await audit(db,reviewer.id,item.id,'ai_approval.executed',run.requestId);
-  await setRun(db,run,'COMPLETED',{result,tool:item.kind==='PRODUCT'?'product.publish':'marketing.publish_mock'});
+  await setRun(db,run,'COMPLETED',{result:{...result,...(item.snapshot.runtime?{runtime:item.snapshot.runtime}:{})},
+    tool:item.kind==='PRODUCT'?'product.publish':'marketing.publish_mock'});
   await notify(db,{kind:'WORKFLOW_COMPLETED',resource:'WORKFLOW',entity:run.id,title:'Tác vụ đã thực hiện theo phê duyệt',permission:'AI_VIEW'});
 }
 export async function expireWorkflowApprovals(db:Tx) {

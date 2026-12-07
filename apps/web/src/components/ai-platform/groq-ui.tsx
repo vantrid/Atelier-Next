@@ -22,8 +22,9 @@ export function GroqPanel() {
         <div><span>Free Plan</span><strong>{data.enabled&&data.approvedUntil&&Date.parse(data.approvedUntil)>Date.now()?
           'Xác nhận đến '+time(data.approvedUntil):'Chờ xác nhận'}</strong></div>
         <div><span>Credential</span><strong>{data.credentialConfigured?'Đã có phía máy chủ':'Chưa cấu hình phía máy chủ'}</strong></div>
-        <div><span>Egress</span><strong>{data.workflowAvailable?'Cho phép workflow fixture':
+        <div><span>Egress</span><strong>{data.workflowAvailable?(data.fixtureMode==='RUNTIME'?'Cho phép điều phối dữ liệu mẫu':'Cho phép kiểm căn cứ fixture'):
           data.canProbe?'Cho phép smoke fixture':data.configuredEgress?'Đang chặn theo chính sách':'Đang tắt'}</strong></div>
+        <div><span>Smoke đầy đủ với credential hiện tại</span><strong>{data.smokeVerified?'Đã ghi nhận đủ bốn kiểu':'Chờ kết quả Groq thật'}</strong></div>
         <div><span>Ngân sách</span><strong>{number(data.admittedBudgetVnd)} ₫</strong></div>
         <div><span>Chi phí đối soát</span><strong>Chưa có dữ liệu</strong></div>
         <div><span>Ước tính theo giá tham chiếu</span><strong>{data.referenceEstimateMicrosUsd===null?'Chưa có usage báo cáo':usd(data.referenceEstimateMicrosUsd)}</strong></div>
@@ -33,7 +34,9 @@ export function GroqPanel() {
       value={number(data.usage[item.key])+' / '+number(data.limits[item.key])} icon={item.icon}/>)}</div>
     <Section title="Kiểm tra kết nối" detail="Mỗi lần kiểm chỉ dùng dữ liệu thử nghiệm đã định nghĩa.">
       <dl className="report-values">
-        <div><dt>Sức khỏe</dt><dd>{data.health?label(data.health):data.usage.reported?'Đã có phản hồi':'Chưa kiểm tra Groq'}</dd></div>
+        <div><dt>Sức khỏe</dt><dd>{data.health?label(data.health):data.liveResponses?'Đã có phản hồi Groq thật':'Chưa ghi nhận Groq thật'}</dd></div>
+        <div><dt>Phản hồi Groq thật với dữ liệu mẫu trong 24 giờ</dt><dd>{number(data.liveResponses)}</dd></div>
+        <div><dt>Phản hồi transport fixture trong 24 giờ</dt><dd>{number(data.transportResponses)}</dd></div>
         <div><dt>Đã báo usage</dt><dd>{data.usage.reported}</dd></div>
         <div><dt>Usage chưa xác định</dt><dd>{data.usage.unknown}</dd></div>
         <div><dt>Lỗi giới hạn</dt><dd>{data.usage.rateErrors}</dd></div>
@@ -55,7 +58,8 @@ function GroqApproval({data,saved}:{data:GroqLimitView;saved:()=>void}) {
       const split=(key:string)=>form.get(key)?Number(form.get(key)):null;
       await call(path,'PUT',{enabled:true,version:data.version,freePlan:true,fixturesOnly:true,reference:form.get('reference'),
         ...counts,itpm:split('itpm'),otpm:split('otpm'),approvedCalls:Number(form.get('approvedCalls')),
-        ...(data.fixtureTenant?{workflowAgent:form.get('workflowAgent')}:{})});saved();
+        ...(data.fixtureTenant?{workflowAgent:form.get('workflowAgent')}:{}),
+        ...(data.fixtureMode==='RUNTIME'?{dataControls:true,processingRegion:true,evaluationApproved:form.has('evaluationApproved')}:{})});saved();
     },'Đã lưu xác nhận trong một giờ.');
   }}>
     <p>Đối chiếu Free Plan và giới hạn trong Groq Console. Nhập mã xác nhận nội bộ.</p>
@@ -71,7 +75,10 @@ function GroqApproval({data,saved}:{data:GroqLimitView;saved:()=>void}) {
     </div>
     <label className="radio-row"><input type="checkbox" required/> Tôi đã xác minh tổ chức đang dùng Free Plan.</label>
     <label className="radio-row"><input type="checkbox" required/> Tôi đã xác nhận Data Controls, vùng xử lý và số lượt thử với dữ liệu fixture.</label>
-    <div className="row-wrap"><button className="button" disabled={action.pending}>Lưu xác nhận</button>
+    {data.fixtureMode==='RUNTIME'&&<label className="radio-row"><input type="checkbox" name="evaluationApproved" required/>
+      Tôi phê duyệt riêng đợt điều phối bằng dữ liệu mẫu.</label>}
+    {data.fixtureMode==='RUNTIME'&&!data.smokeVerified&&<p role="status" className="notice">Hoàn tất smoke Groq thật ở đủ bốn kiểu trước khi cấp lượt cho điều phối.</p>}
+    <div className="row-wrap"><button className="button" disabled={action.pending||data.fixtureMode==='RUNTIME'&&!data.smokeVerified}>Lưu xác nhận</button>
     {data.enabled&&<button type="button" className="button secondary" disabled={action.pending} onClick={()=>void action.run(async()=>{
       await call(path,'PUT',{enabled:false,version:data.version});saved();
     },'Đã tắt Groq.')}>Tắt Groq</button>}</div>

@@ -1,0 +1,12 @@
+ATELIER 0.6.0-rc.2 | Windows, PostgreSQL loopback, Microsoft Edge
+Final core run
+ Test Files  8 passed (8)
+      Tests  176 passed (176)
+   Duration  266.60s (tests 98%, import 2%)
+Build from workspace and full Edge regression
+✓ Compiled successfully in 3.1s
+  ✓  31 tests\e2e\rc2.spec.ts:49:1 › RC2-UI-01 · chat hiển thị đúng nguồn, chờ nhân viên và hộp thư tiếp nhận (6.4s)
+  ✓  32 tests\e2e\rc2.spec.ts:97:1 › RC2-UI-02 · các khu vực nghiệp vụ và cổng Groq hiển thị trạng thái quan sát được (6.4s)
+  32 passed (4.4m)
+Sequential loopback TLS smoke
+{"runtime":"Next.js, NestJS và PostgreSQL staging","tls":"trusted fixture certificate","webBind":"127.0.0.1","storefront":200,"hostMismatch":421,"directBypass":404,"wrongOrigin":403,"secureHostCookie":true,"readyMs":42486}

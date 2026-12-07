@@ -12,7 +12,7 @@ Quy ước PASS khi đã có bằng chứng đúng môi trường, FAIL khi đã
 | REL-06 | P0 | Caddy, HTTPS, log và TLS trên ingress thật | BLOCKED | Máy chủ, domain, cert thật, giám sát và rollback đã duyệt. | Vận hành |
 | REL-07 | P1 | VNPAY Sandbox được xác nhận | BLOCKED | Merchant, secret, quyền IPN và đối soát. | Chủ nền tảng và shop |
 | REL-08 | P1 | GHN Sandbox được xác nhận | BLOCKED | ShopId, token, chính sách giao nhận và đối soát COD. | Chủ nền tảng và shop |
-| REL-09 | P1 | Groq Live và thẩm định từng Agent | BLOCKED | Free Plan, Data Controls, vùng xử lý, local key, từng đợt và phạm vi. | Chủ nền tảng và dữ liệu |
+| REL-09 | P1 | Groq Live và thẩm định từng Agent | BLOCKED | RC.2 có điều phối dữ liệu mẫu và tách kết quả runtime khỏi Live. Cần Free Plan, Data Controls, vùng xử lý, credential cục bộ, smoke và phê duyệt theo Agent. [Thiết lập](RC2_AI_LIVE_SETUP.md) | Chủ nền tảng và dữ liệu |
 | REL-10 | P1 | Recovery production và RPO/RTO | BLOCKED | Hạ tầng PostgreSQL, WAL/media, offsite, phục hồi key, số đo thật. | Vận hành |
 | REL-11 | P0 | Kiểm định production trên cấu hình đích | NOT TESTED | Bảo mật, isolation, secret, nghiệp vụ và regression trên môi trường đã chốt. | Kỹ thuật và QA |
 | REL-12 | P0 | Chính sách dữ liệu và điều khoản SaaS | BLOCKED | Phân loại bên xử lý, hồ sơ bắt buộc và phê duyệt pháp lý. | Chủ nền tảng và pháp chế |
@@ -22,4 +22,4 @@ Quy ước PASS khi đã có bằng chứng đúng môi trường, FAIL khi đã
 | REL-16 | P2 | Thiết bị thật, screen reader, WCAG đầy đủ và tải thực địa | NOT TESTED | Chọn thiết bị, hồ sơ tải và thời gian kiểm pilot. | QA |
 | REL-17 | P3 | Meta Live và gửi Messenger | NOT APPLICABLE | Facebook Mock là cấu hình đã xác nhận. | Chủ nền tảng |
 
-[CSV truy vết](22_FINAL_TRACEABILITY.csv) · [Báo cáo nghiệm thu](../FINAL_ACCEPTANCE_REPORT.md)
+[CSV truy vết Giai đoạn 6](22_FINAL_TRACEABILITY.csv) · [Báo cáo nghiệm thu RC.1](../FINAL_ACCEPTANCE_REPORT.md) · [Cổng nghiệm thu RC.2](RC2_ACCEPTANCE_REPORT.md)

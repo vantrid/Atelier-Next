@@ -30,8 +30,10 @@ async function readData(db,tenant) {
   for(const entry of await inventory(db)) {
     if(ephemeral.has(entry.name)||tenant&&!entry.tenant&&entry.name!=='shops') continue;
     const selection=tenant?(entry.tenant?' WHERE tenant_id=$1':' WHERE id=$1'):'';
+    const columns=entry.columns.map(name=>entry.name==='ai_groq_control'&&name==='smoke_key_digest'?'NULL::text AS '+quote(name):
+      entry.name==='ai_groq_control'&&name==='smoke_fixtures'?"'{}'::text[] AS "+quote(name):quote(name));
     const {rows:[row]}=await db.query('SELECT coalesce(json_agg(x),\'[]\'::json)::text AS data FROM (SELECT '+
-      entry.columns.map(quote).join(',')+' FROM '+table(entry.name)+selection+') x',tenant?[tenant]:[]);
+      columns.join(',')+' FROM '+table(entry.name)+selection+') x',tenant?[tenant]:[]);
     bytes+=Buffer.byteLength(row.data);
     if(bytes>LIMIT) throw new Error('Dữ liệu vượt dung lượng công cụ backup staging.');
     content[entry.name]=row.data;
@@ -174,7 +176,8 @@ export async function restoreDatabase(db,{file,key,registryOnly=false}) {
     if(order.some(row=>row.name==='products')) await db.query('ALTER TABLE products ENABLE TRIGGER products_default_variant');
     if(!snapshot.tenant) {
       await db.query("UPDATE ai_providers SET enabled=false WHERE driver IN ('GROQ','OPENAI')");
-      await db.query('UPDATE ai_groq_control SET enabled=false,approved_until=NULL,approval_id=NULL,approval_reference_hash=NULL,fixture_tenant_id=NULL,fixture_agent=NULL');
+      await db.query(`UPDATE ai_groq_control SET enabled=false,approved_until=NULL,approval_id=NULL,approval_reference_hash=NULL,
+        fixture_tenant_id=NULL,fixture_agent=NULL,workflow_mode=NULL,smoke_key_digest=NULL,smoke_fixtures='{}'`);
     }
     await rebuildSequences(db,entries);
     await purgeExpired(db,snapshot.tenant);

@@ -1,0 +1,247 @@
+[
+  {
+    "screen": "Shopping Assistant",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "screen": "Shopping Assistant",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "screen": "Shopping Assistant",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "screen": "Shopping Assistant",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "screen": "Shopping Assistant",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "screen": "Shopping Assistant",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "screen": "Shopping Assistant",
+    "width": 1920,
+    "scrollWidth": 1920
+  },
+  {
+    "screen": "Staff Inbox",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "screen": "Staff Inbox",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "screen": "Staff Inbox",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "screen": "Staff Inbox",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "screen": "Staff Inbox",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "screen": "Staff Inbox",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "screen": "Staff Inbox",
+    "width": 1920,
+    "scrollWidth": 1920
+  },
+  {
+    "screen": "Product Center",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "screen": "Product Center",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "screen": "Product Center",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "screen": "Product Center",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "screen": "Product Center",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "screen": "Product Center",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "screen": "Product Center",
+    "width": 1920,
+    "scrollWidth": 1920
+  },
+  {
+    "screen": "Marketing Center",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "screen": "Marketing Center",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "screen": "Marketing Center",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "screen": "Marketing Center",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "screen": "Marketing Center",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "screen": "Marketing Center",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "screen": "Marketing Center",
+    "width": 1920,
+    "scrollWidth": 1920
+  },
+  {
+    "screen": "Approval Center",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "screen": "Approval Center",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "screen": "Approval Center",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "screen": "Approval Center",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "screen": "Approval Center",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "screen": "Approval Center",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "screen": "Approval Center",
+    "width": 1920,
+    "scrollWidth": 1920
+  },
+  {
+    "screen": "Owner Assistant",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "screen": "Owner Assistant",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "screen": "Owner Assistant",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "screen": "Owner Assistant",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "screen": "Owner Assistant",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "screen": "Owner Assistant",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "screen": "Owner Assistant",
+    "width": 1920,
+    "scrollWidth": 1920
+  },
+  {
+    "screen": "Platform AI Control Center",
+    "width": 360,
+    "scrollWidth": 360
+  },
+  {
+    "screen": "Platform AI Control Center",
+    "width": 390,
+    "scrollWidth": 390
+  },
+  {
+    "screen": "Platform AI Control Center",
+    "width": 768,
+    "scrollWidth": 768
+  },
+  {
+    "screen": "Platform AI Control Center",
+    "width": 1024,
+    "scrollWidth": 1024
+  },
+  {
+    "screen": "Platform AI Control Center",
+    "width": 1280,
+    "scrollWidth": 1280
+  },
+  {
+    "screen": "Platform AI Control Center",
+    "width": 1440,
+    "scrollWidth": 1440
+  },
+  {
+    "screen": "Platform AI Control Center",
+    "width": 1920,
+    "scrollWidth": 1920
+  }
+]

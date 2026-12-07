@@ -65,6 +65,8 @@ const REASONS:Record<string,string>={
   NO_RELIABLE_DATA:'Trợ lý chưa tìm thấy thông tin đủ tin cậy.',
   AI_DISABLED:'Trợ lý đang tạm dừng.',
   ACTION_NOT_ALLOWED:'Trợ lý không có quyền thực hiện thao tác đó.',
+  AI_FIXTURE_OUT_OF_SCOPE:'Phiên thử chỉ nhận câu hỏi mẫu đã được duyệt.',
+  AI_UNGROUNDED:'Trợ lý chưa xác minh được kết quả từ dữ liệu của cửa hàng.',
 };
 export async function handoffConversation(db:Tx,row:Locked,reason:string,trace:string,summary?:string) {
   if(row.state!=='AI') return false;
@@ -104,10 +106,11 @@ export async function chatContext(db:Tx,run:Run,actor:Account,expected:number,se
     WHERE conversation_id=$1 AND seq<=$2 ORDER BY seq DESC LIMIT 8`,[row.id,sequence])).rows;
   const question=messages.find(message=>message.seq===sequence&&message.role==='CUSTOMER');
   if(!question) return null;
-  return {row,question,previous:messages.find(message=>message.role==='AI'&&message.resources.products?.length)?.resources.products??[]};
+  return {row,question,previous:messages.find(message=>message.role==='AI'&&message.resources.products?.length)?.resources.products??[],
+    previousQuestions:messages.filter(message=>message.role==='CUSTOMER'&&message.seq<sequence).slice(0,2).reverse().map(message=>message.body)};
 }
 export async function postAiReply(db:Tx,row:Locked,text:string,products:ProductEvidence[],citations:KnowledgeCitation[],
-  links:Pick<ConversationMessage['resources'],'checkout'|'orderId'|'source'>={}) {
+  links:Pick<ConversationMessage['resources'],'checkout'|'orderId'|'source'|'tools'>={}) {
   await append(db,row.id,'AI',text,null,{products,citations,...links});
 }
 export async function conversationCommand(db:Tx,actor:Account,id:string,input:Input<typeof conversationAction>,trace:string) {

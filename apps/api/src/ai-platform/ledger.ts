@@ -73,6 +73,7 @@ export async function abandonAttempts(db:Tx,run:string) {
   const rows=(await db.query<Hold>(HOLDS+'e.run_id=$1 ORDER BY e.id FOR UPDATE OF e',[run])).rows;
   for(const row of rows) {
     if(row.driver==='MOCK') await settle(db,row,'RELEASED',0,0,null,null);
+    else if(row.driver==='GROQ') await settle(db,row,'FIXTURE',row.reserved,0,null,null);
     else await settle(db,row,'UNKNOWN',row.reserved,row.maxCost,null,null);
   }
 }

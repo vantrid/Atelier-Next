@@ -14,6 +14,8 @@ if (!['dev','start','e2e','staging','pilot','load'].includes(mode)) throw new Er
 const testMode = mode === 'e2e'||mode==='load';
 const staging=mode==='staging';
 const pilot=mode==='pilot';
+const egress=testMode||staging?'disabled':process.env.ATELIER_AI_EGRESS??'disabled';
+const runtimeFixtures=pilot&&['groq-fixtures','groq-runtime-fixtures'].includes(egress);
 const includeHomeware=pilot||testMode;
 const stagingDrill=staging&&process.env.ATELIER_STAGING_DRILL==='1';
 const getPort = (varName, fallback) => {
@@ -26,7 +28,8 @@ const apiPort = getPort('ATELIER_API_PORT', testMode ? 4481 : staging?4344:pilot
 const dbPort = getPort('ATELIER_DB_PORT', testMode ? 55481 : staging?55444:pilot?55460:55432);
 const tlsPort = staging?getPort('ATELIER_STAGING_TLS_PORT',3443):0;
 const platform = process.env.ATELIER_PLATFORM_HOST || 'atelier.localhost';
-const directory = join(localBase, testMode ? 'test-'+mode+'-' + webPort : stagingDrill?'test-staging-'+webPort:staging?'staging':pilot?'pilot':'dev');
+const directory = join(localBase, testMode ? 'test-'+mode+'-' + webPort : stagingDrill?'test-staging-'+webPort:staging?'staging':
+  runtimeFixtures?'pilot-ai-fixtures':pilot?'pilot':'dev');
 const killTree = promisify(execFile);
 const children = [];
 let database;
@@ -80,13 +83,12 @@ if (process.send) process.on('message', value => { if (value === 'atelier-stop')
 try {
   database = await startLocalDb(directory, dbPort,{includeHomeware});
   if (stopRequested) await shutdown(0);
-  await seed(database.migrationUrl, database.accounts, {platform,port:webPort,includeHomeware,pilot:pilot||mode==='load'});
+  await seed(database.migrationUrl,database.accounts,{platform,port:webPort,includeHomeware,pilot:pilot||mode==='load',runtimeFixtures});
   const hosts=[...new Set([platform,'nep.localhost','moc.localhost',...(process.env.ATELIER_STAGING_HOSTS??'').split(',').filter(Boolean)])];
   const tls=staging?await stagingCertificate(join(directory,'tls'),hosts):null;
   const ingressSecret=staging?randomBytes(32).toString('base64url'):undefined;
-  const egress=testMode||staging?'disabled':process.env.ATELIER_AI_EGRESS??'disabled';
   let fixtureTenant;
-  if(egress==='groq-workflow-fixtures') {
+  if(['groq-runtime-fixtures','groq-workflow-fixtures'].includes(egress)) {
     const slug=process.env.ATELIER_GROQ_WORKFLOW_SHOP;
     if(!pilot||!['nep','moc','bep'].includes(slug))
       throw new Error('Chọn một shop fixture của phiên pilot trước khi cấu hình Groq workflow.');
@@ -137,7 +139,7 @@ try {
     console.log('Mộc Dịu  http://moc.localhost:' + webPort + '/');
     if(pilot) console.log('Bếp An  http://bep.localhost:' + webPort + '/');
   }
-  if (!testMode) console.log('Tài khoản thử nghiệm nằm dưới '+(staging?'.atelier/staging':pilot?'.atelier/pilot':'.atelier/dev'));
+  if (!testMode) console.log('Tài khoản thử nghiệm nằm dưới '+(staging?'.atelier/staging':runtimeFixtures?'.atelier/pilot-ai-fixtures':pilot?'.atelier/pilot':'.atelier/dev'));
 } catch (error) {
   console.error(error.message ?? 'Local startup failed.');
   if (error.cause?.message) console.error(error.cause.message);

@@ -45,7 +45,8 @@ async function scanLogs(path,depth=0) {
   }
 }
 const privateEntries=await readdir('.atelier',{withFileTypes:true}).catch(error=>{if(error.code!=='ENOENT') throw error;return [];});
-for(const item of privateEntries) if(item.isDirectory()&&/^phase(?:[2-5]-backup|6-\d{8})-/.test(item.name)) await scanLogs(join('.atelier',item.name));
+for(const item of privateEntries) if(item.isDirectory()&&/^(?:phase(?:[2-5]-backup|6-\d{8})|rc2-\d{8})-/.test(item.name))
+  await scanLogs(join('.atelier',item.name));
 await scanLogs('test-results');
 console.log(JSON.stringify({workingFiles,commits:revisions.length,historyBlobs:history.size,logFiles,findings}));
 if(findings.length) process.exitCode=1;

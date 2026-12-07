@@ -1,0 +1,7 @@
+RC.1 verified ZIP, isolated PostgreSQL and Microsoft Edge
+SHA-256 87840a37fff68fb905688769c27d57663c51fff47db9e0d27e90e304e134bf39
+ Test Files  7 passed (7)
+      Tests  72 passed (72)
+✓ Compiled successfully in 7.6s
+  30 passed (3.9m)
+{"runtime":"Next.js, NestJS và PostgreSQL staging","tls":"trusted fixture certificate","webBind":"127.0.0.1","storefront":200,"hostMismatch":421,"directBypass":404,"wrongOrigin":403,"secureHostCookie":true,"readyMs":32628}

@@ -1,0 +1,99 @@
+{
+  "node": [
+    {
+      "label": "pre-fix protectLocalStorage",
+      "timeout": 11000,
+      "code": null,
+      "killed": true,
+      "signal": "SIGTERM",
+      "stdoutBytes": 0,
+      "stderrBytes": 0,
+      "elapsedMs": 11093
+    },
+    {
+      "label": "Node whoami",
+      "timeout": 11000,
+      "code": 0,
+      "stdoutBytes": 73,
+      "stderrBytes": 0,
+      "elapsedMs": 23
+    },
+    {
+      "label": "Node leaf write /q",
+      "timeout": 60000,
+      "code": 0,
+      "stdoutBytes": 59,
+      "stderrBytes": 0,
+      "elapsedMs": 22
+    },
+    {
+      "label": "Node root read",
+      "timeout": 60000,
+      "code": 0,
+      "stdoutBytes": 236,
+      "stderrBytes": 0,
+      "elapsedMs": 22
+    },
+    {
+      "label": "Node root write quiet=true windowsHide=true",
+      "timeout": 60000,
+      "code": 0,
+      "stdoutBytes": 59,
+      "stderrBytes": 0,
+      "elapsedMs": 14184
+    },
+    {
+      "label": "Node root write quiet=false windowsHide=true",
+      "timeout": 60000,
+      "code": 0,
+      "stdoutBytes": 101,
+      "stderrBytes": 0,
+      "elapsedMs": 14589
+    },
+    {
+      "label": "Node root write quiet=true windowsHide=false",
+      "timeout": 60000,
+      "code": 0,
+      "stdoutBytes": 59,
+      "stderrBytes": 0,
+      "elapsedMs": 14409
+    }
+  ],
+  "powershell": [
+    {
+      "runner": "PowerShell",
+      "target": "fixture",
+      "quiet": true,
+      "elapsedMs": 49,
+      "exit": 0,
+      "lines": 1
+    },
+    {
+      "runner": "PowerShell",
+      "target": ".atelier",
+      "quiet": true,
+      "elapsedMs": 17619,
+      "exit": 0,
+      "lines": 1
+    },
+    {
+      "runner": "PowerShell",
+      "target": ".atelier",
+      "quiet": false,
+      "elapsedMs": 14652,
+      "exit": 0,
+      "lines": 2
+    }
+  ],
+  "nodeAfterRootMs": [
+    1259,
+    1077,
+    1091
+  ],
+  "rootStatus": "UNCHANGED",
+  "fixtureRepairMs": 1019,
+  "fixtureRepairStatus": "REPAIRED",
+  "fixtureSecondReadMs": 995,
+  "fixtureSecondReadStatus": "UNCHANGED",
+  "elevated": false
+}

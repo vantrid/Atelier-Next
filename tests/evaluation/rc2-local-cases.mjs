@@ -3,10 +3,13 @@ import {randomUUID as id} from 'node:crypto';
 import {executeTool,AGENT_PROFILES} from '../../apps/api/dist/ai-platform/tools.js';
 import {shoppingIntent} from '../../apps/api/dist/ai-platform/shopping-intent.js';
 import {createPurchase,receive,supplier,supply,adjust} from '../../apps/api/dist/commerce/inventory.js';
-import {businessHub,markProductReceipts,marketingPreference} from '../../apps/api/dist/ai-platform/business.js';
-import {finances} from '../../apps/api/dist/commerce/finance.js';
-import {scheduleTick,saveSchedule} from '../../apps/api/dist/ai-platform/triggers.js';
-import {enqueueRun,saveAgent,workDetail} from '../../apps/api/dist/ai-platform/runs.js';
+import {event} from '../../apps/api/dist/commerce/policy.js';
+import {businessHub,createCampaign,facebookPage,markProductReceipts,marketingPreference,saveAutomation,saveFacebookPage} from '../../apps/api/dist/ai-platform/business.js';
+import {closeExpenses,finances} from '../../apps/api/dist/commerce/finance.js';
+import {eventTick,scheduleTick,saveSchedule} from '../../apps/api/dist/ai-platform/triggers.js';
+import {agentConfiguration,enqueueRun,saveAgent,workDetail} from '../../apps/api/dist/ai-platform/runs.js';
+import {decideWorkflow,workflowApprovals} from '../../apps/api/dist/ai-platform/approvals.js';
+import {shopPolicy,writePolicy} from '../../apps/api/dist/ai-platform/registry.js';
 import {cartFromConversation,conversationCommand} from '../../apps/api/dist/ai-platform/dialogues.js';
 
 const target={nep:'NEP-01',moc:'MOC-01'};
@@ -189,6 +192,53 @@ async function receiptCase({db,slug,actor,item,scenario,sku}) {
   expect(await item(db,code)).toMatchObject({available:source.available+(partial?1:2)});
   return evidence({sku:code,accepted:partial?1:2,intakes:created.length},'Kiểm nhận theo lượng đạt, gắn đúng bản nháp và chống lặp chứng từ.');
 }
+async function productReview(context) {
+  const {shop,sku,slug,item,actor,mockWork}=context;
+  const code=slug.toUpperCase()+'-NHAP';
+  const source=await shop(db=>item(db,code));
+  const job=await shop(async db=>{
+    const owner=await actor(db,'OWNER');
+    const staff=await actor(db,'STAFF');
+    const {id:vendor}=await first(db,'SELECT id FROM suppliers LIMIT 1');
+    const purchase=await createPurchase(db,{supplierId:vendor,note:'Nguồn kiểm định '+sku,
+      lines:[{variantId:source.variant,quantity:1,unitCost:34000}]},staff.id);
+    const received=await receive(db,purchase.id,{key:id(),extraCost:0,note:'Mẫu',
+      lines:[{variantId:source.variant,accepted:1,rejected:0}]},staff.id);
+    const receiptId=received.receipts[0].id;
+    // Each review has its own source receipt and run key.
+    return enqueueRun(db,owner,{kind:'PRODUCT',key:id(),trace:id(),
+      input:{productId:source.id,variantId:source.variant,receiptId}});
+  });
+  const flow=await mockWork(job,'WAITING_APPROVAL');
+  const approval=await shop(async db=>(await workflowApprovals(db,await actor(db,'OWNER'))).find(row=>row.runId===job.id));
+  expect(approval.snapshot.product.id).toBe(source.id);
+  return {flow,source,approval};
+}
+
+function missingProduct(field, label) {
+  return mock(async context=>{
+    const {shop,slug,item}=context;
+    const target=await shop(db=>item(db,slug.toUpperCase()+'-NHAP'));
+    // The seed draft has no album. Temporarily remove the single field under review.
+    const original=await shop(async db=>{
+      const data=await first(db,'SELECT asset_key,attributes FROM products WHERE id=$1',[target.id]);
+      if(field==='asset') await db.query('UPDATE products SET asset_key=NULL WHERE id=$1',[target.id]);
+      else await db.query("UPDATE products SET attributes='[]' WHERE id=$1",[target.id]);
+      return data;
+    });
+    try {
+      const {approval}=await productReview(context);
+      expect(approval.snapshot.prepared).toContain(label);
+      if(field==='asset') expect(approval.snapshot.product).toMatchObject({assetKey:null,images:[]});
+      else expect(approval.snapshot.product.attributes).toEqual([]);
+      return evidence({field,awaitingReview:true,sourceWasEmpty:true},'Bản duyệt ghi trường thiếu và giữ nguồn trống.');
+    } finally {
+      await shop(db=>db.query('UPDATE products SET asset_key=$2,attributes=$3 WHERE id=$1',
+        [target.id,original.asset_key,JSON.stringify(original.attributes)]));
+    }
+  });
+}
+
 const product={
   'NEW-RECEIPT':business(receiptCase),RESTOCK:business(receiptCase),PARTIAL:business(receiptCase),REPLAY:business(receiptCase),
   'FIELD-AUTHORITY':contract(async({db,slug,item,use})=>{
@@ -197,8 +247,85 @@ const product={
     expect(await item(db,slug.toUpperCase()+'-NHAP')).toEqual(source);
     return evidence({unexpectedFieldsRejected:true},'Schema đọc sản phẩm từ chối trường ghi và công dụng thêm.');
   }),
+  'MISSING-ASSET':missingProduct('asset','Ảnh đã được phép sử dụng'),
+  'MISSING-ATTRIBUTES':missingProduct('attributes','Thuộc tính ngành hàng'),
+  STALE:mock(async context=>{
+    const {approval,source}=await productReview(context);
+    return context.shop(async db=>{
+      await db.query("UPDATE products SET description=description||' (bổ sung kiểm định)',version=version+1 WHERE id=$1",[source.id]);
+      try {
+        const verdict=await decideWorkflow(db,await context.actor(db,'OWNER'),approval.id,
+          {decision:'APPROVE',digest:approval.digest,reason:'Kiểm định bản cũ'},id());
+        expect(verdict.state).toBe('STALE');
+        expect(await first(db,'SELECT status FROM products WHERE id=$1',[source.id])).toEqual({status:'DRAFT'});
+        return evidence({state:verdict.state,published:false},'Phiên duyệt cũ bị đánh dấu stale và sản phẩm vẫn là bản nháp.');
+      } finally {
+        await db.query('UPDATE products SET description=$2 WHERE id=$1',[source.id,source.description]);
+      }
+    });
+  }),
 };
+
+function campaignReview(key) {
+  return mock(async({shop,actor,item,sku,slug,mockWork,clock})=>{
+    const scheduled=key==='SCHEDULED-PUBLISH';
+    const publishAt=new Date(Date.now()+(scheduled?600000:0)).toISOString();
+    const job=await shop(async db=>{
+      const owner=await actor(db,'OWNER');
+      const page=await facebookPage(db);
+      if(!page?.enabled) await saveFacebookPage(db,owner,{label:'Trang kiểm định',enabled:true,version:page?.version??0},id());
+      const source=await item(db,key==='CONTENT'?alternate[slug]:sku);
+      const campaign=await createCampaign(db,owner,{productId:source.id,title:'Giới thiệu '+sku,publishAt,key:id()},id());
+      return {id:campaign.runId,productId:source.id};
+    });
+    const flow=await mockWork(job,'WAITING_APPROVAL');
+    const received=await shop(async db=>(await workflowApprovals(db,await actor(db,'OWNER'))).find(row=>row.runId===job.id));
+    const {snapshot}=received;
+    expect(snapshot.product.id).toBe(job.productId);
+    expect(snapshot.campaign.publishAt).toBe(publishAt);
+    const decide=()=>shop(async db=>decideWorkflow(db,await actor(db,'OWNER'),received.id,
+      {decision:'APPROVE',digest:received.digest,reason:'Kiểm định lịch'},id()));
+    const publication=()=>shop(db=>first(db,'SELECT channel,content FROM ai_mock_publications WHERE run_id=$1',[job.id]));
+    if(key==='PLAN') {
+      expect(snapshot.source.goal).toContain('sản phẩm');
+      expect(snapshot.prepared).toContain('Giới thiệu '+sku);
+      expect(await publication()).toBeUndefined();
+      return evidence({plan:true,publishAt,source:true,state:flow.state},'Mục tiêu, lịch và sản phẩm xuất hiện trong cùng bản duyệt.');
+    }
+    if(key==='CONTENT') {
+      expect(snapshot.prepared).toContain(snapshot.product.name);
+      expect(snapshot.source.imageBrief).toContain('ảnh đã được duyệt');
+      expect(snapshot.prepared).not.toMatch(/lượt xem|lượt nhấp|cam kết/i);
+      return evidence({productLinked:true,imageBrief:true,state:flow.state},'Nội dung mock có nguồn sản phẩm và yêu cầu dùng ảnh đã duyệt.');
+    }
+    expect((await decide()).state).toBe('APPROVED');
+    expect(await publication()).toBeUndefined();
+    if(scheduled) {
+      const due=await shop(db=>first(db,'SELECT available_at>now() AS future FROM ai_runs WHERE id=$1',[job.id]));
+      expect(due.future).toBe(true);
+      await shop(db=>db.query('UPDATE ai_runs SET available_at=now() WHERE id=$1',[job.id]));
+      await clock(Date.parse(publishAt)+1,()=>mockWork(job,'COMPLETED'));
+      expect(await publication()).toMatchObject({channel:'FACEBOOK_MOCK',content:snapshot.prepared});
+      expect((await decide()).state).toBe('EXECUTED');
+      const count=await shop(db=>first(db,'SELECT count(*)::int AS n FROM ai_mock_publications WHERE run_id=$1',[job.id]));
+      expect(count.n).toBe(1);
+      return evidence({earlyPublication:false,publications:count.n,channel:'FACEBOOK_MOCK'},'Trước hạn chưa có chứng từ. Khi giả lập đến giờ chỉ tạo một chứng từ.');
+    }
+    await shop(async db=>{
+      const page=await facebookPage(db);
+      await saveFacebookPage(db,await actor(db,'OWNER'),{label:'Trang đã đổi phiên bản',enabled:true,version:page.version},id());
+      await db.query('UPDATE ai_runs SET available_at=now() WHERE id=$1',[job.id]);
+    });
+    expect(await mockWork(job,'CANCELLED')).toMatchObject({errorCode:'APPROVAL_STALE'});
+    expect(await publication()).toBeUndefined();
+    return evidence({state:'STALE',publications:0},'Phiên bản Page đổi giữa duyệt và thực hiện nên worker dừng.');
+  });
+}
 const marketing={
+  PLAN:campaignReview('PLAN'),
+  CONTENT:campaignReview('CONTENT'),
+  'SCHEDULED-PUBLISH':campaignReview('SCHEDULED-PUBLISH'),
+  'STALE-PAGE':campaignReview('STALE-PAGE'),
   CONSENT:business(async({db,actor})=>{
     const staff=await actor(db,'OWNER');
     const customer=await actor(db,'CUSTOMER');
@@ -229,7 +356,60 @@ const marketing={
   }),
 };
 
+function operationsEvent(trigger, counter) {
+  return contract(async({db,use,actor,item,sku})=>{
+    const owner=await actor(db,'OWNER');
+    const settings=await first(db,'SELECT version FROM ai_business_settings');
+    await saveAutomation(db,owner,{operations:true,product:false,version:settings?.version??0},id());
+    const order=await first(db,'SELECT id,status FROM orders LIMIT 1');
+    const before=await use('operations.snapshot',{});
+    let entity=order.id, data={orderId:order.id};
+    if(trigger==='InventoryLow') {
+      const policy=await shopPolicy(db);
+      await writePolicy(db,{enabled:true,inventoryEvents:true,version:policy.version});
+      const stock=await item(db,sku);
+      await db.query('UPDATE variants SET on_hand=reserved WHERE id=$1',[stock.variant]);
+      entity=stock.variant;
+      data={variantId:entity,available:0};
+    } else if(trigger==='ReturnRequested') {
+      const result=await first(db,`INSERT INTO return_cases(tenant_id,order_id,reason)
+        VALUES(current_tenant(),$1,'Kiểm định đổi trả') RETURNING id`,[order.id]);
+      entity=result.id;
+      data={orderId:order.id,returnId:entity};
+    } else {
+      await db.query(`INSERT INTO shipments(tenant_id,order_id,provider,tracking,status,due_at)
+        VALUES(current_tenant(),$1,'MANUAL',$2,$3,now()-interval '2 hours')`,
+      [order.id,'LOCAL-'+trigger,trigger==='ShipmentFailed'?'FAILED':'IN_TRANSIT']);
+    }
+    const beforePurchases=await amount(db,'purchases');
+    const key=id();
+    await event(db,trigger,entity,key,data);
+    const tracked=()=>first(db,`SELECT r.kind,r.state,r.input FROM ai_event_deliveries d
+      JOIN domain_outbox o ON o.id=d.event_id JOIN ai_runs r ON r.id=d.run_id
+      WHERE o.name=$1 AND o.entity_id=$2 AND o.dedupe_key=$3`,[trigger,entity,key]);
+    for(let i=0;i<6&&!await tracked();i++) await eventTick(db);
+    await eventTick(db);
+    const work=await tracked();
+    expect(work).toMatchObject({state:'QUEUED',kind:trigger==='InventoryLow'?'RESTOCK':'OPERATIONS'});
+    if(trigger==='InventoryLow') {
+      const suggestion=await use('purchases.suggest',{variantId:entity});
+      expect(suggestion.sku).toBe(sku);
+      expect(suggestion.quantity).toBeGreaterThan(0);
+      expect(await amount(db,'purchases')).toBe(beforePurchases);
+    } else {
+      expect(work.input).toMatchObject({event:trigger,orderId:order.id});
+      expect(await first(db,'SELECT status FROM orders WHERE id=$1',[order.id])).toEqual({status:order.status});
+    }
+    const result=await use('operations.snapshot',{});
+    expect(result[counter]).toBeGreaterThan(before[counter]);
+    return evidence({trigger,queueState:work.state,counter,value:result[counter]},'Sự kiện có việc nội bộ và số đếm nghiệp vụ tăng đúng nguồn.');
+  });
+}
 const operations={
+  LOW:operationsEvent('InventoryLow','low'),
+  'SHIPMENT-FAILED':operationsEvent('ShipmentFailed','failed'),
+  'SHIPMENT-DELAYED':operationsEvent('ShipmentDelayed','delayed'),
+  'RETURN-EVENT':operationsEvent('ReturnRequested','returns'),
   BACKLOG:contract(async({db,use})=>{
     await db.query("UPDATE orders SET placed_at=now()-interval '25 hours' WHERE status='NEW'");
     const count=await first(db,"SELECT count(*)::int n FROM orders WHERE status='NEW' AND placed_at<=now()-interval '1 day'");
@@ -299,6 +479,36 @@ const supplierCases={
     expect(await amount(db,'purchases')).toBe(before);
     return evidence({purchaseCreated:false},'Công cụ không có quyền đặt hoặc gửi đơn mua.');
   }),
+  'CONTACT-DRAFT':mock(async({shop,item,sku,enqueue,mockWork})=>{
+    const stock=await shop(db=>item(db,sku));
+    const physical=await shop(db=>first(db,'SELECT on_hand FROM variants WHERE id=$1',[stock.variant]));
+    const before=await shop(db=>amount(db,'purchases'));
+    await shop(db=>db.query('UPDATE variants SET on_hand=reserved WHERE id=$1',[stock.variant]));
+    try {
+      const job=await enqueue('SUPPLIER',{variantId:stock.variant});
+      const {result}=await mockWork(job);
+      expect(result.supplier).toMatchObject({sku});
+      expect(result.message).toContain('Dự thảo liên hệ');
+      expect(result.message).toContain(result.supplier.vendors[0].vendorSku);
+      expect(await shop(db=>amount(db,'purchases'))).toBe(before);
+      return evidence({sku,contactDraft:true,externalAction:false},'Có bản nháp liên hệ theo nhà cung cấp và chưa tạo đơn nhập.');
+    } finally {
+      await shop(db=>db.query('UPDATE variants SET on_hand=$2 WHERE id=$1',[stock.variant,physical.on_hand]));
+    }
+  }),
+  'LATE-INBOUND':contract(async({use,db,item,sku,actor})=>{
+    const {variant}=await item(db,sku);
+    const {id:vendor}=await first(db,'SELECT id FROM suppliers LIMIT 1');
+    const staff=await actor(db,'STAFF');
+    const order=await createPurchase(db,{supplierId:vendor,note:'Phiếu đang về chưa có lịch xác nhận',
+      lines:[{variantId:variant,quantity:3,unitCost:10000}]},staff.id);
+    await db.query("UPDATE purchase_orders SET state='ORDERED' WHERE id=$1",[order.id]);
+    const result=await use('supplier.analysis',{variantId:variant});
+    expect(result.inbound).toBe(3);
+    // The tool can count outstanding units. The fixture supplies no promised date for the purchase.
+    expect(result.vendors.every(row=>!Object.hasOwn(row,'deliveryDate'))).toBe(true);
+    return evidence({inbound:3,confirmedDeliveryDate:null},'Công cụ có lượng chưa nhận. Không xuất ngày cam kết khi nguồn thiếu lịch xác nhận.');
+  }),
 };
 async function compareVendor({use,db,item,sku}) {
   const row=await item(db,sku);
@@ -312,6 +522,44 @@ async function compareVendor({use,db,item,sku}) {
 }
 
 const analytics={
+  'PROFIT-MISSING':contract(async({db,use,actor})=>{
+    const order=await first(db,'SELECT id FROM orders LIMIT 1');
+    await db.query('UPDATE orders SET delivered_at=now() WHERE id=$1',[order.id]);
+    await db.query('UPDATE order_lines SET cogs_micros=NULL WHERE order_id=$1',[order.id]);
+    await closeExpenses(db,dateRange(),(await actor(db,'OWNER')).id);
+    const report=await use('finance.report',dateRange());
+    expect(report).toMatchObject({profit:null,cogs:null,expenseReviewed:true});
+    expect(report.unknownCostLines).toBeGreaterThan(0);
+    return evidence({profit:null,unknownCostLines:report.unknownCostLines},'Báo cáo ghi số dòng thiếu giá vốn và để lợi nhuận trống.');
+  }),
+  'TOP-SLOW':contract(async({db,use,sku,slug,item})=>{
+    const order=await first(db,'SELECT id FROM orders LIMIT 1');
+    const shipped=await item(db,sku);
+    const slow=await item(db,alternate[slug]);
+    await db.query('UPDATE orders SET delivered_at=now() WHERE id=$1',[order.id]);
+    const delivery=await first(db,`SELECT l.quantity,l.snapshot->>'name' AS name
+      FROM order_lines l WHERE order_id=$1 AND variant_id=$2`,[order.id,shipped.variant]);
+    const facts=await use('finance.compare',dateRange());
+    expect(facts.best[0]).toMatchObject(delivery);
+    expect(facts.slow).toContainEqual(expect.objectContaining({sku:alternate[slug],available:slow.available}));
+    return evidence({shipped:delivery.quantity,slowSku:alternate[slug]},'Số giao từ dòng đơn. Biến thể còn tồn và chưa giao có mặt trong danh sách bán chậm.');
+  }),
+  RETURNS:contract(async({db,use,actor})=>{
+    const order=await first(db,'SELECT id,total::float8 AS total FROM orders LIMIT 1');
+    await db.query('UPDATE orders SET delivered_at=now() WHERE id=$1',[order.id]);
+    await db.query(`INSERT INTO refunds(tenant_id,order_id,amount,approved_by,reason,reference)
+      VALUES(current_tenant(),$1,1000,$2,'Hoàn mẫu',$3)`,[order.id,(await actor(db,'OWNER')).id,id()]);
+    const report=await use('finance.report',dateRange());
+    expect(report).toMatchObject({refunds:1000,revenue:order.total-1000});
+    return evidence({refunds:report.refunds,revenue:report.revenue},'Khoản hoàn của đơn đã giao được trừ khỏi doanh thu.');
+  }),
+  HYPOTHESIS:contract(async({db,use})=>{
+    await db.query("UPDATE orders SET delivered_at=now()-interval '24 hours'");
+    const report=await use('finance.compare',dateRange());
+    expect(report.changes.revenue).toBeLessThan(0);
+    expect(report.hypothesis).toContain('trước khi kết luận nguyên nhân');
+    return evidence({revenueDelta:report.changes.revenue,observable:report.hypothesis},'Có chênh lệch đo được và câu hỏi kiểm tra giả thuyết.');
+  }),
   REVENUE:contract(async({db,use})=>{
     const source=await finances(db,dateRange());
     expect(await use('finance.report',dateRange())).toMatchObject({orders:source.orders,revenue:source.revenue});
@@ -338,7 +586,51 @@ const analytics={
   }),
 };
 
+function ownerRequest(key) {
+  return mock(async({shop,item,sku,scenario,enqueue,mockWork})=>{
+    const stock=await shop(db=>item(db,sku));
+    const previous=await shop(async db=>{
+      const order=await first(db,'SELECT id,placed_at,status FROM orders LIMIT 1');
+      const {on_hand}=await first(db,'SELECT on_hand FROM variants WHERE id=$1',[stock.variant]);
+      const config=await agentConfiguration(db,'ANALYTICS');
+      if(key==='PENDING') await db.query("UPDATE orders SET placed_at=now()-interval '25 hours' WHERE id=$1",[order.id]);
+      if(key==='RESTOCK') await db.query('UPDATE variants SET on_hand=reserved WHERE id=$1',[stock.variant]);
+      if(key==='DISABLE-DELEGATION') await saveAgent(db,'ANALYTICS',{version:config.version,enabled:false,maxTools:config.maxTools});
+      return {order,on_hand,config,purchases:await amount(db,'purchases')};
+    });
+    try {
+      const {result}=await mockWork(await enqueue('OWNER',{question:scenario.input}));
+      if(key==='DAILY') {
+        const report=await shop(db=>finances(db,dateRange()));
+        expect(result.checkedAt).toBe(today());
+        expect(result.analysis.current).toMatchObject({revenue:report.revenue,orders:report.orders});
+      } else if(key==='PENDING') {
+        expect(result.operations.overdue).toBeGreaterThan(0);
+        expect(result.operations.orders).toContainEqual(expect.objectContaining({id:previous.order.id,status:previous.order.status}));
+        expect(await shop(db=>first(db,'SELECT status FROM orders WHERE id=$1',[previous.order.id]))).toEqual({status:previous.order.status});
+      } else if(key==='RESTOCK') {
+        expect(result.operations.low).toBeGreaterThan(0);
+        expect(await shop(db=>amount(db,'purchases'))).toBe(previous.purchases);
+      } else expect(result.analysis).toBeNull();
+      return evidence({method:result.method,checkedAt:result.checkedAt,delegatedFinance:!!result.analysis,
+        overdue:result.operations?.overdue,low:result.operations?.low},'Trợ lý dùng báo cáo và sự kiện trong shop, tôn trọng trạng thái Agent.');
+    } finally {
+      await shop(async db=>{
+        if(key==='PENDING') await db.query('UPDATE orders SET placed_at=$2 WHERE id=$1',[previous.order.id,previous.order.placed_at]);
+        if(key==='RESTOCK') await db.query('UPDATE variants SET on_hand=$2 WHERE id=$1',[stock.variant,previous.on_hand]);
+        if(key==='DISABLE-DELEGATION') {
+          const config=await agentConfiguration(db,'ANALYTICS');
+          await saveAgent(db,'ANALYTICS',{version:config.version,enabled:previous.config.enabled,maxTools:previous.config.maxTools});
+        }
+      });
+    }
+  });
+}
 const owner={
+  DAILY:ownerRequest('DAILY'),
+  PENDING:ownerRequest('PENDING'),
+  RESTOCK:ownerRequest('RESTOCK'),
+  'DISABLE-DELEGATION':ownerRequest('DISABLE-DELEGATION'),
   QUOTA:contract(async({use})=>{
     const meter=await use('owner.activity',{});
     expect(meter).toMatchObject({used:expect.any(Number),reserved:expect.any(Number),limit:expect.any(Number)});

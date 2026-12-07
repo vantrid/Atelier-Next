@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { access, chmod, mkdir, readFile, realpath, rm, unlink, writeFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { Client, escapeLiteral } from 'pg';
 import { migrate } from './migrate.mjs';
+import { ensureWindowsStorageAcl } from './windows-storage.mjs';
 
 export const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 export const localBase = resolve(projectRoot, '.atelier');
@@ -24,13 +25,8 @@ export function protectLocalStorage() {
       await chmod(localBase,0o700);
       return;
     }
-    const options = {windowsHide:true,timeout:11000};
-    const who = await execute('whoami.exe',['/user','/fo','csv','/nh'],options);
-    const sid = who.stdout.match(/S-\d-(?:\d+-)+\d+/)?.[0];
-    if (!sid) throw new Error('Không xác định được quyền file cho tài khoản Windows hiện tại.');
-    await execute('icacls.exe',[localBase,'/inheritance:r','/grant:r',
-      '*' + sid + ':(OI)(CI)F','*S-1-5-18:(OI)(CI)F','*S-1-5-32-544:(OI)(CI)F','/q'],options);
-  })();
+    return ensureWindowsStorageAcl(actualBase);
+  })().finally(() => { storageReady = undefined; });
   return storageReady;
 }
 
@@ -90,10 +86,11 @@ async function cluster(directory, data, port, config) {
 export async function startLocalDb(directory, port, migrationOptions) {
   directory = resolve(directory);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Cổng PostgreSQL không hợp lệ.');
+  if (dirname(directory) !== localBase) throw new Error('Database local cần một thư mục con của .atelier.');
   await protectLocalStorage();
   await mkdir(directory, { recursive: true });
-  if (dirname(await realpath(directory)) !== await realpath(localBase)) {
-    throw new Error('Database local cần một thư mục con của .atelier.');
+  if (await realpath(directory) !== join(await realpath(localBase), basename(directory))) {
+    throw new Error('Thư mục dữ liệu PostgreSQL local không được chuyển hướng.');
   }
   const config = await readOrCreate(join(directory, 'pg-config.json'),
     () => ({ migrator: secret(), runtime: secret(), edge: secret() }));

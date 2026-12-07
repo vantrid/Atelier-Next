@@ -13,6 +13,7 @@ Yêu cầu Node.js 24 x64, npm 11 và một terminal ở thư mục dự án. Mi
 ```powershell
 cd D:\Atelier-Next
 npm.cmd ci
+$env:ATELIER_AI_EGRESS = 'disabled'
 npm.cmd run dev
 ```
 
@@ -44,7 +45,7 @@ Staging dùng DB, tài khoản và chứng chỉ riêng. Qua trust anchor của 
 
 Dừng phiên foreground bằng `Ctrl+C`. API và worker được biên dịch trước khi chạy. Sau khi sửa backend hoặc contract, dừng rồi chạy lại `npm.cmd run dev`. Frontend có hot reload. Cổng mặc định web 3000, API 4310, DB 55432. Dùng [.env.example](.env.example) nếu cần đổi cổng. Kiểm tra sẵn sàng qua `http://127.0.0.1:3000/healthz`. Host trình duyệt nên đúng bảng trên để giữ phạm vi cookie và branding.
 
-Trong lần kiểm tra trên Windows, launcher mất khoảng 32 giây để cả web, API và PostgreSQL sẵn sàng. Đợi terminal in URL trước khi mở trình duyệt.
+Đợi terminal in URL rồi kiểm tra `/healthz`. Trên Windows, launcher kiểm tra chủ sở hữu và ACL của `.atelier` trước khi PostgreSQL khởi động. Khi báo lỗi ACL, dùng thông tin bước kiểm tra, mã Windows và thời gian chờ trong terminal để xác định sự cố. [Kiểm định khởi động Windows](docs/release/RC2_WINDOWS_STARTUP_FIX.md)
 
 ### Diễn tập ba cửa hàng
 

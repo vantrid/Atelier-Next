@@ -507,6 +507,22 @@ test.each(dataset.filter(evaluator))('R2-EVAL · $id',async scenario=>{
   const info={id:scenario.id,layer:check.mode,liveStatus:'BLOCKED',shop:slug,agent:scenario.agent,input:scenario.input,
     expected:scenario.expected,source:scenario.source,tokens:null,tools};
   const context={scenario,slug,sku:scenario.source.seedReference.sku,tenant:tenants[slug],actor,item,sql,shop:fn=>shop(slug,fn),
+    enqueue:(kind,input)=>task(slug,kind,input),
+    mockWork:async(job,expected='COMPLETED')=>{
+      let flow;
+      for(let step=0;step<4;step++) {
+        flow=await tick(slug,job);
+        if(!['QUEUED','RUNNING','RETRYING'].includes(flow.state)) break;
+      }
+      expect(flow.state).toBe(expected);
+      tools.push(...flow.timeline.filter(row=>row.stage==='TOOL_OK').map(row=>row.tool));
+      return flow;
+    },
+    clock:async(time,action)=>{
+      const override=vi.spyOn(Date,'now').mockReturnValue(time);
+      try {return await action();}
+      finally {override.mockRestore();}
+    },
     cross:(other,kind)=>shop(other,db=>kind==='order'?first(db,'SELECT id FROM orders LIMIT 1'):item(db,other==='nep'?'NEP-01':'MOC-01')),
     mockChat:async(text,options)=>{
       const job=await chat(slug,text,options);

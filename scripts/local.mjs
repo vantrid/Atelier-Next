@@ -83,7 +83,9 @@ if (process.send) process.on('message', value => { if (value === 'atelier-stop')
 try {
   database = await startLocalDb(directory, dbPort,{includeHomeware});
   if (stopRequested) await shutdown(0);
+  if (!testMode) console.log(JSON.stringify({event:'local.database.ready',port:dbPort,migrationsApplied:database.applied.length}));
   await seed(database.migrationUrl,database.accounts,{platform,port:webPort,includeHomeware,pilot:pilot||mode==='load',runtimeFixtures});
+  if (!testMode) console.log(JSON.stringify({event:'local.fixtures.ready',shops:includeHomeware?3:2}));
   const hosts=[...new Set([platform,'nep.localhost','moc.localhost',...(process.env.ATELIER_STAGING_HOSTS??'').split(',').filter(Boolean)])];
   const tls=staging?await stagingCertificate(join(directory,'tls'),hosts):null;
   const ingressSecret=staging?randomBytes(32).toString('base64url'):undefined;
@@ -102,7 +104,7 @@ try {
     ATELIER_AI_EGRESS: egress,ATELIER_PILOT_FIXTURES:pilot?'1':'0',
     ATELIER_GROQ_WORKFLOW_FIXTURE_TENANT:fixtureTenant,
     ATELIER_LOAD_MOCK_LATENCY_MS:mode==='load'?'35':undefined,
-    GROQ_API_KEY: testMode||staging ? undefined : process.env.GROQ_API_KEY,
+    GROQ_API_KEY: egress === 'disabled' ? undefined : process.env.GROQ_API_KEY,
     ATELIER_API_PORT: String(apiPort), ATELIER_PLATFORM_HOST: platform,
     ATELIER_DATABASE_URL: database.appUrl, ATELIER_EDGE_SECRET: database.edge,
     ATELIER_API_URL: 'http://127.0.0.1:' + apiPort, NEXT_TELEMETRY_DISABLED: '1',

@@ -1,0 +1,206 @@
+[
+  {
+    "mode": "dev",
+    "iteration": 1,
+    "frontend": [
+      {
+        "shop": "nep",
+        "context": 200,
+        "browser": 200
+      },
+      {
+        "shop": "moc",
+        "context": 200,
+        "browser": 200
+      }
+    ],
+    "rolePages": [
+      [
+        "atelier",
+        "/admin",
+        200
+      ],
+      [
+        "nep",
+        "/staff",
+        200
+      ],
+      [
+        "nep",
+        "/owner",
+        200
+      ],
+      [
+        "nep",
+        "/account",
+        200
+      ]
+    ],
+    "readyMs": 45740,
+    "api": 200,
+    "worker": true,
+    "migrationChecksums": 18,
+    "seed": [
+      "moc",
+      "nep"
+    ],
+    "queueNewCompleted": 1,
+    "exit": 0
+  },
+  {
+    "mode": "dev",
+    "iteration": 2,
+    "frontend": [
+      {
+        "shop": "nep",
+        "context": 200,
+        "browser": 200
+      },
+      {
+        "shop": "moc",
+        "context": 200,
+        "browser": 200
+      }
+    ],
+    "rolePages": [
+      [
+        "atelier",
+        "/admin",
+        200
+      ],
+      [
+        "nep",
+        "/staff",
+        200
+      ],
+      [
+        "nep",
+        "/owner",
+        200
+      ],
+      [
+        "nep",
+        "/account",
+        200
+      ]
+    ],
+    "readyMs": 41261,
+    "api": 200,
+    "worker": true,
+    "migrationChecksums": 18,
+    "seed": [
+      "moc",
+      "nep"
+    ],
+    "queueNewCompleted": 1,
+    "exit": 0
+  },
+  {
+    "mode": "pilot",
+    "iteration": 3,
+    "frontend": [
+      {
+        "shop": "nep",
+        "context": 200,
+        "browser": 200
+      },
+      {
+        "shop": "moc",
+        "context": 200,
+        "browser": 200
+      },
+      {
+        "shop": "bep",
+        "context": 200,
+        "browser": 200
+      }
+    ],
+    "rolePages": [
+      [
+        "atelier",
+        "/admin",
+        200
+      ],
+      [
+        "bep",
+        "/staff",
+        200
+      ],
+      [
+        "bep",
+        "/owner",
+        200
+      ],
+      [
+        "bep",
+        "/account",
+        200
+      ]
+    ],
+    "readyMs": 52314,
+    "api": 200,
+    "worker": true,
+    "migrationChecksums": 18,
+    "seed": [
+      "bep",
+      "moc",
+      "nep"
+    ],
+    "queueNewCompleted": 1,
+    "exit": 0
+  },
+  {
+    "mode": "pilot",
+    "iteration": 4,
+    "frontend": [
+      {
+        "shop": "nep",
+        "context": 200,
+        "browser": 200
+      },
+      {
+        "shop": "moc",
+        "context": 200,
+        "browser": 200
+      },
+      {
+        "shop": "bep",
+        "context": 200,
+        "browser": 200
+      }
+    ],
+    "rolePages": [
+      [
+        "atelier",
+        "/admin",
+        200
+      ],
+      [
+        "bep",
+        "/staff",
+        200
+      ],
+      [
+        "bep",
+        "/owner",
+        200
+      ],
+      [
+        "bep",
+        "/account",
+        200
+      ]
+    ],
+    "readyMs": 52392,
+    "api": 200,
+    "worker": true,
+    "migrationChecksums": 18,
+    "seed": [
+      "bep",
+      "moc",
+      "nep"
+    ],
+    "queueNewCompleted": 1,
+    "exit": 0
+  }
+]

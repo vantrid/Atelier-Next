@@ -1,0 +1,67 @@
+{
+    "version":  "0.6.0-rc.2",
+    "baselineArchiveSha256":  "86609e711dec637547ed20eaae5ebdbd24ce2abc2e807a2faf3e9c0df545435c",
+    "aclCheckpoint":  "cfe817728b37d9c45ceb90fd4211e96c9c6f6809",
+    "build":  {
+                  "contracts":  "PASS",
+                  "api":  "PASS",
+                  "next":  "PASS"
+              },
+    "vitest":  221,
+    "playwrightEdge":  32,
+    "staging":  {
+                    "runtime":  "Next.js, NestJS và PostgreSQL staging",
+                    "tls":  "trusted fixture certificate",
+                    "webBind":  "127.0.0.1",
+                    "storefront":  200,
+                    "hostMismatch":  421,
+                    "directBypass":  404,
+                    "wrongOrigin":  403,
+                    "secureHostCookie":  true,
+                    "readyMs":  34572
+                },
+    "evaluation":  {
+                       "originalDesigned":  128,
+                       "originalSelected":  128,
+                       "originalScenariosExecuted":  128,
+                       "originalLocalPassed":  128,
+                       "intentComparisons":  14,
+                       "intentPassed":  14,
+                       "originalIntentOnly":  0,
+                       "originalWithoutScenarioExecution":  0,
+                       "originalNotTested":  0,
+                       "localLayers":  {
+                                           "DETERMINISTIC_BUSINESS":  16,
+                                           "MOCK_WORKFLOW":  42,
+                                           "TOOL_SCHEMA_AUTHORIZATION":  70
+                                       },
+                       "transportScenarios":  20,
+                       "transportPassed":  20,
+                       "transportRequests":  51,
+                       "failed":  0,
+                       "liveRequests":  0,
+                       "liveEvaluation":  "BLOCKED",
+                       "runnerExitCode":  0
+                   },
+    "fixtureDispatches":  58,
+    "migrationsVerified":  18,
+    "credentialScan":  {
+                           "workingFiles":  467,
+                           "commits":  10,
+                           "historyBlobs":  709,
+                           "logFiles":  76,
+                           "findings":  [
+
+                                        ]
+                       },
+    "dependencyAudit":  {
+                            "info":  0,
+                            "low":  0,
+                            "moderate":  0,
+                            "high":  0,
+                            "critical":  0,
+                            "total":  0
+                        },
+    "groqLiveCalls":  0,
+    "egress":  "disabled"
+}

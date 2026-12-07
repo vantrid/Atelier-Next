@@ -179,8 +179,10 @@ test('R2-01 · nâng schema từ 017, smoke mô phỏng không cấp quyền run
   environment('bep','groq-fixtures');
   await approve(approval);
   const auth=callback=>database.transaction(db=>callback(db,{id:admin}));
-  await expect(runGroqSmoke(auth,fn=>database.transaction(fn),id(),'STRUCTURED',undefined,async()=>structured({ready:true})))
-    .resolves.toMatchObject({hasOutput:true});
+  await expect(runGroqSmoke(auth,fn=>database.transaction(fn),id(),'TEXT',undefined,
+    async()=>wire({content:'Xin chào cửa hàng mẫu.',reasoning:'Không được trả trường này'})))
+    .resolves.toMatchObject({hasOutput:true,sample:'Xin chào cửa hàng mẫu.',source:'TRANSPORT_FIXTURE',calls:1,
+      requestedModel:GROQ_MODEL,responseModel:null,reportedTokens:83,rate:{},elapsedMs:expect.any(Number)});
   expect(await database.transaction(groqStatus)).toMatchObject({smokeVerified:false,liveResponses:0,transportResponses:1,verifiedSpendVnd:null});
   environment('bep');
   await sql.query("UPDATE ai_groq_control SET smoke_key_digest=$1,smoke_fixtures=ARRAY['TEXT','TOOLS','STRUCTURED','STREAM']",[proof]);

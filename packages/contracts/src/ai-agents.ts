@@ -15,6 +15,12 @@ export const groqApprovalInput=z.strictObject({
   evaluationApproved:z.literal(true).optional(),
 }).refine(value=>!value.enabled||!!(value.freePlan&&value.fixturesOnly&&value.reference&&value.rpm&&value.rpd&&value.tpm&&value.tpd));
 export const groqSmokeInput=z.strictObject({fixture:z.enum(['TEXT','TOOLS','STRUCTURED','STREAM']),acknowledge:z.literal(true)});
+export type GroqSmokeResult={
+  fixture:z.infer<typeof groqSmokeInput>['fixture'];source:'LIVE_FIXTURE'|'TRANSPORT_FIXTURE';
+  requestedModel:typeof GROQ_MODEL;responseModel:string|null;sample:string|null;
+  calls:number;usedTool:boolean;latencyMs:number;elapsedMs:number;hasOutput:boolean;reportedTokens:number|null;
+  rate:{requestLimit?:number;tokenLimit?:number;requestsLeft?:number;tokensLeft?:number};
+};
 export type GroqLimitView={
   model:string;credentialConfigured:boolean;configuredEgress:boolean;canProbe:boolean;enabled:boolean;
   fixtureTenant:string|null;workflowAgent:AgentCode|null;workflowAvailable:boolean;remainingWorkflowRequests:number;

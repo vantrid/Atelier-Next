@@ -1,6 +1,7 @@
 'use client';
 
-import {AGENT_NAMES,type GroqLimitView} from '@atelier/contracts';
+import {useState} from 'react';
+import {AGENT_NAMES,type GroqLimitView,type GroqSmokeResult} from '@atelier/contracts';
 import {Activity,Clock3,Gauge,ShieldCheck} from 'lucide-react';
 import {call,number,time} from '@/lib/browser';
 import {Data,Feedback,useAction,useResource} from '@/components/resources';
@@ -87,10 +88,12 @@ function GroqApproval({data,saved}:{data:GroqLimitView;saved:()=>void}) {
 }
 function GroqProbe({available,saved}:{available:boolean;saved:()=>void}) {
   const action=useAction();
-  return <form className="form-grid" onSubmit={event=>{
+  const [result,setResult]=useState<GroqSmokeResult|null>(null);
+  return <><form className="form-grid" onSubmit={event=>{
     event.preventDefault();const data=new FormData(event.currentTarget);
+    setResult(null);
     void action.run(async()=>{
-      try {await call(path+'/probe','POST',{fixture:data.get('fixture'),acknowledge:true});}
+      try {setResult(await call<GroqSmokeResult>(path+'/probe','POST',{fixture:data.get('fixture'),acknowledge:true}));}
       finally {saved();}
     },'Groq đã phản hồi dữ liệu thử nghiệm.');
   }}>
@@ -98,5 +101,11 @@ function GroqProbe({available,saved}:{available:boolean;saved:()=>void}) {
       <option value="STRUCTURED">JSON theo schema</option><option value="STREAM">Streaming</option></select></label>
     <button className="button secondary" disabled={!available||action.pending}>{action.pending?'Đang thử…':'Kiểm tra Groq bằng fixture'}</button>
     <Feedback notice={action.notice}/>
-  </form>;
+  </form>{result&&<div className="notice" role="status">
+    <p><strong>{result.source==='LIVE_FIXTURE'?'Groq thật · dữ liệu mẫu':'Groq · transport fixture'}</strong></p>
+    <p>Model gửi đi {result.requestedModel} · Model phản hồi {result.responseModel??'Provider chưa báo'}</p>
+    <p>{number(result.calls)} lượt · {result.reportedTokens===null?'Chưa có usage':number(result.reportedTokens)+' token được báo'}
+      {' · '}{number(result.elapsedMs)} ms tổng · {number(result.latencyMs)} ms lượt cuối</p>
+    {result.sample&&<p>{result.sample}</p>}
+  </div>}</>;
 }

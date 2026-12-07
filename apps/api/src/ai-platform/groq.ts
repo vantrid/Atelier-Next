@@ -17,7 +17,7 @@ export type RateObservation={
   requestLimit?:number;tokenLimit?:number;requestsLeft?:number;tokensLeft?:number;
   requestReset?:number;tokenReset?:number;retryAfter?:number;
 };
-export type GroqResult=GenerationResult&{rate:RateObservation;providerRequestId:string|null};
+export type GroqResult=GenerationResult&{rate:RateObservation;providerRequestId:string|null;responseModel:string|null};
 export class GroqFault extends GatewayFault {
   constructor(code:GatewayCode,retryable=false,dispatched=false,readonly rate:RateObservation={}) {
     super(code,retryable,dispatched);
@@ -59,7 +59,8 @@ export function groqInputBound(spec:Generation) {
   return Buffer.byteLength(JSON.stringify({messages:serializableMessages(spec),tools,schema:spec.schema&&publicSchema(spec.schema)}),'utf8')+120;
 }
 function responseFrom(raw:unknown,spec:Generation) {
-  const parsed=z.object({id:safeId.optional(),x_groq:z.object({id:safeId.optional()}).optional(),usage:z.unknown().optional(),
+  const parsed=z.object({id:safeId.optional(),model:z.literal(GROQ_MODEL).optional(),
+    x_groq:z.object({id:safeId.optional()}).optional(),usage:z.unknown().optional(),
     choices:z.array(z.object({finish_reason:z.enum(['stop','tool_calls','length','content_filter']),
       message:z.object({content:z.string().max(12000).nullish(),refusal:z.string().nullish(),
         tool_calls:z.array(wireCall).max(1).optional()})})).length(1)}).parse(raw);
@@ -69,16 +70,18 @@ function responseFrom(raw:unknown,spec:Generation) {
   const content=message.content??'';
   if(finish==='length'||(finish==='tool_calls')!==!!calls.length||(!content&&!calls.length)) throw new GatewayFault('AI_BAD_OUTPUT');
   if(/<\/?(?:think|reasoning)\b/i.test(content)) throw new GatewayFault('AI_BAD_OUTPUT');
-  return {text:content,value:validate(spec,content,calls),calls,usage:usage(parsed.usage),providerRequestId:parsed.x_groq?.id??parsed.id??null};
+  return {text:content,value:validate(spec,content,calls),calls,usage:usage(parsed.usage),
+    providerRequestId:parsed.x_groq?.id??parsed.id??null,responseModel:parsed.model??null};
 }
 async function readStream(response:Response,spec:Generation) {
-  const fragment=z.object({id:safeId.optional(),usage:z.unknown().optional(),x_groq:z.object({id:safeId.optional(),usage:z.unknown().optional()}).optional(),
+  const fragment=z.object({id:safeId.optional(),model:z.literal(GROQ_MODEL).optional(),usage:z.unknown().optional(),
+    x_groq:z.object({id:safeId.optional(),usage:z.unknown().optional()}).optional(),
     choices:z.array(z.object({finish_reason:z.string().nullish(),delta:z.object({content:z.string().nullish(),
       tool_calls:z.array(z.object({index:z.literal(0),id:safeId.optional(),function:z.object({
         name:z.string().optional(),arguments:z.string().optional(),
       }).optional()})).max(1).optional()}).optional()})).max(1).optional()});
   let buffer='',content='',id='',name='',args='',finish='';
-  let packetId:string|undefined,groqId:string|undefined,seenUsage:unknown;
+  let packetId:string|undefined,groqId:string|undefined,responseModel:string|undefined,seenUsage:unknown;
   let done=false;
   await readBounded(response,chunk=>{
     buffer=(buffer+chunk).replaceAll('\r\n','\n');
@@ -99,11 +102,12 @@ async function readStream(response:Response,spec:Generation) {
       if(delta&&!content.includes('<')&&!spec.tools?.length) spec.onDelta?.(delta);
       finish=choice?.finish_reason??finish;
       packetId=item.id??packetId;groqId=item.x_groq?.id??groqId;
+      responseModel=item.model??responseModel;
       seenUsage=item.usage??item.x_groq?.usage??seenUsage;
     }
   });
   if(!done||buffer.trim()||!finish) throw new GatewayFault('AI_UNAVAILABLE',true);
-  return {id:packetId,x_groq:{id:groqId},usage:seenUsage,choices:[{finish_reason:finish,message:{content,
+  return {id:packetId,model:responseModel,x_groq:{id:groqId},usage:seenUsage,choices:[{finish_reason:finish,message:{content,
     tool_calls:id||name||args?[{id,type:'function',function:{name,arguments:args}}]:[]}}]};
 }
 export class GroqAdapter implements ProviderAdapter {

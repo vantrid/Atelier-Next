@@ -28,7 +28,7 @@ export async function StoreFrame({brand,theme,user,children,home=false}:{brand:B
       <div className="shop-links"><a href={user?'/account':'/login'}><UserRound size={18}/><span>{user?'Tài khoản':'Đăng nhập'}</span></a>
         <a href="/cart" aria-label="Giỏ hàng"><ShoppingBag size={18}/><span>Giỏ hàng</span></a></div>
     </div></header>
-    <main className="store-main" id="noi-dung-shop">
+    <main className="store-main" id="noi-dung-shop" tabIndex={-1}>
       {service&&(!service.salesAllowed||!service.aiAvailable)&&<p className="store-service-banner" role="status">
         {service.maintenance?'Cửa hàng đang bảo trì. ':!service.salesAllowed?'Cửa hàng đang tạm dừng nhận đơn mới. ':''}
         {!service.aiAvailable?'Trợ lý AI đang tạm ngừng. ':''}

@@ -1,0 +1,51 @@
+{
+    "version":  "0.6.0-rc.3",
+    "precedingArchiveSha256":  "bdfeae0cf52b30078d3918b65efdc51380c79f2288368648622c935cf8b5c00a",
+    "staging":  {
+                    "runtime":  "Next.js, NestJS và PostgreSQL staging",
+                    "tls":  "trusted fixture certificate",
+                    "webBind":  "127.0.0.1",
+                    "storefront":  200,
+                    "hostMismatch":  421,
+                    "directBypass":  404,
+                    "wrongOrigin":  403,
+                    "secureHostCookie":  true,
+                    "readyMs":  34605
+                },
+    "build":  "PASS",
+    "migrations":  18,
+    "vitest":  222,
+    "edge":  33,
+    "visualScreens":  12,
+    "measurements":  42,
+    "localAi":  128,
+    "transportScenarios":  20,
+    "fixtureDispatches":  58,
+    "groqLiveCalls":  0,
+    "egress":  "disabled",
+    "credentialScan":  {
+                           "workingFiles":  499,
+                           "commits":  11,
+                           "historyBlobs":  719,
+                           "logFiles":  76,
+                           "findings":  [
+
+                                        ]
+                       },
+    "dependencies":  {
+                         "info":  0,
+                         "low":  0,
+                         "moderate":  0,
+                         "high":  0,
+                         "critical":  0,
+                         "total":  0
+                     },
+    "dayDrill":  {
+                     "stages":  9,
+                     "jobs":  9,
+                     "approvals":  2,
+                     "handoffs":  1
+                 },
+    "restoreChecksum":  true,
+    "loadStages":  2
+}

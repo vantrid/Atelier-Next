@@ -42,6 +42,11 @@ async function connect(url) {
   return client;
 }
 async function evidence(name,values) {
+  if(process.env.ATELIER_COMPLETION_EVIDENCE) {
+    const folder=process.env.ATELIER_COMPLETION_EVIDENCE;
+    await mkdir(folder,{recursive:true});
+    await writeFile(join(folder,name),JSON.stringify(values,null,2)+'\n');
+  }
   for(const phase of [process.env.ATELIER_RECORD_SAAS_QA==='1'?'05':null,process.env.ATELIER_RECORD_RELEASE_QA==='1'?'06':null]) {
     if(!phase) continue;
     const folder='docs/ui-ux/evidence/phase-'+phase;

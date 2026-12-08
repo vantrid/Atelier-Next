@@ -1,0 +1,7 @@
+# Groq smoke và cổng xác nhận
+
+Tại lúc kiểm đầu phiên, HTTP 3600 và 4360 đều trả ECONNREFUSED, không có listener trên 55460. Tệp tài khoản của `pilot-ai-fixtures` có mục admin. Cụm thử mới dùng ba cổng trên đã phục vụ HTTP 200, đăng nhập admin trong Edge và đọc được cổng Groq. API báo model `openai/gpt-oss-20b`, credential chưa cấu hình cho cụm thử, egress tắt, canProbe và workflowAvailable đều false, budget 0 VNĐ. Worker báo MOCK. Cụm thử được dừng sau khi đo.
+
+**BLOCKED** cho smoke thật. Chủ nền tảng thu hồi khóa từng xuất hiện trong cuộc trò chuyện, tạo khóa thay thế và nạp trực tiếp tại máy. Cần xác nhận đúng tổ chức/project Free Plan, model, RPM/RPD/TPM/TPD, Data Controls, vùng xử lý, chỉ synthetic và quyền của phiên tối đa 10 request. [Kết quả cổng](evidence/groq-gate.json) · [Checklist và PowerShell](../release/RC2_AI_LIVE_SETUP.md)
+
+Sau khi cấp phép chạy TEXT, TOOLS, STRUCTURED, STREAM theo thứ tự. Một lượt chuẩn dự kiến 1 + 2 + 1 + 1. Khi có phản hồi thực, lưu model provider trả, nguồn, thời gian, trạng thái và chỉ số giới hạn ở giao diện. Quyền đọc sổ server phục vụ đối soát dùng `provider_request_id`, `state`, `input_tokens`, `output_tokens`, `latency_ms`, `error_code` của những dòng `observation='LIVE_FIXTURE'` và `purpose='SMOKE'` trong cửa sổ đã cấp. Đối chiếu chi phí từ Billing của đúng tổ chức. Mẫu báo cáo để trống các trường đó vì kỳ này có 0 request Live. [Sổ lượt](../../apps/api/src/ai-platform/groq-rate.ts) · [Probe](../../apps/api/src/ai-platform/groq-smoke.ts)

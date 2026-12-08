@@ -67,8 +67,25 @@ const releaseFiles=await readdir(new URL('release/',docs));
 const rc2=['AI_RUNTIME_AUDIT','AI_CAPABILITY_MATRIX','AI_IMPLEMENTATION_REPORT','AI_EVALUATION_REPORT','AI_LIVE_SETUP',
   'TEST_REPORT','ACCEPTANCE_REPORT','REMAINING_ISSUES'];
 const candidateVersion=JSON.parse(await readFile(new URL('package.json',root),'utf8')).version;
-if(candidateVersion==='0.6.0-rc.2') for(const name of rc2) {
+const needsRc2=['0.6.0-rc.2','0.6.0-rc.3'].includes(candidateVersion);
+if(needsRc2) for(const name of rc2) {
   if(!releaseFiles.includes('RC2_'+name+'.md')) throw new Error('Thiếu hồ sơ RC.2 '+name);
+}
+if(candidateVersion==='0.6.0-rc.3') {
+  const directory=new URL('completion/',docs);
+  const completion=await readdir(directory);
+  for(let number=0;number<=18;number++) {
+    const prefix=String(number).padStart(2,'0')+'_';
+    if(!completion.some(name=>name.startsWith(prefix)&&name.endsWith('.md'))) throw new Error('Thiếu hồ sơ hoàn thiện '+prefix);
+  }
+  const [fields,...work]=parseCsv((await readFile(new URL('MASTER_CHECKLIST.csv',directory),'utf8')).replace(/^\uFEFF/,'').trimEnd());
+  const statuses=['PASS','FAIL','BLOCKED','NOT TESTED','NOT APPLICABLE'];
+  if(fields.length!==12||work.some(row=>row.length!==12||!statuses.includes(row[4]))||
+    new Set(work.map(row=>row[0])).size!==work.length||
+    !['A','B','C','D','E','F'].every(stage=>work.some(row=>row[1]===stage))) throw new Error('Checklist hoàn thiện không hợp lệ.');
+  for(const row of work) for(const field of [row[6],row[7],row[8]]) {
+    for(const path of field.split(' | ').filter(Boolean)) await access(new URL(path,root));
+  }
 }
 for(let number=0;number<=22;number++) {
   const prefix=String(number).padStart(2,'0')+'_';
@@ -94,4 +111,5 @@ for(const row of finalRows) {
 }
 console.log('Đã kiểm ' + ids.size + ' mã, ' + required.length + ' nhóm nghiệp vụ, ' + references.size + ' đường dẫn, ' + diagrams.length +
   ' sơ đồ, 19 hồ sơ UI/UX, 20 hồ sơ AI, 25 tài liệu Agent/Groq, 22 hồ sơ SaaS và 23 mục hồ sơ phát hành. '+
-  finalRows.length+' dòng kiểm tầm nhìn và mức sẵn sàng.'+(candidateVersion==='0.6.0-rc.2'?' Đủ '+rc2.length+' báo cáo RC.2.':''));
+  finalRows.length+' dòng kiểm tầm nhìn và mức sẵn sàng.'+(needsRc2?' Đủ '+rc2.length+' báo cáo RC.2.':'')+
+  (candidateVersion==='0.6.0-rc.3'?' Đủ hồ sơ A–F và checklist RC.3.':''));

@@ -1,0 +1,5 @@
+# Diễn tập một ngày và pilot thật
+
+Diễn tập ghi các bước trên cùng Bếp An, nối người mua, nhân viên, owner và quản trị, từ thương hiệu, nhập hàng, đơn COD, giao nhận, handoff, đổi trả đến bản nháp, phê duyệt, báo cáo và chứng từ SaaS. Ghi 9/9 job hoàn thành, 2 phê duyệt thực thi và 1 lần chuyển nhân viên. Provisioning và bàn giao link một lần có ca kiểm riêng cho tenant mới. Một bài xuyên suốt từ chính tenant vừa tạo đến toàn bộ ngày kinh doanh vẫn **NOT TESTED**. [Kết quả ngày mô phỏng](evidence/day-drill.json) · [Tạo website trong Edge](../../tests/e2e/phase5.spec.ts)
+
+Pilot thật **BLOCKED**. Chọn một shop và người đại diện đồng ý, duyệt hạ tầng, dữ liệu, giao nhận/thanh toán, kế hoạch hỗ trợ và rollback. Trước khi mở, ghi số liệu gốc và xác định người trực cùng giờ theo dõi. Trong pilot, đo thời gian xử lý, chất lượng AI, tỷ lệ chuyển giao/lỗi/hoàn thành, chi phí API/hạ tầng và phản hồi shop/khách. Tạm dừng nếu vượt quyền, sai tiền, có lỗi truy cập chéo hoặc hỏng cơ chế phục hồi. Số đo người dùng thật đang để trống. [Điều kiện và quy trình pilot](../release/19_PILOT_PLAN.md)

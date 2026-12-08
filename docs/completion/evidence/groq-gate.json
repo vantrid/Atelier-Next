@@ -1,0 +1,17 @@
+{
+  "initialPilotHttp": "ECONNREFUSED",
+  "initialApi": "ECONNREFUSED",
+  "originalPilotAdminFixturePresent": true,
+  "localCheck": "fresh isolated e2e cluster",
+  "web": 200,
+  "admin": 200,
+  "workerMock": true,
+  "model": "openai/gpt-oss-20b",
+  "credentialConfigured": false,
+  "configuredEgress": false,
+  "canProbe": false,
+  "workflowAvailable": false,
+  "liveResponses": 0,
+  "admittedBudgetVnd": 0,
+  "liveRequests": 0
+}

@@ -16,10 +16,12 @@ import {automationTick,claimAutomation,workClaimed} from '../../apps/api/dist/ai
 import {activeGroqWorkflow,configureGroq,groqStatus} from '../../apps/api/dist/ai-platform/groq-rate.js';
 import {enqueueRun,workDetail,saveAgent} from '../../apps/api/dist/ai-platform/runs.js';
 import {cartFromConversation,conversation,conversationCommand,sendMessage,startConversation} from '../../apps/api/dist/ai-platform/dialogues.js';
-import {metering} from '../../apps/api/dist/saas/billing.js';
+import {issueStatement,metering} from '../../apps/api/dist/saas/billing.js';
+import {brand,writeBrand} from '../../apps/api/dist/catalog.js';
 import {saveAddress,createQuote,checkout} from '../../apps/api/dist/commerce/checkout.js';
 import {adjust,createPurchase,receive} from '../../apps/api/dist/commerce/inventory.js';
-import {transition} from '../../apps/api/dist/commerce/orders.js';
+import {order,transition} from '../../apps/api/dist/commerce/orders.js';
+import {actReturn,requestReturn} from '../../apps/api/dist/commerce/returns.js';
 import {decideWorkflow,workflowApprovals} from '../../apps/api/dist/ai-platform/approvals.js';
 import {scheduleTick,saveSchedule} from '../../apps/api/dist/ai-platform/triggers.js';
 import {saveAutomation,saveFacebookPage,createCampaign} from '../../apps/api/dist/ai-platform/business.js';
@@ -288,6 +290,13 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
     await scope(db=>decideWorkflow(db,staff,actual.id,{decision:'APPROVE',digest:actual.digest,reason:'Đã đối chiếu dữ liệu fixture.'},randomUUID()));
     await until(async db=>(await workDetail(db,id)).state==='COMPLETED');
   }
+  await stage('Chủ Bếp An cập nhật thương hiệu đã bàn giao',async()=>{
+    const changed=await scope(async db=>writeBrand(db,{...await brand(db),headline:'Bếp An · diễn tập một ngày'}));
+    expect(changed.headline).toBe('Bếp An · diễn tập một ngày');
+    const readback=await scope(brand);
+    expect(readback).toEqual(changed);
+    expect((await database.inShop(shops.moc,brand)).headline).not.toBe(changed.headline);
+  });
   await stage('Tồn thấp và đơn tồn đọng theo lịch',async()=>{
     const {lowEvent,schedule}=await scope(async db=>{
       const policy=await shopPolicy(db);
@@ -363,6 +372,21 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
     const published=await scope(async db=>(await db.query('SELECT status FROM products WHERE id=$1',[draft.id])).rows[0]);
     expect(published.status).toBe('PUBLISHED');
   });
+  await stage('Đổi trả và hoàn một phần trên cùng đơn COD',async()=>{
+    const line=await scope(async db=>(await order(db,orderId,buyer.id)).lines[0]);
+    const opened=await scope(db=>requestReturn(db,buyer.id,{orderId,reason:'Đổi trả trong diễn tập',
+      lines:[{variantId:line.id,quantity:1}]}));
+    const id=opened.id;
+    await scope(async db=>{
+      await actReturn(db,id,{action:'APPROVE',note:'Đã kiểm điều kiện'},staff);
+      await actReturn(db,id,{action:'RECEIVE',note:'Đã kiểm nhận',lines:[{variantId:line.id,received:1,restocked:1}]},staff);
+    });
+    const action={action:'REFUND',note:'Đối chiếu chứng từ COD',amount:10000,reference:'DAY-COD-REFUND'};
+    await expect(scope(db=>actReturn(db,id,action,staff))).rejects.toMatchObject({status:403});
+    expect(await scope(db=>actReturn(db,id,action,owner))).toMatchObject({state:'REFUNDED',orderId});
+    const payment=await scope(async db=>(await db.query('SELECT status FROM order_payments WHERE order_id=$1',[orderId])).rows[0]);
+    expect(payment.status).toBe('PARTIAL_REFUND');
+  });
   await stage('Lập nội dung, phê duyệt và ghi nhận Facebook mock',async()=>{
     const campaign=await scope(async db=>{
       await saveFacebookPage(db,owner,{label:'Trang diễn tập',enabled:true,version:0},randomUUID());
@@ -392,6 +416,19 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
     workflows.add(assistant.id);
     await until(async db=>(await workDetail(db,assistant.id)).state==='COMPLETED');
   });
+  await stage('Nền tảng lập chứng từ SaaS riêng với tiền bán hàng',async()=>{
+    const admin=(await migrator.query('SELECT id FROM platform_users LIMIT 1')).rows[0].id;
+    await scope(async db=>{
+      const period=(await db.query('SELECT id FROM saas_periods WHERE starts_at<=now() ORDER BY starts_at DESC LIMIT 1')).rows[0];
+      const input={periodId:period.id,dueDays:10,items:[]};
+      const before=await order(db,orderId,buyer.id);
+      const statement=await issueStatement(db,input,admin,randomUUID());
+      expect(statement.lines).toContainEqual(expect.objectContaining({kind:'AI',amountVnd:0}));
+      expect(statement.usage).toMatchObject({eligible:0});
+      expect((await issueStatement(db,input,admin,randomUUID())).id).toBe(statement.id);
+      expect(await order(db,orderId,buyer.id)).toEqual(before);
+    });
+  });
   const proof=await scope(async db=>{
     const ids=[...workflows];
     const {rows:[counters]}=await db.query(`SELECT count(*)::int AS total,count(*) FILTER(WHERE state='COMPLETED')::int AS completed,
@@ -402,8 +439,8 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
   });
   expect(proof).toMatchObject({approvals:2,handoffs:1});
   expect(proof.completed).toBe(proof.total);
-  if(process.env.ATELIER_RECORD_RELEASE_QA==='1') {
-    const folder='docs/ui-ux/evidence/phase-06';
+  if(process.env.ATELIER_COMPLETION_EVIDENCE||process.env.ATELIER_RECORD_RELEASE_QA==='1') {
+    const folder=process.env.ATELIER_COMPLETION_EVIDENCE||'docs/ui-ux/evidence/phase-06';
     await mkdir(folder,{recursive:true});
     await writeFile(join(folder,'day-drill.json'),JSON.stringify({mode:'MOCK',stages,...proof,
       measuredMs:stages.reduce((sum,row)=>sum+row.ms,0)},null,2)+'\n');

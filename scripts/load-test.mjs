@@ -61,6 +61,34 @@ async function checked(request) {
   return answer;
 }
 const parse=answer=>JSON.parse(answer.body.toString('utf8'));
+async function firstSseSnapshot(shop,cookie) {
+  const room=parse(await checked({shop,path:'/api/ai-center/conversations',cookie,method:'POST',body:{}}));
+  const started=performance.now();
+  return new Promise((resolve,reject)=>{
+    const req=request({hostname:'127.0.0.1',port:webPort,path:'/api/ai-center/conversations/'+room.id+'/events',
+      headers:{host:shop+'.localhost:'+webPort,cookie,accept:'text/event-stream'}},res=>{
+      if(res.statusCode!==200||!res.headers['content-type']?.includes('text/event-stream')) {
+        res.resume();
+        reject(new Error('SSE fixture không mở được.'));
+        return;
+      }
+      let frame='';
+      res.setEncoding('utf8');
+      res.on('error',reject);
+      res.on('end',()=>reject(new Error('SSE kết thúc trước snapshot.')));
+      res.on('data',chunk=>{
+        frame+=chunk;
+        if(/event: snapshot\r?\ndata: [^\n]+\r?\n\r?\n/.test(frame)) {
+          resolve(Math.round(performance.now()-started));
+          res.destroy();
+        } else if(frame.length>32000) req.destroy(new Error('Snapshot SSE vượt phạm vi đo.'));
+      });
+    });
+    req.setTimeout(7000,()=>req.destroy(new Error('Hết thời gian chờ snapshot SSE.')));
+    req.on('error',reject);
+    req.end();
+  });
+}
 let db;
 const child=fork('scripts/local.mjs',['load'],{env:{...process.env,ATELIER_WEB_PORT:String(webPort),ATELIER_API_PORT:String(apiPort),
   ATELIER_DB_PORT:String(dbPort),ATELIER_AI_EGRESS:'disabled',ATELIER_DOMAIN_DNS:'disabled',GROQ_API_KEY:undefined},
@@ -115,6 +143,8 @@ try {
     {name:'Platform billing',shop:'atelier',path:'/api/platform/saas/summary',cookie:admin},
     {name:'Queue monitor',shop:'atelier',path:'/api/platform/ai-center/overview',cookie:admin});
   for(const entry of setup) await checked(entry);
+  const sse=[];
+  for(const shop of shops) sse.push({shop,firstSnapshotMs:await firstSseSnapshot(shop,fixtures[shop].buyer)});
   const footprint=(await db.query(`SELECT (SELECT count(*)::int FROM shops) AS shops,
     (SELECT count(*)::int FROM products WHERE status='PUBLISHED') AS products,
     (SELECT count(*)::int FROM variants WHERE active) AS skus,
@@ -187,20 +217,25 @@ try {
         ...latency(group.map(row=>row.ms))};
     });
     const drains=await sample();
-    const done=(await db.query("SELECT count(*)::int AS done FROM ai_run_signals WHERE run_id=ANY($1::uuid[]) AND state='COMPLETED'",[runIds])).rows[0].done;
+    const completed=(await db.query(`SELECT extract(epoch FROM (updated_at-created_at))*1000 AS elapsed_ms
+      FROM ai_runs WHERE id=ANY($1::uuid[]) AND state='COMPLETED'`,[runIds])).rows;
+    const meter=(await db.query(`SELECT usage_kind,count(*)::int AS entries, sum(input_tokens)::int AS "inputTokens",
+      sum(output_tokens)::int AS "outputTokens" FROM ai_usage_entries WHERE run_id=ANY($1::uuid[]) GROUP BY usage_kind`,[runIds])).rows;
+    const done=completed.length;
     stages.push({concurrency,elapsedMs:Math.round(elapsed),requests:records.length,throughput:Math.round(10000*records.length/elapsed)/10,
       errorRatePercent:percentage(errors.length,records.length),errors:errors.reduce((all,row)=>({...all,[row.status]:(all[row.status]??0)+1}),{}),
       ...latency(records.map(row=>row.ms)),cpuPercent:percentage(cpuAfter.busy-cpuBefore.busy,cpuAfter.total-cpuBefore.total),
       peakHostUsedRamMiB:Math.max(...samples.map(row=>row.usedRamMiB)),connectionsPeak:Math.max(...samples.map(row=>row.connections)),
       dbProbeMs:latency(samples.map(row=>row.dbProbeMs)),queuePeak:Math.max(...samples.map(row=>row.backlog)),queueAtEnd:drains.backlog,
-      queueReportsAccepted:runIds.length,queueReportsCompleted:done,workerReportsPerSecond:Math.round(done*10000/elapsed)/10,byRoute});
+      queueReportsAccepted:runIds.length,queueReportsCompleted:done,workerReportsPerSecond:Math.round(done*10000/elapsed)/10,
+      mockWorkflowEndToEndMs:latency(completed.map(row=>Number(row.elapsed_ms))),usageByKind:meter,byRoute});
     if(percentage(errors.length,records.length)>3||lowMemory()) break;
   }
   const liveRequests=(await db.query('SELECT count(*)::int AS count FROM ai_groq_calls')).rows[0].count;
   if(liveRequests!==0) throw new Error('Đường tải chỉ được sử dụng mock.');
   const result={host:{cpu:cpus()[0].model,logicalCpus:cpus().length,ramMiB:mib(totalmem()),os:release(),node:process.version},
     footprint,method:'Closed-loop HTTP trên 127.0.0.1, think time 85 ms, cửa sổ 8,5 giây, warmup mỗi route',
-    mockDelayMs:35,liveRequests,stages,abortedByHostMemory:lowMemory()};
+    mockDelayMs:35,liveRequests,sse,stages,abortedByHostMemory:lowMemory()};
   if(collect) {
     const folder='docs/ui-ux/evidence/phase-06';
     await mkdir(folder,{recursive:true});

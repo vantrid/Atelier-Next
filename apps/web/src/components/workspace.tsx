@@ -39,7 +39,7 @@ export function Workspace({ name, user, tabs, active, change, children }: {
           </button>{showProfile && <div className="profile-pop panel"><p>{user.email}</p><SignOut/></div>}</div>
         </div>
       </header>
-      <main className="workspace-content" id="noi-dung">{children}</main>
+      <main className="workspace-content" id="noi-dung" tabIndex={-1}>{children}</main>
     </div>
   </div>;
 }

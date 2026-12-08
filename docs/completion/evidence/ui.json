@@ -1,0 +1,296 @@
+[
+  {
+    "screen": "nep",
+    "width": 360,
+    "scrollWidth": 360,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "nep",
+    "width": 390,
+    "scrollWidth": 390,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "nep",
+    "width": 768,
+    "scrollWidth": 768,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "nep",
+    "width": 1024,
+    "scrollWidth": 1024,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "nep",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "nep",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "nep",
+    "width": 1920,
+    "scrollWidth": 1920,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "moc",
+    "width": 360,
+    "scrollWidth": 360,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "moc",
+    "width": 390,
+    "scrollWidth": 390,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "moc",
+    "width": 768,
+    "scrollWidth": 768,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "moc",
+    "width": 1024,
+    "scrollWidth": 1024,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "moc",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "moc",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "moc",
+    "width": 1920,
+    "scrollWidth": 1920,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "bep",
+    "width": 360,
+    "scrollWidth": 360,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "bep",
+    "width": 390,
+    "scrollWidth": 390,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "bep",
+    "width": 768,
+    "scrollWidth": 768,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "bep",
+    "width": 1024,
+    "scrollWidth": 1024,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "bep",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "bep",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "bep",
+    "width": 1920,
+    "scrollWidth": 1920,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "staff",
+    "width": 360,
+    "scrollWidth": 360,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "staff",
+    "width": 390,
+    "scrollWidth": 390,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "staff",
+    "width": 768,
+    "scrollWidth": 768,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "staff",
+    "width": 1024,
+    "scrollWidth": 1024,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "staff",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "staff",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "staff",
+    "width": 1920,
+    "scrollWidth": 1920,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "owner",
+    "width": 360,
+    "scrollWidth": 360,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "owner",
+    "width": 390,
+    "scrollWidth": 390,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "owner",
+    "width": 768,
+    "scrollWidth": 768,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "owner",
+    "width": 1024,
+    "scrollWidth": 1024,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "owner",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "owner",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "owner",
+    "width": 1920,
+    "scrollWidth": 1920,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "admin",
+    "width": 360,
+    "scrollWidth": 360,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "admin",
+    "width": 390,
+    "scrollWidth": 390,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "admin",
+    "width": 768,
+    "scrollWidth": 768,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "admin",
+    "width": 1024,
+    "scrollWidth": 1024,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "admin",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "admin",
+    "width": 1440,
+    "scrollWidth": 1440,
+    "reducedMotion": true,
+    "skipLink": true
+  },
+  {
+    "screen": "admin",
+    "width": 1920,
+    "scrollWidth": 1920,
+    "reducedMotion": true,
+    "skipLink": true
+  }
+]

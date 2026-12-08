@@ -9,7 +9,10 @@ const shippingApi='https://dev-online-gateway.ghn.vn/shiip/public-api/v2/shippin
 const wireDate=z.string().regex(/^\d{14}$/);
 const compactId=z.string().regex(/^[A-Za-z0-9_-]{1,50}$/);
 const merchantCode=z.string().regex(/^[A-Z0-9]{8}$/);
+const transactionNo=z.string().regex(/^[1-9]\d{0,14}$/);
+const vnpRequestId=z.string().regex(/^[A-Za-z0-9]{1,32}$/);
 const dong=z.number().int().nonnegative().max(9_999_999_999);
+const ghnCod=z.number().int().min(0).max(50_000_000);
 const percent=(text:string)=>encodeURIComponent(text).replace(/[!'()*~]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase()).replaceAll('%20','+');
 const encoded=(fields:Record<string,string>)=>Object.keys(fields).sort().map(key=>percent(key)+'='+percent(fields[key])).join('&');
 const sign=(text:string,secret:string)=>createHmac('sha512',secret).update(text).digest('hex');
@@ -64,13 +67,36 @@ export function vnPaySandboxNotice(merchant:Merchant,query:URLSearchParams,order
 /** ReturnUrl is only a display route. These instructions are for a server-side transport approved later. */
 export function vnPaySandboxQuery(merchant:Merchant,input:{requestId:string;reference:string;transactionDate:string;createdAt:string;ip:string}) {
   verifiedMerchant(merchant);
-  if(!compactId.safeParse(input.requestId).success||!compactId.safeParse(input.reference).success||
+  if(!vnpRequestId.safeParse(input.requestId).success||!compactId.safeParse(input.reference).success||
     !wireDate.safeParse(input.transactionDate).success||!wireDate.safeParse(input.createdAt).success||!isIP(input.ip)) throw invalid();
   const body={vnp_RequestId:input.requestId,vnp_Version:'2.1.0',vnp_Command:'querydr',vnp_TmnCode:merchant.code,
     vnp_TxnRef:input.reference,vnp_OrderInfo:'Doi soat '+input.reference,vnp_TransactionDate:input.transactionDate,
     vnp_CreateDate:input.createdAt,vnp_IpAddr:input.ip};
   const checksum=[body.vnp_RequestId,body.vnp_Version,body.vnp_Command,body.vnp_TmnCode,
     body.vnp_TxnRef,body.vnp_TransactionDate,body.vnp_CreateDate,body.vnp_IpAddr,body.vnp_OrderInfo].join('|');
+  return {url:transactionApi,method:'POST',body:{...body,vnp_SecureHash:sign(checksum,merchant.secret)}} as const;
+}
+
+const refundRequest=z.strictObject({
+  requestId:vnpRequestId,reference:compactId,providerTransaction:transactionNo,transactionDate:wireDate,createdAt:wireDate,
+  actorReference:z.string().regex(/^[A-Za-z0-9@.]{1,80}$/),ip:z.string(),amountVnd:dong,paidVnd:dong,refundableVnd:dong,
+}).refine(value=>value.amountVnd>0&&value.amountVnd<=value.refundableVnd&&value.refundableVnd<=value.paidVnd&&
+  isIP(value.ip)!==0&&value.createdAt>=value.transactionDate);
+
+/** Prepare a Sandbox request from an approved refund and a server-side settlement snapshot. */
+export function vnPaySandboxRefund(merchant:Merchant,input:unknown) {
+  verifiedMerchant(merchant);
+  const parsed=refundRequest.safeParse(input);
+  if(!parsed.success) throw invalid();
+  const value=parsed.data;
+  const body={vnp_RequestId:value.requestId,vnp_Version:'2.1.0',vnp_Command:'refund',vnp_TmnCode:merchant.code,
+    vnp_TransactionType:value.amountVnd===value.paidVnd?'02':'03',vnp_TxnRef:value.reference,
+    vnp_Amount:String(BigInt(value.amountVnd)*100n),vnp_TransactionNo:value.providerTransaction,
+    vnp_TransactionDate:value.transactionDate,vnp_CreateBy:value.actorReference,vnp_CreateDate:value.createdAt,
+    vnp_IpAddr:value.ip,vnp_OrderInfo:'Hoan tien '+value.reference};
+  const checksum=[body.vnp_RequestId,body.vnp_Version,body.vnp_Command,body.vnp_TmnCode,body.vnp_TransactionType,
+    body.vnp_TxnRef,body.vnp_Amount,body.vnp_TransactionNo,body.vnp_TransactionDate,body.vnp_CreateBy,
+    body.vnp_CreateDate,body.vnp_IpAddr,body.vnp_OrderInfo].join('|');
   return {url:transactionApi,method:'POST',body:{...body,vnp_SecureHash:sign(checksum,merchant.secret)}} as const;
 }
 
@@ -101,7 +127,7 @@ const shipmentInput=z.strictObject({
   address:z.string().trim().min(8).max(400),ward:z.string().trim().min(2).max(100),
   province:z.string().trim().min(2).max(100),district:z.string().trim().min(2).max(100).optional(),
   location:z.enum(['TWO_LEVEL','LEGACY']),contents:z.string().trim().min(2).max(200),
-  payer:z.enum(['SHOP','CUSTOMER']),codVnd:dong,size:parcel,
+  payer:z.enum(['SHOP','CUSTOMER']),codVnd:ghnCod,size:parcel,
 }).refine(value=>value.location==='LEGACY'?!!value.district:!value.district);
 /** Produce a staging request after a staff dispatch decision. No network operation is performed here. */
 export function ghnSandboxShipment(shop:{id:number;token:string},value:unknown) {
@@ -120,7 +146,7 @@ export function ghnSandboxCancel(shop:{id:number;token:string},orderCode:string)
     method:'POST',headers:ghnHeaders(shop),body:{order_codes:[orderCode]}} as const;
 }
 const deliveryPacket=z.object({code:z.literal(200),data:z.object({shop_id:z.number().int().positive(),
-  order_code:compactId,client_order_code:compactId,status:z.string().max(50),cod_amount:dong,
+  order_code:compactId,client_order_code:compactId,status:z.string().max(50),cod_amount:ghnCod,
   is_cod_collected:z.boolean(),is_cod_transferred:z.boolean()})});
 const mapped={
   ready_to_pick:'READY',picking:'READY',picked:'DISPATCHED',delivering:'IN_TRANSIT',delivered:'DELIVERED',

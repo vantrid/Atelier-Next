@@ -1,0 +1,16 @@
+{
+  "engine": "PostgreSQL 18 portable",
+  "backupMs": 197,
+  "restoreMs": 705,
+  "tenantRestoreMs": 49,
+  "snapshotAgeAtFullRestoreMs": 2165,
+  "fullTables": 92,
+  "tenantTables": 80,
+  "fixtureFiles": 8,
+  "checksumVerified": true,
+  "mediaChecksumMatches": true,
+  "invoicePreserved": true,
+  "otherTenantUnchanged": true,
+  "expiredConversationRemoved": true,
+  "rls": true
+}

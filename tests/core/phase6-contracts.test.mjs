@@ -1,7 +1,7 @@
 import {expect,test} from 'vitest';
 import {createHmac,randomBytes} from 'node:crypto';
 import {ghnSandboxCancel,ghnSandboxFee,ghnSandboxObservation,ghnSandboxShipment,ghnSandboxTracking,
-  vnPaySandboxNotice,vnPaySandboxPayment,vnPaySandboxQuery} from '../../apps/api/dist/commerce/sandbox-contracts.js';
+  vnPaySandboxNotice,vnPaySandboxPayment,vnPaySandboxQuery,vnPaySandboxRefund} from '../../apps/api/dist/commerce/sandbox-contracts.js';
 
 const vnpFixture={reference:'AT-2026-QA',amountVnd:510000,createdAt:'20261205120100',
   expiresAt:'20261205121600',ip:'127.0.0.1',orderType:'other'};
@@ -13,7 +13,7 @@ test('P6-04 · VNPAY Sandbox contract giữ VND, merchant và tham chiếu giao 
   expect(url.pathname).toBe('/paymentv2/vpcpay.html');
   expect(url.searchParams.get('vnp_Amount')).toBe('51000000');
   expect(url.searchParams.get('vnp_TmnCode')).toBe(merchant.code);
-  const query=vnPaySandboxQuery(merchant,{requestId:'FIXTURE-QUERY',reference:vnpFixture.reference,
+  const query=vnPaySandboxQuery(merchant,{requestId:'FIXTUREQUERY',reference:vnpFixture.reference,
     createdAt:vnpFixture.expiresAt,transactionDate:vnpFixture.createdAt,ip:vnpFixture.ip});
   expect(query.body).toMatchObject({vnp_Command:'querydr',vnp_TmnCode:merchant.code,vnp_TxnRef:vnpFixture.reference});
   expect(query.body.vnp_SecureHash).toMatch(/^[a-f0-9]{128}$/);
@@ -28,6 +28,21 @@ test('P6-04 · VNPAY Sandbox contract giữ VND, merchant và tham chiếu giao 
   expect(matched).toMatchObject({outcome:'SUCCEEDED',providerTransaction:'123456',amountVnd:510000});
   expect(()=>vnPaySandboxNotice(merchant,fields,{...vnpFixture,amountVnd:510001})).toThrow();
   expect(()=>vnPaySandboxNotice(fakeMerchant(),fields,vnpFixture)).toThrow();
+});
+test('C10-B01 · hoàn Sandbox ký đúng trường, giữ trần số tiền còn có thể hoàn',()=>{
+  const merchant=fakeMerchant();
+  const payment={requestId:'REFUND2026120801',reference:vnpFixture.reference,providerTransaction:'123456',
+    transactionDate:vnpFixture.createdAt,createdAt:vnpFixture.expiresAt,ip:'127.0.0.1',actorReference:'staff.fixture',
+    paidVnd:510000,refundableVnd:510000,amountVnd:510000};
+  const full=vnPaySandboxRefund(merchant,payment);
+  expect(full.body).toMatchObject({vnp_Command:'refund',vnp_TransactionType:'02',vnp_Amount:'51000000',vnp_TmnCode:merchant.code});
+  const partial=vnPaySandboxRefund(merchant,{...payment,requestId:'REFUND2026120802',refundableVnd:100000,amountVnd:100000});
+  expect(partial.body).toMatchObject({vnp_TransactionType:'03',vnp_Amount:'10000000'});
+  const fields=['REFUND2026120802','2.1.0','refund',merchant.code,'03',vnpFixture.reference,'10000000','123456',
+    payment.transactionDate,'staff.fixture',payment.createdAt,'127.0.0.1','Hoan tien '+vnpFixture.reference];
+  expect(partial.body.vnp_SecureHash).toBe(createHmac('sha512',merchant.secret).update(fields.join('|')).digest('hex'));
+  expect(()=>vnPaySandboxRefund(merchant,{...payment,refundableVnd:100000})).toThrow();
+  expect(()=>vnPaySandboxRefund(merchant,{...payment,requestId:'R'.repeat(33)})).toThrow();
 });
 test('P6-05 · GHN staging contract hỗ trợ địa chỉ hai cấp và phân biệt thu COD với đối soát',()=>{
   const shop={id:1911,token:randomBytes(32).toString('hex')};

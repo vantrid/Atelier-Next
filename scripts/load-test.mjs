@@ -1,4 +1,4 @@
-import {fork} from 'node:child_process';
+import {execFile,fork} from 'node:child_process';
 import {once} from 'node:events';
 import {Agent,request} from 'node:http';
 import {createServer} from 'node:net';
@@ -6,7 +6,8 @@ import {cpus,freemem,totalmem,release} from 'node:os';
 import {performance} from 'node:perf_hooks';
 import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
-import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,readdir,mkdtemp} from 'node:fs/promises';
+import {promisify} from 'node:util';
 import {setTimeout as wait} from 'node:timers/promises';
 import {Client} from 'pg';
 import {localBase} from './local-db.mjs';
@@ -23,7 +24,12 @@ const latency=values=>{
 };
 const asCpu=()=>cpus().reduce((sum,core)=>({busy:sum.busy+core.times.user+core.times.nice+core.times.sys+core.times.irq,
   total:sum.total+Object.values(core.times).reduce((a,b)=>a+b,0)}),{busy:0,total:0});
-const lowMemory=()=>freemem()<700*1048576;
+let memoryGuardChecks=0;
+const lowMemory=()=>{
+  const below=freemem()<700*1048576;
+  if(below) memoryGuardChecks++;
+  return below;
+};
 
 async function port() {
   const listener=createServer().listen(0,'127.0.0.1');
@@ -61,8 +67,7 @@ async function checked(request) {
   return answer;
 }
 const parse=answer=>JSON.parse(answer.body.toString('utf8'));
-async function firstSseSnapshot(shop,cookie) {
-  const room=parse(await checked({shop,path:'/api/ai-center/conversations',cookie,method:'POST',body:{}}));
+async function sseWindow(shop,cookie,room,hold=false) {
   const started=performance.now();
   return new Promise((resolve,reject)=>{
     const req=request({hostname:'127.0.0.1',port:webPort,path:'/api/ai-center/conversations/'+room.id+'/events',
@@ -72,16 +77,21 @@ async function firstSseSnapshot(shop,cookie) {
         reject(new Error('SSE fixture không mở được.'));
         return;
       }
-      let frame='';
+      let frame='',firstSnapshotMs;
       res.setEncoding('utf8');
       res.on('error',reject);
-      res.on('end',()=>reject(new Error('SSE kết thúc trước snapshot.')));
+      res.on('end',()=>{
+        if(hold&&firstSnapshotMs!==undefined&&frame.includes('event: window-end'))
+          resolve({firstSnapshotMs,heartbeats:frame.match(/: heartbeat/g)?.length??0,durationMs:Math.round(performance.now()-started)});
+        else reject(new Error('SSE kết thúc trước mốc dự kiến.'));
+      });
       res.on('data',chunk=>{
         frame+=chunk;
-        if(/event: snapshot\r?\ndata: [^\n]+\r?\n\r?\n/.test(frame)) {
-          resolve(Math.round(performance.now()-started));
-          res.destroy();
-        } else if(frame.length>32000) req.destroy(new Error('Snapshot SSE vượt phạm vi đo.'));
+        if(frame.length>32000) return req.destroy(new Error('Snapshot SSE vượt phạm vi đo.'));
+        if(firstSnapshotMs===undefined&&/event: snapshot\r?\ndata: [^\n]+\r?\n\r?\n/.test(frame)) {
+          firstSnapshotMs=Math.round(performance.now()-started);
+          if(!hold) {resolve(firstSnapshotMs);res.destroy();}
+        }
       });
     });
     req.setTimeout(7000,()=>req.destroy(new Error('Hết thời gian chờ snapshot SSE.')));
@@ -90,11 +100,31 @@ async function firstSseSnapshot(shop,cookie) {
   });
 }
 let db;
+const profiling=process.env.ATELIER_LOAD_PROFILE==='1'&&process.platform==='win32';
+if(profiling) await mkdir(localBase,{recursive:true});
+const profileDir=profiling?await mkdtemp(join(localBase,'load-memory-')):null;
+const nodeOptions=[process.env.NODE_OPTIONS,profileDir?'--import='+new URL('./load-memory-sample.mjs',import.meta.url).href:null]
+  .filter(Boolean).join(' ');
 const child=fork('scripts/local.mjs',['load'],{env:{...process.env,ATELIER_WEB_PORT:String(webPort),ATELIER_API_PORT:String(apiPort),
-  ATELIER_DB_PORT:String(dbPort),ATELIER_AI_EGRESS:'disabled',ATELIER_DOMAIN_DNS:'disabled',GROQ_API_KEY:undefined},
+  ATELIER_DB_PORT:String(dbPort),ATELIER_AI_EGRESS:'disabled',ATELIER_DOMAIN_DNS:'disabled',GROQ_API_KEY:undefined,
+  ...(profileDir?{ATELIER_LOAD_MEMORY_DIR:profileDir,NODE_OPTIONS:nodeOptions}:{})},
   stdio:['ignore','pipe','pipe','ipc'],windowsHide:true});
 child.stdout.resume();child.stderr.resume();
 const stopped=once(child,'exit');
+async function memory(label) {
+  const samples=await Promise.all((await readdir(profileDir)).filter(name=>/^(next|api|worker)-\d+\.json$/.test(name)).map(async name=>{
+    const row=await readFile(join(profileDir,name),'utf8').then(JSON.parse).catch(()=>null);
+    return row&&Date.now()-row.at<3500?{role:name.split('-')[0],pid:Number(name.match(/\d+/)[0]),...row}:null;
+  }));
+  const pg=(await db.query("SELECT pid FROM pg_stat_activity")).rows.map(row=>row.pid);
+  const live=[...new Set(pg.filter(pid=>Number.isInteger(pid)&&pid>0))];
+  const {stdout}=await promisify(execFile)('powershell.exe',['-NoProfile','-Command',
+    'Get-Process -Id '+live.join(',')+' -ErrorAction SilentlyContinue | Select-Object Id,WorkingSet64,PrivateMemorySize64 | ConvertTo-Json -Compress'],
+    {windowsHide:true,timeout:6000});
+  const postgres=[JSON.parse(stdout.trim()||'[]')].flat();
+  return {label,hostFreeMiB:mib(freemem()),node:samples.filter(Boolean),postgres,
+    driver:process.memoryUsage()};
+}
 try {
   for(let i=0;i<200;i++) {
     if(child.exitCode!==null) throw new Error('Tiến trình kiểm tải cục bộ dừng trước khi sẵn sàng.');
@@ -143,8 +173,22 @@ try {
     {name:'Platform billing',shop:'atelier',path:'/api/platform/saas/summary',cookie:admin},
     {name:'Queue monitor',shop:'atelier',path:'/api/platform/ai-center/overview',cookie:admin});
   for(const entry of setup) await checked(entry);
-  const sse=[];
-  for(const shop of shops) sse.push({shop,firstSnapshotMs:await firstSseSnapshot(shop,fixtures[shop].buyer)});
+  const memorySamples=[],sse=[],rooms=[];
+  for(const shop of shops) {
+    const cookie=fixtures[shop].buyer;
+    const room=parse(await checked({shop,path:'/api/ai-center/conversations',cookie,method:'POST',body:{}}));
+    rooms.push({shop,cookie,room});
+    sse.push({shop,firstSnapshotMs:await sseWindow(shop,cookie,room)});
+  }
+  const sustainedSse=[];
+  if(profiling) {
+    memorySamples.push(await memory('idle-before'));
+    for(let round=0;round<5&&!lowMemory();round++) {
+      const six=await Promise.all(rooms.flatMap(({shop,cookie,room})=>[sseWindow(shop,cookie,room,true),sseWindow(shop,cookie,room,true)]));
+      sustainedSse.push({round,streams:six});
+      memorySamples.push(await memory('sse-round-'+round));
+    }
+  }
   const footprint=(await db.query(`SELECT (SELECT count(*)::int FROM shops) AS shops,
     (SELECT count(*)::int FROM products WHERE status='PUBLISHED') AS products,
     (SELECT count(*)::int FROM variants WHERE active) AS skus,
@@ -160,6 +204,7 @@ try {
   const stages=[];
   for(const concurrency of [10,25,50]) {
     if(lowMemory()) break;
+    const initialGuardChecks=memoryGuardChecks;
     const records=[],samples=[],runIds=[];
     const cpuBefore=asCpu();
     const begun=performance.now();
@@ -223,19 +268,26 @@ try {
       sum(output_tokens)::int AS "outputTokens" FROM ai_usage_entries WHERE run_id=ANY($1::uuid[]) GROUP BY usage_kind`,[runIds])).rows;
     const done=completed.length;
     stages.push({concurrency,elapsedMs:Math.round(elapsed),requests:records.length,throughput:Math.round(10000*records.length/elapsed)/10,
+      hostMemoryGuardTriggered:memoryGuardChecks>initialGuardChecks,
       errorRatePercent:percentage(errors.length,records.length),errors:errors.reduce((all,row)=>({...all,[row.status]:(all[row.status]??0)+1}),{}),
       ...latency(records.map(row=>row.ms)),cpuPercent:percentage(cpuAfter.busy-cpuBefore.busy,cpuAfter.total-cpuBefore.total),
       peakHostUsedRamMiB:Math.max(...samples.map(row=>row.usedRamMiB)),connectionsPeak:Math.max(...samples.map(row=>row.connections)),
       dbProbeMs:latency(samples.map(row=>row.dbProbeMs)),queuePeak:Math.max(...samples.map(row=>row.backlog)),queueAtEnd:drains.backlog,
       queueReportsAccepted:runIds.length,queueReportsCompleted:done,workerReportsPerSecond:Math.round(done*10000/elapsed)/10,
       mockWorkflowEndToEndMs:latency(completed.map(row=>Number(row.elapsed_ms))),usageByKind:meter,byRoute});
+    if(profiling) memorySamples.push(await memory('post-load-'+concurrency));
     if(percentage(errors.length,records.length)>3||lowMemory()) break;
+  }
+  if(profiling) {
+    await wait(12000);
+    memorySamples.push(await memory('idle-after-12s'));
   }
   const liveRequests=(await db.query('SELECT count(*)::int AS count FROM ai_groq_calls')).rows[0].count;
   if(liveRequests!==0) throw new Error('Đường tải chỉ được sử dụng mock.');
   const result={host:{cpu:cpus()[0].model,logicalCpus:cpus().length,ramMiB:mib(totalmem()),os:release(),node:process.version},
     footprint,method:'Closed-loop HTTP trên 127.0.0.1, think time 85 ms, cửa sổ 8,5 giây, warmup mỗi route',
-    mockDelayMs:35,liveRequests,sse,stages,abortedByHostMemory:lowMemory()};
+    mockDelayMs:35,liveRequests,sse,stages,abortedByHostMemory:memoryGuardChecks>0,
+    ...(profiling?{memorySamples,sustainedSse,ramFloorMiB:700}:{})};
   if(collect) {
     const folder='docs/ui-ux/evidence/phase-06';
     await mkdir(folder,{recursive:true});

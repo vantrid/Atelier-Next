@@ -1,6 +1,6 @@
 # VNPAY và thanh toán đơn hàng
 
-Checkout hiện dùng COD hoặc VNPAY Mock, tách merchant theo cửa hàng. Bộ hợp đồng Sandbox tạo Pay URL 2.1.0, chuẩn hóa VND nhân 100, xác minh IPN theo merchant, tham chiếu, số tiền và trạng thái provider. Callback ReturnUrl chỉ hiển thị kết quả. Đối soát tạo yêu cầu QueryDr. RC.3 thêm hợp đồng Refund đã ký theo thứ tự trường VNPAY, phân biệt hoàn toàn phần 02 và một phần 03, ràng buộc theo số tiền còn có thể hoàn trong snapshot. Hợp đồng là hàm thuần chuẩn bị dữ liệu Sandbox. Luồng phát gói, state machine refund provider và thao tác hủy giao dịch VNPAY chờ Sandbox và chính sách merchant.
+Checkout hiện dùng COD hoặc VNPAY Mock. Bộ hợp đồng tạo Pay URL 2.1.0, chuẩn hóa VND nhân 100, xác minh IPN theo merchant, tham chiếu, số tiền và trạng thái provider. ReturnUrl chỉ hiển thị kết quả. Refund phân biệt toàn phần 02 và một phần 03 theo số tiền còn có thể hoàn trong snapshot. Đợt bổ sung có transport HTTP với Fetch được cấp từ phía máy chủ và kiểm HMAC đầu ra QueryDr/Refund bằng fixture. Kết quả chưa xác nhận cần đối soát, transport không tự thử lại. Gắn merchant thực, ingress IPN, sổ idempotency và state machine hoàn tiền phía provider chờ Sandbox và chính sách merchant. [Transport và điều kiện gắn nghiệp vụ](RC3_INDEPENDENT_REVIEW.md#sandbox)
 
 | Việc chuẩn bị Sandbox | Dữ liệu cấu hình dành cho môi trường được cấp phép |
 | --- | --- |

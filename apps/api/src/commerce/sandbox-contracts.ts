@@ -100,6 +100,35 @@ export function vnPaySandboxRefund(merchant:Merchant,input:unknown) {
   return {url:transactionApi,method:'POST',body:{...body,vnp_SecureHash:sign(checksum,merchant.secret)}} as const;
 }
 
+const replyFields=['vnp_ResponseId','vnp_Command','vnp_ResponseCode','vnp_Message','vnp_TmnCode','vnp_TxnRef',
+  'vnp_Amount','vnp_BankCode','vnp_PayDate','vnp_TransactionNo','vnp_TransactionType','vnp_TransactionStatus','vnp_OrderInfo'] as const;
+const replyOptional=z.string().max(1024).optional();
+const transactionReply=z.object({
+  vnp_ResponseId:compactId,vnp_Command:z.enum(['querydr','refund']),vnp_ResponseCode:z.string().regex(/^\d{2}$/),
+  vnp_Message:z.string().max(1024),vnp_TmnCode:merchantCode,vnp_TxnRef:compactId,vnp_Amount:z.string().regex(/^\d{1,12}$/),
+  vnp_BankCode:replyOptional,vnp_PayDate:replyOptional,vnp_TransactionNo:replyOptional,
+  vnp_TransactionType:z.enum(['01','02','03']),vnp_TransactionStatus:z.string().regex(/^\d{2}$/),
+  vnp_OrderInfo:replyOptional,vnp_PromotionCode:replyOptional,vnp_PromotionAmount:replyOptional,
+  vnp_SecureHash:z.string().regex(/^[a-f\d]{128}$/i),
+});
+export function vnPaySandboxTransaction(merchant:Merchant,response:unknown,expected:{
+  command:'querydr'|'refund';reference:string;amountVnd:number;type:'01'|'02'|'03';providerTransaction?:string;
+}) {
+  verifiedMerchant(merchant);
+  const parsed=transactionReply.safeParse(response);
+  if(!parsed.success||!dong.safeParse(expected.amountVnd).success) throw invalid();
+  const row=parsed.data;
+  const checksum=replyFields.map(field=>row[field]??'');
+  if(expected.command==='querydr') checksum.push(row.vnp_PromotionCode??'',row.vnp_PromotionAmount??'');
+  if(!timingSafeEqual(Buffer.from(row.vnp_SecureHash,'hex'),Buffer.from(sign(checksum.join('|'),merchant.secret),'hex'))||
+    row.vnp_Command!==expected.command||row.vnp_TmnCode!==merchant.code||row.vnp_TxnRef!==expected.reference||
+    BigInt(row.vnp_Amount)!==BigInt(expected.amountVnd)*100n||row.vnp_TransactionType!==expected.type||
+    (expected.providerTransaction&&row.vnp_TransactionNo!==expected.providerTransaction)) throw invalid();
+  return {responseId:row.vnp_ResponseId,providerTransaction:row.vnp_TransactionNo??null,
+    outcome:row.vnp_ResponseCode==='00'&&row.vnp_TransactionStatus==='00'&&transactionNo.safeParse(row.vnp_TransactionNo).success
+      ?'SUCCEEDED':'UNCERTAIN'} as const;
+}
+
 const ghnFeeInput=z.discriminatedUnion('system',[
   z.strictObject({system:z.literal('TWO_LEVEL'),wardId:z.number().int().positive(),address:z.string().trim().min(8).max(400)}),
   z.strictObject({system:z.literal('LEGACY'),districtId:z.number().int().positive(),wardCode:z.string().regex(/^[A-Z0-9]{1,15}$/)}),
@@ -140,9 +169,9 @@ export function ghnSandboxShipment(shop:{id:number;token:string},value:unknown) 
     service_type_id:2,content:input.contents,...input.size,
   }} as const;
 }
-export function ghnSandboxCancel(shop:{id:number;token:string},orderCode:string) {
+export function ghnSandboxCancel(shop:{id:number;token:string},orderCode:string,action:'cancel'|'return'='cancel') {
   if(!compactId.safeParse(orderCode).success) throw invalid();
-  return {url:'https://dev-online-gateway.ghn.vn/shiip/public-api/v2/switch-status/cancel',
+  return {url:'https://dev-online-gateway.ghn.vn/shiip/public-api/v2/switch-status/'+action,
     method:'POST',headers:ghnHeaders(shop),body:{order_codes:[orderCode]}} as const;
 }
 const deliveryPacket=z.object({code:z.literal(200),data:z.object({shop_id:z.number().int().positive(),
@@ -150,7 +179,7 @@ const deliveryPacket=z.object({code:z.literal(200),data:z.object({shop_id:z.numb
   is_cod_collected:z.boolean(),is_cod_transferred:z.boolean()})});
 const mapped={
   ready_to_pick:'READY',picking:'READY',picked:'DISPATCHED',delivering:'IN_TRANSIT',delivered:'DELIVERED',
-  delivery_fail:'FAILED',return:'RETURNING',returning:'RETURNING',returned:'RETURNED',cancel:'CANCELLED',
+  delivery_fail:'FAILED',waiting_to_return:'RETURNING',return:'RETURNING',returning:'RETURNING',returned:'RETURNED',cancel:'CANCELLED',
 } as const;
 /** Normalize a trusted tracking response. Unverified callbacks should only trigger a tracking request. */
 export function ghnSandboxObservation(match:{shopId:number;orderCode:string;clientCode:string;codVnd:number},response:unknown) {

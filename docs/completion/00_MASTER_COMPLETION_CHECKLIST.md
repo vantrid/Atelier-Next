@@ -12,3 +12,5 @@
 | F · Phát hành | [Hồi quy](15_FINAL_TEST_REPORT.md) · [Cổng phát hành](16_RELEASE_READINESS.md) · [Việc còn mở](17_REMAINING_ISSUES.md) · [Nghiệm thu](18_FINAL_ACCEPTANCE_REPORT.md) |
 
 Mỗi dòng CSV có người chịu trách nhiệm, phụ thuộc, mã nguồn, phép kiểm, bằng chứng và bước kế tiếp. [MASTER_CHECKLIST.csv](MASTER_CHECKLIST.csv)
+
+Kiểm định bổ sung khôi phục đủ 42 ID. E2-02 chuyển từ NOT TESTED sang PASS sau khi ca tenant mới đạt. Năm ID bổ sung ghi phạm vi có bằng chứng gồm B1-03/B2-03 cho transport, C3-03 cho kiểm accessibility tự động, D2-03 cho fail-closed production AI và D3-03 cho RAM/SSE. C3-02 giữ NOT TESTED cho screen reader trực tiếp và thiết bị thật. [Biên bản kiểm bổ sung](RC3_INDEPENDENT_REVIEW.md) · [Bảng quyết định](07_BUSINESS_RULES_REVIEW.md)

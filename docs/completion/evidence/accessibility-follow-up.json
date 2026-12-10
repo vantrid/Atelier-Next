@@ -1,0 +1,38 @@
+[
+  {
+    "role": "customer",
+    "shop": "nep",
+    "width": 390,
+    "loginLabels": true,
+    "skipFocus": true,
+    "headingContrast": 11.84,
+    "chatKeyboard": "PASS"
+  },
+  {
+    "role": "staff",
+    "shop": "bep",
+    "width": 390,
+    "loginLabels": true,
+    "skipFocus": true,
+    "headingContrast": 14.07,
+    "chatKeyboard": "NOT APPLICABLE"
+  },
+  {
+    "role": "owner",
+    "shop": "moc",
+    "width": 390,
+    "loginLabels": true,
+    "skipFocus": true,
+    "headingContrast": 14.28,
+    "chatKeyboard": "NOT APPLICABLE"
+  },
+  {
+    "role": "admin",
+    "shop": "atelier",
+    "width": 390,
+    "loginLabels": true,
+    "skipFocus": true,
+    "headingContrast": 14.28,
+    "chatKeyboard": "NOT APPLICABLE"
+  }
+]

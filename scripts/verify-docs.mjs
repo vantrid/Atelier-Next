@@ -78,9 +78,14 @@ if(candidateVersion==='0.6.0-rc.3') {
     const prefix=String(number).padStart(2,'0')+'_';
     if(!completion.some(name=>name.startsWith(prefix)&&name.endsWith('.md'))) throw new Error('Thiếu hồ sơ hoàn thiện '+prefix);
   }
-  const [fields,...work]=parseCsv((await readFile(new URL('MASTER_CHECKLIST.csv',directory),'utf8')).replace(/^\uFEFF/,'').trimEnd());
+  const bytes=await readFile(new URL('MASTER_CHECKLIST.csv',directory));
+  if(!bytes.subarray(0,3).equals(Buffer.from([0xef,0xbb,0xbf]))) throw new Error('Checklist cần UTF-8 BOM để mở bằng Excel.');
+  const source=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+  if(/\uFFFD|\?{2,}|\?(?=\p{L})/u.test(source)) throw new Error('Checklist có ký tự thay thế. Kiểm tra encoding trước khi đóng gói.');
+  const [fields,...work]=parseCsv(source.trimEnd());
   const statuses=['PASS','FAIL','BLOCKED','NOT TESTED','NOT APPLICABLE'];
-  if(fields.length!==12||work.some(row=>row.length!==12||!statuses.includes(row[4]))||
+  if(fields.join('|')!=='ID|Giai đoạn|Nội dung|Ưu tiên|Trạng thái|Phụ thuộc|Tệp mã nguồn|Kiểm thử|Bằng chứng|Kết quả|Người chịu trách nhiệm|Công việc tiếp theo'||
+    work.some(row=>row.length!==12||!statuses.includes(row[4]))||
     new Set(work.map(row=>row[0])).size!==work.length||
     !['A','B','C','D','E','F'].every(stage=>work.some(row=>row[1]===stage))) throw new Error('Checklist hoàn thiện không hợp lệ.');
   for(const row of work) for(const field of [row[6],row[7],row[8]]) {

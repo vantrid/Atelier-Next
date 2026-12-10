@@ -1,4 +1,4 @@
-import {afterAll,beforeAll,expect,test,vi} from 'vitest';
+import {afterAll,afterEach,beforeAll,expect,test,vi} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {once} from 'node:events';
 import {createServer} from 'node:net';
@@ -14,7 +14,7 @@ import {migrate} from '../../scripts/migrate.mjs';
 import {Database} from '../../apps/api/dist/db.js';
 import {automationTick,claimAutomation,workClaimed} from '../../apps/api/dist/ai-platform/orchestrator.js';
 import {activeGroqWorkflow,configureGroq,groqStatus} from '../../apps/api/dist/ai-platform/groq-rate.js';
-import {enqueueRun,workDetail,saveAgent} from '../../apps/api/dist/ai-platform/runs.js';
+import {agentConfiguration,enqueueRun,workDetail,saveAgent} from '../../apps/api/dist/ai-platform/runs.js';
 import {cartFromConversation,conversation,conversationCommand,sendMessage,startConversation} from '../../apps/api/dist/ai-platform/dialogues.js';
 import {issueStatement,metering} from '../../apps/api/dist/saas/billing.js';
 import {brand,writeBrand} from '../../apps/api/dist/catalog.js';
@@ -47,6 +47,7 @@ async function api(host,route,{method='GET',token,data}={}) {
 const json=(value,finish='stop',calls)=>new Response(JSON.stringify({id:'fixture_p6',usage:{prompt_tokens:43,completion_tokens:12},
   choices:[{finish_reason:finish,message:{content:value,tool_calls:calls}}]}),{headers:{'content-type':'application/json'}});
 const toolResponse=()=>json(null,'tool_calls',[{id:'fixture_read',type:'function',function:{name:'read_workflow_evidence',arguments:'{}'}}]);
+afterEach(()=>vi.unstubAllEnvs());
 
 beforeAll(async()=>{
   await mkdir(localBase,{recursive:true});
@@ -259,12 +260,18 @@ test('P6-03 · thu hồi Agent giữa hai lượt, giữ giới hạn và chuy�
   } finally {vi.unstubAllEnvs();}
 });
 
-test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệt và báo cáo',async()=>{
+test.each([
+  ['P6-06 · diễn tập Bếp An',false],
+  ['E2-02 · diễn tập từ chính cửa hàng vừa cấp',true],
+])('%s',async(_name,fresh)=>{
+  vi.stubEnv('ATELIER_MODE','local');
+  vi.stubEnv('ATELIER_AI_EGRESS','disabled');
   const stages=[];
-  const owner=actors.OWNER,staff=actors.STAFF,buyer=actors.CUSTOMER;
-  const scope=fn=>database.inShop(shops.bep,fn);
-  const item=items.find(row=>row.status==='PUBLISHED');
-  const draft=items.find(row=>row.status==='DRAFT');
+  let {OWNER:owner,STAFF:staff,CUSTOMER:buyer}=actors;
+  let tenant=shops.bep,host='bep.localhost',ownerToken,adminToken,vendorId;
+  const scope=fn=>database.inShop(tenant,fn);
+  let item=items.find(row=>row.status==='PUBLISHED');
+  let draft=items.find(row=>row.status==='DRAFT');
   let orderId,productRun,marketingRun;
   const workflows=new Set();
   async function stage(name,perform) {
@@ -290,23 +297,71 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
     await scope(db=>decideWorkflow(db,staff,actual.id,{decision:'APPROVE',digest:actual.digest,reason:'Đã đối chiếu dữ liệu fixture.'},randomUUID()));
     await until(async db=>(await workDetail(db,id)).state==='COMPLETED');
   }
-  await stage('Chủ Bếp An cập nhật thương hiệu đã bàn giao',async()=>{
-    const changed=await scope(async db=>writeBrand(db,{...await brand(db),headline:'Bếp An · diễn tập một ngày'}));
-    expect(changed.headline).toBe('Bếp An · diễn tập một ngày');
+  async function post(hostname,route,data,token) {
+    const result=await api(hostname,route,{method:'POST',data,token});
+    expect(result.status,route+' '+(result.value?.code??'')).toBe(201);
+    return result.value;
+  }
+  if(fresh) await stage('Tạo tenant sạch, kích hoạt owner, cấp quyền nhân viên và đăng ký khách',async()=>{
+    adminToken=await login(platform,'admin');
+    const slug='qa-day-'+randomUUID().slice(0,8);
+    host=slug+'.localhost';
+    const plans=await api(platform,'platform/saas/plans',{token:adminToken});
+    const password=randomUUID();
+    const email=role=>role+'@'+slug+'.test';
+    const setup={key:randomUUID(),slug,name:'Gian hàng ngày thử',template:'HOMEWARE_SPEC',
+      planVersionId:plans.value.find(plan=>plan.code==='professional').id,aiLimit:2000,
+      owner:{name:'Chủ shop thử',email:email('owner')},
+      brand:{logo:'Ngày thử',headline:'Cửa hàng mới',description:'Dữ liệu diễn tập',accent:'#46513b',font:'editorial',layout:'split'}};
+    const created=await post(platform,'platform/saas/websites',setup,adminToken);
+    tenant=created.website.id;
+    expect(Object.values(shops)).not.toContain(tenant);
+    expect((await post(platform,'platform/saas/websites',setup,adminToken)).website.id).toBe(tenant);
+    expect((await scope(db=>db.query('SELECT id FROM products'))).rows).toEqual([]);
+    await post(host,'saas/activate-owner',{code:created.activation.code,password});
+    ownerToken=(await post(host,'auth/login',{email:email('owner'),password})).token;
+    await post(host,'shop/staff',{name:'Nhân viên thử',email:email('staff'),password,grants:actors.STAFF.grants},ownerToken);
+    const staffToken=(await post(host,'auth/login',{email:email('staff'),password})).token;
+    await post(host,'auth/register',{name:'Khách thử',email:email('buyer'),password});
+    ({OWNER:owner,STAFF:staff,CUSTOMER:buyer}=await scope(async db=>Object.fromEntries((await db.query(
+      'SELECT id,role,name,email,grants FROM shop_users')).rows.map(row=>[row.role,row]))));
+    const categoryId=(await scope(db=>db.query('SELECT id FROM categories ORDER BY slug LIMIT 1'))).rows[0].id;
+    draft=await post(host,'shop/products',{name:'Ấm điện thử nghiệm',sku:'QA-DAY-01',description:'Ấm điện tổng hợp dùng để kiểm thử',
+      categoryId,price:280000,stock:0,assetKey:null,attributes:[{label:'Dung tích',value:'1 lít'}]},staffToken);
+    draft.variant=(await scope(db=>db.query('SELECT id FROM variants WHERE product_id=$1',[draft.id]))).rows[0].id;
+    vendorId=(await post(host,'commerce/manage/suppliers',{name:'Nhà cung cấp thử',contact:'Người thử',email:email('supplier'),
+      note:'Dữ liệu tổng hợp',active:true},staffToken)).id;
+    expect((await api(host,'commerce/manage/suppliers/'+vendorId+'/items',{method:'PUT',token:staffToken,
+      data:{variantId:draft.variant,vendorSku:'QA-SUPPLY-01',unitCost:45000}})).status).toBe(200);
+    expect((await api(host,'shop/staff',{token:staffToken})).status).toBe(403);
+    expect((await database.inShop(shops.bep,db=>db.query('SELECT id FROM products WHERE id=$1',[draft.id]))).rowCount).toBe(0);
+    await scope(async db=>{
+      const policy=await shopPolicy(db);
+      await writePolicy(db,{enabled:true,inventoryEvents:true,version:policy.version});
+      await saveAutomation(db,owner,{product:true,operations:true,version:0},randomUUID());
+    });
+  });
+  await stage('Chủ cửa hàng cập nhật thương hiệu đã bàn giao',async()=>{
+    const desired={...await scope(brand),headline:fresh?'Ngày thử · thương hiệu riêng':'Bếp An · diễn tập một ngày'};
+    const changed=fresh?(await api(host,'shop/brand',{method:'PUT',data:desired,token:ownerToken})).value:
+      await scope(db=>writeBrand(db,desired));
+    expect(changed.headline).toBe(desired.headline);
     const readback=await scope(brand);
     expect(readback).toEqual(changed);
     expect((await database.inShop(shops.moc,brand)).headline).not.toBe(changed.headline);
   });
-  await stage('Tồn thấp và đơn tồn đọng theo lịch',async()=>{
+  const checkOperations=()=>stage('Tồn thấp, đề xuất nhập và đơn tồn đọng theo lịch',async()=>{
     const {lowEvent,schedule}=await scope(async db=>{
-      const policy=await shopPolicy(db);
-      await writePolicy(db,{enabled:true,inventoryEvents:true,version:policy.version});
-      await saveAutomation(db,owner,{product:true,operations:true,version:0},randomUUID());
+      if(!fresh) {
+        const policy=await shopPolicy(db);
+        await writePolicy(db,{enabled:true,inventoryEvents:true,version:policy.version});
+        await saveAutomation(db,owner,{product:true,operations:true,version:0},randomUUID());
+      }
       const stock=(await db.query('SELECT on_hand,reserved FROM variants WHERE id=$1',[item.variant])).rows[0];
       await adjust(db,{variantId:item.variant,physical:stock.reserved+1,expectedPhysical:stock.on_hand,
         key:randomUUID(),reason:'Kiểm kê đầu ngày fixture'},staff.id);
       const low=(await db.query("SELECT id FROM domain_outbox WHERE name='InventoryLow' AND entity_id=$1 ORDER BY occurred_at DESC LIMIT 1",[item.variant])).rows[0];
-      await db.query("UPDATE orders SET placed_at=now()-interval '25 hours' WHERE status='NEW'");
+      await db.query("UPDATE orders SET placed_at=now()-interval '25 hours' WHERE status='NEW' AND ($1::uuid IS NULL OR id=$1)",[orderId??null]);
       const schedule=await saveSchedule(db,owner,{title:'Kiểm hàng và đơn buổi sáng',frequency:'DAILY',weekday:1,minuteOfDay:480,
         timezone:'Asia/Ho_Chi_Minh',missed:'RUN_ONCE',enabled:true,kind:'OPERATIONS'},undefined,randomUUID());
       await db.query("UPDATE ai_schedules SET next_at=now()-interval '1 second' WHERE id=$1",[schedule.id]);
@@ -319,7 +374,36 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
     workflows.add(id);
     const details=await scope(db=>workDetail(db,id));
     expect(details.result.operations.overdue).toBeGreaterThan(0);
+    if(fresh) {
+      const supply=await scope(db=>enqueueRun(db,owner,{kind:'SUPPLIER',input:{variantId:item.variant},key:randomUUID(),trace:randomUUID()}));
+      workflows.add(supply.id);
+      const result=await until(async db=>{
+        const work=await workDetail(db,supply.id);
+        return work.state==='COMPLETED'?work.result:null;
+      });
+      expect(result.sourceVariantId).toBe(item.variant);
+      expect(result.supplier.vendors).toContainEqual(expect.objectContaining({vendorSku:'QA-SUPPLY-01'}));
+    }
   });
+  const receiveAndPublish=()=>stage('Nhập hàng, tạo bản chuẩn bị và duyệt đăng',async()=>{
+    const receiptId=await scope(async db=>{
+      const vendor=vendorId??(await db.query('SELECT id FROM suppliers LIMIT 1')).rows[0].id;
+      const purchase=await createPurchase(db,{supplierId:vendor,note:'Diễn tập nhập hàng',
+        lines:[{variantId:draft.variant,quantity:fresh?8:2,unitCost:45000}]},staff.id);
+      const receipt=await receive(db,purchase.id,{key:randomUUID(),extraCost:0,note:'Kiểm nhận mẫu',
+        lines:[{variantId:draft.variant,accepted:fresh?8:2,rejected:0}]},staff.id);
+      return receipt.receipts[0].id;
+    });
+    productRun=await matchingRun('PRODUCT',receiptId,'WAITING_APPROVAL');
+    workflows.add(productRun);
+    await approveOne(productRun);
+    const published=await scope(async db=>(await db.query('SELECT status FROM products WHERE id=$1',[draft.id])).rows[0]);
+    expect(published.status).toBe('PUBLISHED');
+  });
+  if(fresh) {
+    await receiveAndPublish();
+    item=draft;
+  } else await checkOperations();
   await stage('Tư vấn, người mua chọn SKU và xác nhận COD',async()=>{
     const room=await scope(db=>startConversation(db,buyer,{},randomUUID()));
     await scope(db=>sendMessage(db,buyer,room.id,{text:'Tìm ấm điện dưới 700.000 đồng',key:randomUUID()},randomUUID()));
@@ -327,6 +411,7 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
     expect(reply.resources.products?.length).toBeGreaterThan(0);
     const chosen=reply.resources.products[0];
     expect(chosen.price).toBeLessThanOrEqual(700000);
+    if(fresh) expect(chosen.variantId).toBe(draft.variant);
     orderId=await scope(async db=>{
       await cartFromConversation(db,buyer,room.id,{variantId:chosen.variantId,quantity:1,key:randomUUID()},randomUUID());
       const address=await saveAddress(db,buyer.id,{recipient:'Khách diễn tập',phone:'0900000000',street:'12 Đường Mẫu',
@@ -338,6 +423,7 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
       return placed.id;
     });
   });
+  if(fresh) await checkOperations();
   await stage('Nhân viên giao hàng, AI đọc trạng thái và bàn giao ngoại lệ',async()=>{
     await scope(async db=>{
       for(const action of ['CONFIRM','PREPARE','PACK','DISPATCH','DELIVER'])
@@ -358,20 +444,7 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
       await conversationCommand(db,staff,room.id,{action:'CLOSE'},randomUUID());
     });
   });
-  await stage('Nhập hàng, tạo bản chuẩn bị và duyệt đăng',async()=>{
-    const mid=await scope(async db=>{
-      const vendor=(await db.query('SELECT id FROM suppliers LIMIT 1')).rows[0].id;
-      const purchase=await createPurchase(db,{supplierId:vendor,note:'Diễn tập nhập hàng',lines:[{variantId:draft.variant,quantity:2,unitCost:45000}]},staff.id);
-      const receipt=await receive(db,purchase.id,{key:randomUUID(),extraCost:0,note:'Kiểm nhận mẫu',
-        lines:[{variantId:draft.variant,accepted:2,rejected:0}]},staff.id);
-      return receipt.receipts[0].id;
-    });
-    productRun=await matchingRun('PRODUCT',mid,'WAITING_APPROVAL');
-    workflows.add(productRun);
-    await approveOne(productRun);
-    const published=await scope(async db=>(await db.query('SELECT status FROM products WHERE id=$1',[draft.id])).rows[0]);
-    expect(published.status).toBe('PUBLISHED');
-  });
+  if(!fresh) await receiveAndPublish();
   await stage('Đổi trả và hoàn một phần trên cùng đơn COD',async()=>{
     const line=await scope(async db=>(await order(db,orderId,buyer.id)).lines[0]);
     const opened=await scope(db=>requestReturn(db,buyer.id,{orderId,reason:'Đổi trả trong diễn tập',
@@ -410,7 +483,8 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
     });
     expect(result.analysis.current.revenue).toBeGreaterThan(0);
     const assistant=await scope(async db=>{
-      await saveAgent(db,'OWNER',{enabled:true,maxTools:4,version:1});
+      const current=await agentConfiguration(db,'OWNER');
+      await saveAgent(db,'OWNER',{enabled:true,maxTools:4,version:current.version});
       return enqueueRun(db,owner,{kind:'OWNER',input:{question:'Hôm nay nên ưu tiên tồn kho hay công việc gì?'},key:randomUUID(),trace:randomUUID()});
     });
     workflows.add(assistant.id);
@@ -429,6 +503,23 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
       expect(await order(db,orderId,buyer.id)).toEqual(before);
     });
   });
+  if(fresh) await stage('Đối soát SaaS, tồn và audit cùng tenant',async()=>{
+    const statement=await scope(async db=>(await db.query('SELECT id FROM saas_statements')).rows[0]);
+    const before=await scope(db=>order(db,orderId,buyer.id));
+    const bill=await post(host,'saas/payments',{statementId:statement.id,key:randomUUID()},ownerToken);
+    const path='platform/saas/payments/'+tenant+'/'+bill.id+'/reconcile';
+    const input={eventId:randomUUID(),result:'SUCCEEDED',amountVnd:bill.amountVnd};
+    expect((await api(platform,path,{method:'POST',token:adminToken,data:{...input,amountVnd:bill.amountVnd+1}})).status).toBe(409);
+    for(let i=0;i<2;i++) expect(await post(platform,path,input,adminToken)).toMatchObject({id:bill.id,state:'SUCCEEDED'});
+    expect(await scope(db=>order(db,orderId,buyer.id))).toEqual(before);
+    await scope(async db=>{
+      const stock=(await db.query('SELECT on_hand,reserved FROM variants WHERE id=$1',[item.variant])).rows[0];
+      expect(stock).toMatchObject({on_hand:2,reserved:0});
+      expect((await db.query("SELECT event FROM tenant_audit WHERE event IN ('brand.updated','staff.created','product.draft_created','saas.mock_payment_opened')")).rows
+        .map(row=>row.event).sort()).toEqual(['brand.updated','product.draft_created','saas.mock_payment_opened','staff.created']);
+    });
+    expect((await migrator.query("SELECT id FROM platform_audit WHERE event='saas.mock_payment_reconciled' AND entity_id=$1",[bill.id])).rowCount).toBe(1);
+  });
   const proof=await scope(async db=>{
     const ids=[...workflows];
     const {rows:[counters]}=await db.query(`SELECT count(*)::int AS total,count(*) FILTER(WHERE state='COMPLETED')::int AS completed,
@@ -442,7 +533,7 @@ test('P6-06 · diễn tập một ngày từ tồn kho, đơn đến phê duyệ
   if(process.env.ATELIER_COMPLETION_EVIDENCE||process.env.ATELIER_RECORD_RELEASE_QA==='1') {
     const folder=process.env.ATELIER_COMPLETION_EVIDENCE||'docs/ui-ux/evidence/phase-06';
     await mkdir(folder,{recursive:true});
-    await writeFile(join(folder,'day-drill.json'),JSON.stringify({mode:'MOCK',stages,...proof,
+    await writeFile(join(folder,fresh?'fresh-tenant-drill.json':'day-drill.json'),JSON.stringify({mode:'MOCK',fresh,stages,...proof,
       measuredMs:stages.reduce((sum,row)=>sum+row.ms,0)},null,2)+'\n');
   }
 },50000);

@@ -1,0 +1,66 @@
+{
+  "mode": "MOCK",
+  "fresh": true,
+  "stages": [
+    {
+      "name": "Tạo tenant sạch, kích hoạt owner, cấp quyền nhân viên và đăng ký khách",
+      "ms": 663,
+      "status": "PASS"
+    },
+    {
+      "name": "Chủ cửa hàng cập nhật thương hiệu đã bàn giao",
+      "ms": 29,
+      "status": "PASS"
+    },
+    {
+      "name": "Nhập hàng, tạo bản chuẩn bị và duyệt đăng",
+      "ms": 163,
+      "status": "PASS"
+    },
+    {
+      "name": "Tư vấn, người mua chọn SKU và xác nhận COD",
+      "ms": 121,
+      "status": "PASS"
+    },
+    {
+      "name": "Tồn thấp, đề xuất nhập và đơn tồn đọng theo lịch",
+      "ms": 435,
+      "status": "PASS"
+    },
+    {
+      "name": "Nhân viên giao hàng, AI đọc trạng thái và bàn giao ngoại lệ",
+      "ms": 162,
+      "status": "PASS"
+    },
+    {
+      "name": "Đổi trả và hoàn một phần trên cùng đơn COD",
+      "ms": 29,
+      "status": "PASS"
+    },
+    {
+      "name": "Lập nội dung, phê duyệt và ghi nhận Facebook mock",
+      "ms": 196,
+      "status": "PASS"
+    },
+    {
+      "name": "Cuối ngày tổng hợp và đề xuất bước tiếp theo",
+      "ms": 132,
+      "status": "PASS"
+    },
+    {
+      "name": "Nền tảng lập chứng từ SaaS riêng với tiền bán hàng",
+      "ms": 11,
+      "status": "PASS"
+    },
+    {
+      "name": "Đối soát SaaS, tồn và audit cùng tenant",
+      "ms": 109,
+      "status": "PASS"
+    }
+  ],
+  "total": 10,
+  "completed": 10,
+  "approvals": 2,
+  "handoffs": 1,
+  "measuredMs": 2050
+}

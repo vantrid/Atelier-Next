@@ -2,6 +2,7 @@ import {expect,test} from 'vitest';
 import {createHmac,randomBytes} from 'node:crypto';
 import {ghnSandboxCancel,ghnSandboxFee,ghnSandboxObservation,ghnSandboxShipment,ghnSandboxTracking,
   vnPaySandboxNotice,vnPaySandboxPayment,vnPaySandboxQuery,vnPaySandboxRefund} from '../../apps/api/dist/commerce/sandbox-contracts.js';
+import {sandboxTransport} from '../../apps/api/dist/commerce/sandbox-transport.js';
 
 const vnpFixture={reference:'AT-2026-QA',amountVnd:510000,createdAt:'20261205120100',
   expiresAt:'20261205121600',ip:'127.0.0.1',orderType:'other'};
@@ -64,4 +65,81 @@ test('P6-05 · GHN staging contract hỗ trợ địa chỉ hai cấp và phân 
     status:'delivered',cod_amount:shipment.codVnd,is_cod_collected:true,is_cod_transferred:false}};
   expect(ghnSandboxObservation(shipment,answer)).toMatchObject({status:'DELIVERED',collected:true,transferred:false});
   expect(()=>ghnSandboxObservation({...shipment,shopId:1912},answer)).toThrow();
+});
+
+test('B1-03 · transport VNPAY kiểm chữ ký và kết quả; egress mặc định đóng',async()=>{
+  const merchant=fakeMerchant();
+  const query={reference:vnpFixture.reference,requestId:'QAQUERY',createdAt:vnpFixture.expiresAt,
+    transactionDate:vnpFixture.createdAt,ip:vnpFixture.ip};
+  const refund={...query,requestId:'QAREFUND',providerTransaction:'123456',actorReference:'staff.fixture',
+    amountVnd:100000,paidVnd:510000,refundableVnd:100000};
+  let calls=0,suppressSuccess=false;
+  const wire=async(url,options)=>{
+    calls++;
+    expect(url).toBe('https://sandbox.vnpayment.vn/merchant_webapi/api/transaction');
+    expect(options).toMatchObject({method:'POST',redirect:'error',credentials:'omit'});
+    const req=JSON.parse(options.body);
+    const isQuery=req.vnp_Command==='querydr';
+    const amount=isQuery?'51000000':'10000000';
+    const transactionType=isQuery?'01':'03';
+    const code=suppressSuccess?'01':'00';
+    const hash=['FIXREPLY',req.vnp_Command,code,'Result',merchant.code,req.vnp_TxnRef,amount,'NCB',
+      query.createdAt,'123456',transactionType,'00',req.vnp_OrderInfo,...(isQuery?['','']:[])].join('|');
+    return Response.json({vnp_ResponseId:'FIXREPLY',vnp_Command:req.vnp_Command,vnp_ResponseCode:code,vnp_Message:'Result',
+      vnp_TmnCode:merchant.code,vnp_TxnRef:req.vnp_TxnRef,vnp_Amount:amount,vnp_BankCode:'NCB',vnp_PayDate:query.createdAt,
+      vnp_TransactionNo:'123456',vnp_TransactionType:transactionType,vnp_TransactionStatus:'00',vnp_OrderInfo:req.vnp_OrderInfo,
+      vnp_SecureHash:createHmac('sha512',merchant.secret).update(hash).digest('hex')});
+  };
+  await expect(sandboxTransport(wire).query(merchant,query,510000)).rejects.toMatchObject({code:'SANDBOX_DISABLED'});
+  expect(calls).toBe(0);
+  const transport=sandboxTransport(wire,()=>true);
+  await expect(transport.query(merchant,query,510000)).resolves.toMatchObject({outcome:'SUCCEEDED'});
+  await expect(transport.query(merchant,query,510001)).rejects.toMatchObject({code:'SANDBOX_CONTRACT_INVALID'});
+  await expect(transport.query(fakeMerchant(),query,510000)).rejects.toMatchObject({code:'SANDBOX_CONTRACT_INVALID'});
+  await expect(transport.refund(merchant,refund)).resolves.toMatchObject({outcome:'SUCCEEDED'});
+  suppressSuccess=true;
+  await expect(transport.refund(merchant,refund)).resolves.toMatchObject({outcome:'UNCERTAIN'});
+  expect(calls).toBe(5);
+});
+
+test('B2-03 · GHN transport đối chiếu mã, trạng thái giao và COD qua truy vấn staging',async()=>{
+  const shop={id:812,token:randomBytes(24).toString('hex')};
+  const expected={orderCode:'QATEST',clientCode:'DAY001',codVnd:125000};
+  let status='delivery_fail',collected=false,transferred=false,shopId=shop.id,fail=false;
+  const actions=[];
+  const transport=sandboxTransport(async(url,options)=>{
+    const endpoint=new URL(url);
+    expect(endpoint.origin).toBe('https://dev-online-gateway.ghn.vn');
+    expect(options.headers.ShopId).toBe('812');
+    const action=endpoint.pathname.split('/').at(-1);
+    actions.push(action);
+    if(fail) return Response.json({code:502},{status:502});
+    if(action==='fee') return Response.json({code:200,data:{total:15000}});
+    if(action==='create') {
+      expect(JSON.parse(options.body)).toMatchObject({cod_amount:expected.codVnd,client_order_code:expected.clientCode});
+      return Response.json({code:200,data:{order_code:expected.orderCode}});
+    }
+    if(action==='detail') {
+      expect(options.method).toBe('GET');
+      expect(endpoint.searchParams.get('order_code')).toBe(expected.orderCode);
+      return Response.json({code:200,data:{shop_id:shopId,order_code:expected.orderCode,client_order_code:expected.clientCode,
+        status,cod_amount:expected.codVnd,is_cod_collected:collected,is_cod_transferred:transferred}});
+    }
+    return Response.json({code:200,data:[{order_code:expected.orderCode,result:action==='return'}]});
+  },()=>true);
+  const size={weight:500,length:24,width:18,height:18};
+  expect(await transport.fee(shop,{system:'TWO_LEVEL',wardId:12001,address:'10 Đường Mẫu, phường Mẫu'},size)).toBe(15000);
+  expect(await transport.create(shop,{clientCode:expected.clientCode,recipient:'Khách fixture',phone:'0900000000',
+    address:'10 Đường Mẫu',ward:'Phường Mẫu',province:'TP. Hồ Chí Minh',location:'TWO_LEVEL',
+    contents:'Đồ gia dụng mẫu',payer:'CUSTOMER',codVnd:expected.codVnd,size})).toBe(expected.orderCode);
+  expect(await transport.track(shop,expected)).toMatchObject({status:'FAILED',collected:false,transferred:false});
+  expect(await transport.change(shop,expected.orderCode,'cancel')).toBe(false);
+  expect(await transport.change(shop,expected.orderCode,'return')).toBe(true);
+  status='delivered';collected=true;transferred=true;
+  expect(await transport.track(shop,expected)).toMatchObject({status:'DELIVERED',collected:true,transferred:true});
+  shopId=813;
+  await expect(transport.track(shop,expected)).rejects.toMatchObject({code:'SANDBOX_CONTRACT_INVALID'});
+  fail=true;
+  await expect(transport.change(shop,expected.orderCode,'return')).rejects.toMatchObject({code:'SANDBOX_RECONCILE_REQUIRED'});
+  expect(actions).toEqual(['fee','create','detail','cancel','return','detail','detail','return']);
 });

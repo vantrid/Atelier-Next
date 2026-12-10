@@ -196,7 +196,14 @@ test('S5-08 · production chặn secret mẫu, adapter thử nghiệm và tài k
     ATELIER_DATABASE_URL:'postgresql://atelier_app:'+randomBytes(32).toString('hex')+'@127.0.0.1/atelier'};
   expect(()=>assertProductionEnvironment(env)).toThrow('PRODUCTION_SECRET_REQUIRED');
   env.ATELIER_EDGE_SECRET=randomBytes(32).toString('base64url');
-  expect(()=>assertProductionEnvironment({...env,ATELIER_AI_EGRESS:'groq-fixtures'})).toThrow('PRODUCTION_ADAPTERS_UNAPPROVED');
+  for(const egress of [undefined,'','groq-fixtures','groq-runtime','enabled','DISABLED']) {
+    expect(()=>assertProductionEnvironment({...env,ATELIER_AI_EGRESS:egress,GROQ_API_KEY:randomBytes(24).toString('hex')}))
+      .toThrow('PRODUCTION_ADAPTERS_UNAPPROVED');
+  }
+  for(const mocks of [undefined,'','1','true']) {
+    expect(()=>assertProductionEnvironment({...env,ATELIER_ENABLE_MOCKS:mocks})).toThrow('PRODUCTION_ADAPTERS_UNAPPROVED');
+  }
+  expect(()=>assertProductionEnvironment({...env,ATELIER_GROQ_LIVE:'1'})).toThrow('PRODUCTION_ADAPTERS_UNAPPROVED');
   expect(()=>assertProductionEnvironment({...env,ATELIER_PLATFORM_HOST:'atelier.localhost'})).toThrow('PRODUCTION_DOMAIN_REQUIRED');
   expect(()=>assertProductionEnvironment({...env,ATELIER_CONFIRMED_HOSTS:''})).toThrow('PRODUCTION_INGRESS_HOSTS_REQUIRED');
   expect(()=>assertProductionEnvironment({...env,ATELIER_DEBUG:'1'})).toThrow('PRODUCTION_DEBUG_DISABLED');

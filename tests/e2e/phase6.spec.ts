@@ -66,6 +66,50 @@ async function headingContrast(page:Page,screen:string) {
   expect(ratio,screen).toBeGreaterThanOrEqual(4.5);
   contrastSamples.push({screen,ratio});
 }
+test('C3-03 · tên truy cập, tương phản và điều hướng modal bằng bàn phím',async({browser})=>{
+  const observations=[];
+  for(const [shop,role] of [['nep','customer'],['bep','staff'],['moc','owner'],['atelier','admin']] as const) {
+    const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+    try {
+      await page.goto(web(shop,'/login'));
+      for(const label of ['Email','Mật khẩu']) await expect(page.getByLabel(label,{exact:true})).toBeEditable();
+      await expect.poll(async()=>page.getByRole('main').ariaSnapshot()).toContain('textbox "Email"');
+      await login(page,shop,role);
+      if(role==='customer') await page.goto(web(shop));
+      await headingContrast(page,'C3-03 '+role);
+      await page.keyboard.press('Tab');
+      const skip=page.getByRole('link',{name:role==='customer'?'Đến nội dung cửa hàng':'Đến nội dung quản lý',exact:true});
+      await expect(skip).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('main')).toBeFocused();
+      if(role==='customer') {
+        const trigger=page.getByRole('button',{name:'Trò chuyện AI',exact:true});
+        await trigger.focus();
+        await page.keyboard.press('Space');
+        const dialog=page.getByRole('dialog',{name:'Hội thoại tư vấn'});
+        await expect(dialog.getByRole('button',{name:'Đóng',exact:true})).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(dialog.getByRole('button',{name:'Hội thoại mới'})).toBeFocused();
+        await page.keyboard.press('Enter');
+        const composer=dialog.getByRole('textbox',{name:'Tin nhắn',exact:true});
+        await expect(composer).toBeEditable();
+        await expect(dialog.getByRole('log',{name:'Tin nhắn hội thoại'})).toHaveAttribute('aria-live','polite');
+        await expect.poll(async()=>dialog.ariaSnapshot()).toContain('textbox "Tin nhắn"');
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toBeFocused();
+      }
+      observations.push({role,shop,width:390,loginLabels:true,skipFocus:true,headingContrast:contrastSamples.at(-1)?.ratio,
+        chatKeyboard:role==='customer'?'PASS':'NOT APPLICABLE'});
+    } finally {await page.close();}
+  }
+  const folder=process.env.ATELIER_COMPLETION_EVIDENCE;
+  if(folder) {
+    await mkdir(folder,{recursive:true});
+    await writeFile(join(folder,'accessibility-follow-up.json'),JSON.stringify(observations,null,2)+'\n');
+  }
+});
+
 async function json<T>(page:Page,route:string):Promise<T> {
   return page.evaluate(async path=>{
     const response=await fetch('/api/'+path);

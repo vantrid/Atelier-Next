@@ -1,5 +1,9 @@
 # ATELIER
 
+Đọc [hồ sơ tổng hợp](ATELIER_MASTER_REPORT.md) cùng bàn giao lịch sử và CSV trước khi sửa. Từ 13/12/2026 chỉ cập nhật báo cáo, phản hồi, kiểm định và nhật ký phiên trong hồ sơ tổng hợp. Giữ các tài liệu cũ làm bằng chứng. Đồng bộ chương 22 với CSV rồi chạy `npm.cmd run verify:docs`. Ghi riêng checkpoint mã và dùng `git log -1` để nhận diện commit hồ sơ.
+
+Chủ nền tảng tự khởi động bằng `npm.cmd run trial` sau khi build. Giữ dữ liệu riêng trong .atelier/trial và tắt egress. Không chạy test tự động trên cụm người dùng này. Chờ trải nghiệm, chỉnh sửa và lệnh phát hành rõ ràng cùng các điều kiện bắt buộc. Không tự bắt đầu quy trình phát hành.
+
 Đọc [bàn giao](docs/handover/README.md) và [MASTER_CHECKLIST.csv](docs/completion/MASTER_CHECKLIST.csv) trước khi sửa. CSV là nguồn tiến độ chính thức. Giữ UTF-8 BOM, 12 cột, ID cũ và đường dẫn bằng chứng. Phân biệt fixture, loopback, sandbox và production. Khi kết thúc phiên, cập nhật công việc, kiểm thử đã chạy, phạm vi chưa kiểm, điều kiện BLOCKED và bước kế tiếp. Ghi checkpoint bằng Git. Xem `git log -1` và `git status -sb` để phân biệt commit với thay đổi chưa lưu.
 
 - Monorepo npm, Node 24, Next.js ở apps/web, NestJS API và worker ở apps/api, schema dùng chung ở packages/contracts. PostgreSQL dùng RLS bắt buộc, mỗi thao tác theo tenant chạy trong transaction đã bind. Tạo migration kế tiếp trong db/migrations, giữ nguyên checksum migration đã dùng.

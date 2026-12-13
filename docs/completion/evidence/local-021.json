@@ -1,0 +1,6754 @@
+{
+  "date": "2026-12-13",
+  "ref": "e5b29aaf194ef678628b08c12c05cf3d7fc55c93",
+  "version": "0.6.0-rc.3",
+  "scope": "Windows, loopback, synthetic, no provider egress",
+  "hashes": {
+    "core.json": "9dd9dcbc80be3944cfacf567a5e1708eace09323df7a08e1e00f5966d55d89bd",
+    "other.json": "5cdd090d177fe2843863eb4c13ac8fd911cdc7e6eaf3a8fd19c6fcc378504f51",
+    "phase6.json": "4e3378a778b733099c14af32d14eb20673e6cc7ae0a1fb30c31b672f339a30e5",
+    "ops.log": "0002c91db9799b421dd590ede2447651ebc1fd752e8445fdc03850e677350d22",
+    "agent-local.json": "13a1a99101b7cbaf5852fe1629026dacbe92004fcc45a7fe15411287090861c1",
+    "agent-transport.json": "b74ee807f01c4d13a66f05ca77ee8085312d7138ef145f8cc87b3af442e3820f",
+    "web.log": "e7d8133a286d9f6019f0107417f2912435eaaeca04a83ffec7901eee1255195b",
+    "edge.log": "36fc2d57345aa5f252f0629d6bc9d72ffc4ce002c96537a6f474f3679fbcba0d",
+    "ui.json": "87f48f8c9dbdb2ca1428b12efdbf5bab12a703c5cffdaa8af9fe2a28647ac7f5",
+    "accessibility-follow-up.json": "9dd17361077d68f7cd24066776c9ba6b9383b6df695e7523fa887b683280006f",
+    "final/fresh-tenant-drill.json": "05f1f3f24dc3d050ee08e61591f90aaf7d1a199a06ea5f1045315e473eb9e4a7",
+    "final/day-drill.json": "ad1412a3759683ee323bdf0f5e74480c466fd93edb32dcf9f766557204a0bf1e",
+    "trial.json": "e048e5b167c22e8c8e456b2dcb496ed97cd59e882863b1b872ef565663f2e45c",
+    "load.log": "0d68e8b1655fa2c4c6c559b17e14aa185516f8a64a52c4bf2f7b7b9389c85d6e",
+    "restore-drill.json": "dbe639c88cd76f8a71d0acab83d8d3ee64ef9c1922a4abbc525cc5b964532df5",
+    "staging.log": "ad8db485bd8ef9d2b25bf51886c8d619f059accb686b3fe98d3f83366498bc69",
+    "schema.json": "5cf13ccc21e12d1777e1a9d3a84b340a9960c4619bdac4a86fb2893e68ba3fa4",
+    "inventory.json": "0bd9765546b7a670d589c0fedcc05564beb5f4fd13af61f8548f3b835c08bedb",
+    "check-trial.mjs": "998ece7d76e4d4b839cf8f24987b4361bf412d2488cffe9a0dbf3707876ae5a9",
+    "schema.mjs": "d5aba6774ad744a428b9b9cd925a437d80efe2298e3c4fa7f2b98f85abd7ec4e"
+  },
+  "trial": [
+    {
+      "cycle": 1,
+      "host": "atelier",
+      "role": "admin",
+      "url": "http://atelier.localhost:3700/admin"
+    },
+    {
+      "cycle": 1,
+      "host": "bep",
+      "role": "owner",
+      "url": "http://bep.localhost:3700/owner"
+    },
+    {
+      "cycle": 1,
+      "host": "bep",
+      "role": "staff",
+      "url": "http://bep.localhost:3700/staff"
+    },
+    {
+      "cycle": 1,
+      "host": "bep",
+      "role": "customer",
+      "url": "http://bep.localhost:3700/account"
+    },
+    {
+      "cycle": 1,
+      "host": "moc",
+      "role": "owner",
+      "url": "http://moc.localhost:3700/owner"
+    },
+    {
+      "cycle": 1,
+      "host": "moc",
+      "role": "staff",
+      "url": "http://moc.localhost:3700/staff"
+    },
+    {
+      "cycle": 1,
+      "host": "moc",
+      "role": "customer",
+      "url": "http://moc.localhost:3700/account"
+    },
+    {
+      "cycle": 1,
+      "host": "nep",
+      "role": "owner",
+      "url": "http://nep.localhost:3700/owner"
+    },
+    {
+      "cycle": 1,
+      "host": "nep",
+      "role": "staff",
+      "url": "http://nep.localhost:3700/staff"
+    },
+    {
+      "cycle": 1,
+      "host": "nep",
+      "role": "customer",
+      "url": "http://nep.localhost:3700/account"
+    },
+    {
+      "cycle": 2,
+      "host": "atelier",
+      "role": "admin",
+      "url": "http://atelier.localhost:3700/admin"
+    },
+    {
+      "cycle": 2,
+      "host": "bep",
+      "role": "customer",
+      "url": "http://bep.localhost:3700/account"
+    },
+    {
+      "cycle": 2,
+      "host": "moc",
+      "role": "customer",
+      "url": "http://moc.localhost:3700/account"
+    },
+    {
+      "cycle": 2,
+      "host": "nep",
+      "role": "customer",
+      "url": "http://nep.localhost:3700/account"
+    }
+  ],
+  "restore": {
+    "engine": "PostgreSQL 18 portable",
+    "backupMs": 213,
+    "restoreMs": 1306,
+    "tenantRestoreMs": 107,
+    "snapshotAgeAtFullRestoreMs": 3333,
+    "fullTables": 94,
+    "tenantTables": 82,
+    "fixtureFiles": 8,
+    "checksumVerified": true,
+    "mediaChecksumMatches": true,
+    "invoicePreserved": true,
+    "otherTenantUnchanged": true,
+    "expiredConversationRemoved": true,
+    "rls": true
+  },
+  "fresh": {
+    "mode": "MOCK",
+    "fresh": true,
+    "stages": [
+      {
+        "name": "Tạo tenant sạch, kích hoạt owner, cấp quyền nhân viên và đăng ký khách",
+        "ms": 702,
+        "status": "PASS"
+      },
+      {
+        "name": "Chủ cửa hàng cập nhật thương hiệu đã bàn giao",
+        "ms": 31,
+        "status": "PASS"
+      },
+      {
+        "name": "Nhập hàng, tạo bản chuẩn bị và duyệt đăng",
+        "ms": 270,
+        "status": "PASS"
+      },
+      {
+        "name": "Tư vấn, người mua chọn SKU và xác nhận COD",
+        "ms": 197,
+        "status": "PASS"
+      },
+      {
+        "name": "Tồn thấp, đề xuất nhập và đơn tồn đọng theo lịch",
+        "ms": 609,
+        "status": "PASS"
+      },
+      {
+        "name": "Nhân viên giao hàng, AI đọc trạng thái và bàn giao ngoại lệ",
+        "ms": 214,
+        "status": "PASS"
+      },
+      {
+        "name": "Đổi trả và hoàn một phần trên cùng đơn COD",
+        "ms": 145,
+        "status": "PASS"
+      },
+      {
+        "name": "Lập nội dung, phê duyệt và ghi nhận Facebook mock",
+        "ms": 468,
+        "status": "PASS"
+      },
+      {
+        "name": "Cuối ngày tổng hợp và đề xuất bước tiếp theo",
+        "ms": 284,
+        "status": "PASS"
+      },
+      {
+        "name": "Nền tảng lập chứng từ SaaS riêng với tiền bán hàng",
+        "ms": 15,
+        "status": "PASS"
+      },
+      {
+        "name": "Đối soát SaaS, tồn và audit cùng tenant",
+        "ms": 159,
+        "status": "PASS"
+      }
+    ],
+    "total": 10,
+    "completed": 10,
+    "approvals": 2,
+    "handoffs": 1,
+    "measuredMs": 3094
+  },
+  "ui": [
+    {
+      "screen": "nep",
+      "width": 360,
+      "scrollWidth": 360,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "nep",
+      "width": 390,
+      "scrollWidth": 390,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "nep",
+      "width": 768,
+      "scrollWidth": 768,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "nep",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "nep",
+      "width": 1280,
+      "scrollWidth": 1280,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "nep",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "nep",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "moc",
+      "width": 360,
+      "scrollWidth": 360,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "moc",
+      "width": 390,
+      "scrollWidth": 390,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "moc",
+      "width": 768,
+      "scrollWidth": 768,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "moc",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "moc",
+      "width": 1280,
+      "scrollWidth": 1280,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "moc",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "moc",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "bep",
+      "width": 360,
+      "scrollWidth": 360,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "bep",
+      "width": 390,
+      "scrollWidth": 390,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "bep",
+      "width": 768,
+      "scrollWidth": 768,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "bep",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "bep",
+      "width": 1280,
+      "scrollWidth": 1280,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "bep",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "bep",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "staff",
+      "width": 360,
+      "scrollWidth": 360,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "staff",
+      "width": 390,
+      "scrollWidth": 390,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "staff",
+      "width": 768,
+      "scrollWidth": 768,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "staff",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "staff",
+      "width": 1280,
+      "scrollWidth": 1280,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "staff",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "staff",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "owner",
+      "width": 360,
+      "scrollWidth": 360,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "owner",
+      "width": 390,
+      "scrollWidth": 390,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "owner",
+      "width": 768,
+      "scrollWidth": 768,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "owner",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "owner",
+      "width": 1280,
+      "scrollWidth": 1280,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "owner",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "owner",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "admin",
+      "width": 360,
+      "scrollWidth": 360,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "admin",
+      "width": 390,
+      "scrollWidth": 390,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "admin",
+      "width": 768,
+      "scrollWidth": 768,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "admin",
+      "width": 1024,
+      "scrollWidth": 1024,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "admin",
+      "width": 1280,
+      "scrollWidth": 1280,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "admin",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "reducedMotion": true,
+      "skipLink": true
+    },
+    {
+      "screen": "admin",
+      "width": 1920,
+      "scrollWidth": 1920,
+      "reducedMotion": true,
+      "skipLink": true
+    }
+  ],
+  "a11y": [
+    {
+      "role": "customer",
+      "shop": "nep",
+      "width": 390,
+      "loginLabels": true,
+      "skipFocus": true,
+      "headingContrast": 11.84,
+      "chatKeyboard": "PASS"
+    },
+    {
+      "role": "staff",
+      "shop": "bep",
+      "width": 390,
+      "loginLabels": true,
+      "skipFocus": true,
+      "headingContrast": 14.07,
+      "chatKeyboard": "NOT APPLICABLE"
+    },
+    {
+      "role": "owner",
+      "shop": "moc",
+      "width": 390,
+      "loginLabels": true,
+      "skipFocus": true,
+      "headingContrast": 14.28,
+      "chatKeyboard": "NOT APPLICABLE"
+    },
+    {
+      "role": "admin",
+      "shop": "atelier",
+      "width": 390,
+      "loginLabels": true,
+      "skipFocus": true,
+      "headingContrast": 14.28,
+      "chatKeyboard": "NOT APPLICABLE"
+    }
+  ],
+  "load": {
+    "host": {
+      "cpu": "Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+      "logicalCpus": 8,
+      "ramMiB": 8029,
+      "os": "10.0.22621",
+      "node": "v24.19.0"
+    },
+    "footprint": {
+      "shops": 3,
+      "products": 7,
+      "skus": 13,
+      "customers": 3,
+      "orders": 3,
+      "postgres": "18.7"
+    },
+    "method": "Closed-loop HTTP trên 127.0.0.1, think time 85 ms, cửa sổ 8,5 giây, warmup mỗi route",
+    "mockDelayMs": 35,
+    "liveRequests": 0,
+    "sse": [
+      {
+        "shop": "nep",
+        "firstSnapshotMs": 37
+      },
+      {
+        "shop": "moc",
+        "firstSnapshotMs": 10
+      },
+      {
+        "shop": "bep",
+        "firstSnapshotMs": 8
+      }
+    ],
+    "stages": [
+      {
+        "concurrency": 10,
+        "elapsedMs": 8630,
+        "requests": 633,
+        "throughput": 73.4,
+        "hostMemoryGuardTriggered": false,
+        "errorRatePercent": 0,
+        "errors": {},
+        "p50": 39,
+        "p95": 118,
+        "p99": 186,
+        "cpuPercent": 12.3,
+        "peakHostUsedRamMiB": 6000,
+        "connectionsPeak": 14,
+        "dbProbeMs": {
+          "p50": 2,
+          "p95": 4,
+          "p99": 4
+        },
+        "queuePeak": 6,
+        "queueAtEnd": 0,
+        "queueReportsAccepted": 6,
+        "queueReportsCompleted": 6,
+        "workerReportsPerSecond": 0.7,
+        "mockWorkflowEndToEndMs": {
+          "p50": 3626,
+          "p95": 4135,
+          "p99": 4135
+        },
+        "usageByKind": [
+          {
+            "usage_kind": "MOCK",
+            "entries": 6,
+            "inputTokens": null,
+            "outputTokens": null
+          }
+        ],
+        "byRoute": [
+          {
+            "name": "Cart API",
+            "requests": 48,
+            "error": 0,
+            "p50": 25,
+            "p95": 72,
+            "p99": 84
+          },
+          {
+            "name": "Image",
+            "requests": 50,
+            "error": 0,
+            "p50": 26,
+            "p95": 77,
+            "p99": 127
+          },
+          {
+            "name": "Catalog",
+            "requests": 47,
+            "error": 0,
+            "p50": 38,
+            "p95": 77,
+            "p99": 148
+          },
+          {
+            "name": "Search",
+            "requests": 47,
+            "error": 0,
+            "p50": 71,
+            "p95": 158,
+            "p99": 197
+          },
+          {
+            "name": "Checkout view",
+            "requests": 47,
+            "error": 0,
+            "p50": 49,
+            "p95": 131,
+            "p99": 154
+          },
+          {
+            "name": "Product detail",
+            "requests": 49,
+            "error": 0,
+            "p50": 65,
+            "p95": 170,
+            "p99": 192
+          },
+          {
+            "name": "Order API",
+            "requests": 49,
+            "error": 0,
+            "p50": 25,
+            "p95": 78,
+            "p99": 158
+          },
+          {
+            "name": "Staff orders",
+            "requests": 48,
+            "error": 0,
+            "p50": 25,
+            "p95": 61,
+            "p99": 164
+          },
+          {
+            "name": "Staff portal",
+            "requests": 48,
+            "error": 0,
+            "p50": 33,
+            "p95": 96,
+            "p99": 173
+          },
+          {
+            "name": "Storefront",
+            "requests": 48,
+            "error": 0,
+            "p50": 47,
+            "p95": 158,
+            "p99": 216
+          },
+          {
+            "name": "Cart update",
+            "requests": 1,
+            "error": 0,
+            "p50": 191,
+            "p95": 191,
+            "p99": 191
+          },
+          {
+            "name": "Owner service",
+            "requests": 49,
+            "error": 0,
+            "p50": 31,
+            "p95": 81,
+            "p99": 122
+          },
+          {
+            "name": "Checkout quote",
+            "requests": 1,
+            "error": 0,
+            "p50": 150,
+            "p95": 150,
+            "p99": 150
+          },
+          {
+            "name": "Owner dashboard",
+            "requests": 47,
+            "error": 0,
+            "p50": 48,
+            "p95": 145,
+            "p99": 199
+          },
+          {
+            "name": "Checkout confirm",
+            "requests": 1,
+            "error": 0,
+            "p50": 128,
+            "p95": 128,
+            "p99": 128
+          },
+          {
+            "name": "Queue report",
+            "requests": 6,
+            "error": 0,
+            "p50": 14,
+            "p95": 60,
+            "p99": 60
+          },
+          {
+            "name": "Platform billing",
+            "requests": 15,
+            "error": 0,
+            "p50": 31,
+            "p95": 56,
+            "p99": 56
+          },
+          {
+            "name": "Platform overview",
+            "requests": 16,
+            "error": 0,
+            "p50": 47,
+            "p95": 89,
+            "p99": 89
+          },
+          {
+            "name": "Queue monitor",
+            "requests": 16,
+            "error": 0,
+            "p50": 34,
+            "p95": 70,
+            "p99": 70
+          }
+        ]
+      },
+      {
+        "concurrency": 25,
+        "elapsedMs": 8620,
+        "requests": 1308,
+        "throughput": 151.7,
+        "hostMemoryGuardTriggered": false,
+        "errorRatePercent": 0,
+        "errors": {},
+        "p50": 62,
+        "p95": 202,
+        "p99": 290,
+        "cpuPercent": 18.9,
+        "peakHostUsedRamMiB": 6245,
+        "connectionsPeak": 14,
+        "dbProbeMs": {
+          "p50": 1,
+          "p95": 4,
+          "p99": 4
+        },
+        "queuePeak": 6,
+        "queueAtEnd": 0,
+        "queueReportsAccepted": 6,
+        "queueReportsCompleted": 6,
+        "workerReportsPerSecond": 0.7,
+        "mockWorkflowEndToEndMs": {
+          "p50": 3406,
+          "p95": 3855,
+          "p99": 3855
+        },
+        "usageByKind": [
+          {
+            "usage_kind": "MOCK",
+            "entries": 6,
+            "inputTokens": null,
+            "outputTokens": null
+          }
+        ],
+        "byRoute": [
+          {
+            "name": "Cart API",
+            "requests": 100,
+            "error": 0,
+            "p50": 37,
+            "p95": 132,
+            "p99": 137
+          },
+          {
+            "name": "Staff orders",
+            "requests": 100,
+            "error": 0,
+            "p50": 37,
+            "p95": 105,
+            "p99": 132
+          },
+          {
+            "name": "Image",
+            "requests": 100,
+            "error": 0,
+            "p50": 34,
+            "p95": 117,
+            "p99": 192
+          },
+          {
+            "name": "Order API",
+            "requests": 98,
+            "error": 0,
+            "p50": 38,
+            "p95": 102,
+            "p99": 185
+          },
+          {
+            "name": "Catalog",
+            "requests": 100,
+            "error": 0,
+            "p50": 37,
+            "p95": 114,
+            "p99": 139
+          },
+          {
+            "name": "Owner service",
+            "requests": 99,
+            "error": 0,
+            "p50": 44,
+            "p95": 137,
+            "p99": 194
+          },
+          {
+            "name": "Cart update",
+            "requests": 1,
+            "error": 0,
+            "p50": 101,
+            "p95": 101,
+            "p99": 101
+          },
+          {
+            "name": "Storefront",
+            "requests": 100,
+            "error": 0,
+            "p50": 105,
+            "p95": 243,
+            "p99": 310
+          },
+          {
+            "name": "Staff portal",
+            "requests": 101,
+            "error": 0,
+            "p50": 83,
+            "p95": 182,
+            "p99": 249
+          },
+          {
+            "name": "Owner dashboard",
+            "requests": 101,
+            "error": 0,
+            "p50": 77,
+            "p95": 214,
+            "p99": 265
+          },
+          {
+            "name": "Checkout view",
+            "requests": 102,
+            "error": 0,
+            "p50": 73,
+            "p95": 206,
+            "p99": 289
+          },
+          {
+            "name": "Search",
+            "requests": 99,
+            "error": 0,
+            "p50": 99,
+            "p95": 272,
+            "p99": 310
+          },
+          {
+            "name": "Checkout quote",
+            "requests": 1,
+            "error": 0,
+            "p50": 51,
+            "p95": 51,
+            "p99": 51
+          },
+          {
+            "name": "Product detail",
+            "requests": 102,
+            "error": 0,
+            "p50": 109,
+            "p95": 283,
+            "p99": 350
+          },
+          {
+            "name": "Checkout confirm",
+            "requests": 1,
+            "error": 0,
+            "p50": 60,
+            "p95": 60,
+            "p99": 60
+          },
+          {
+            "name": "Platform billing",
+            "requests": 32,
+            "error": 0,
+            "p50": 52,
+            "p95": 149,
+            "p99": 194
+          },
+          {
+            "name": "Queue monitor",
+            "requests": 33,
+            "error": 0,
+            "p50": 26,
+            "p95": 92,
+            "p99": 103
+          },
+          {
+            "name": "Platform overview",
+            "requests": 32,
+            "error": 0,
+            "p50": 63,
+            "p95": 213,
+            "p99": 271
+          },
+          {
+            "name": "Queue report",
+            "requests": 6,
+            "error": 0,
+            "p50": 20,
+            "p95": 99,
+            "p99": 99
+          }
+        ]
+      },
+      {
+        "concurrency": 50,
+        "elapsedMs": 8662,
+        "requests": 1965,
+        "throughput": 226.9,
+        "hostMemoryGuardTriggered": false,
+        "errorRatePercent": 0,
+        "errors": {},
+        "p50": 117,
+        "p95": 278,
+        "p99": 334,
+        "cpuPercent": 18.1,
+        "peakHostUsedRamMiB": 6478,
+        "connectionsPeak": 14,
+        "dbProbeMs": {
+          "p50": 1,
+          "p95": 5,
+          "p99": 5
+        },
+        "queuePeak": 6,
+        "queueAtEnd": 0,
+        "queueReportsAccepted": 6,
+        "queueReportsCompleted": 6,
+        "workerReportsPerSecond": 0.7,
+        "mockWorkflowEndToEndMs": {
+          "p50": 3333,
+          "p95": 3815,
+          "p99": 3815
+        },
+        "usageByKind": [
+          {
+            "usage_kind": "MOCK",
+            "entries": 6,
+            "inputTokens": null,
+            "outputTokens": null
+          }
+        ],
+        "byRoute": [
+          {
+            "name": "Queue monitor",
+            "requests": 51,
+            "error": 0,
+            "p50": 59,
+            "p95": 101,
+            "p99": 179
+          },
+          {
+            "name": "Staff orders",
+            "requests": 151,
+            "error": 0,
+            "p50": 69,
+            "p95": 158,
+            "p99": 232
+          },
+          {
+            "name": "Cart API",
+            "requests": 150,
+            "error": 0,
+            "p50": 68,
+            "p95": 123,
+            "p99": 227
+          },
+          {
+            "name": "Catalog",
+            "requests": 148,
+            "error": 0,
+            "p50": 71,
+            "p95": 155,
+            "p99": 226
+          },
+          {
+            "name": "Order API",
+            "requests": 150,
+            "error": 0,
+            "p50": 68,
+            "p95": 159,
+            "p99": 230
+          },
+          {
+            "name": "Image",
+            "requests": 151,
+            "error": 0,
+            "p50": 66,
+            "p95": 159,
+            "p99": 229
+          },
+          {
+            "name": "Platform billing",
+            "requests": 50,
+            "error": 0,
+            "p50": 74,
+            "p95": 159,
+            "p99": 217
+          },
+          {
+            "name": "Owner service",
+            "requests": 149,
+            "error": 0,
+            "p50": 74,
+            "p95": 133,
+            "p99": 233
+          },
+          {
+            "name": "Cart update",
+            "requests": 1,
+            "error": 0,
+            "p50": 257,
+            "p95": 257,
+            "p99": 257
+          },
+          {
+            "name": "Staff portal",
+            "requests": 150,
+            "error": 0,
+            "p50": 154,
+            "p95": 249,
+            "p99": 327
+          },
+          {
+            "name": "Owner dashboard",
+            "requests": 151,
+            "error": 0,
+            "p50": 155,
+            "p95": 278,
+            "p99": 329
+          },
+          {
+            "name": "Search",
+            "requests": 151,
+            "error": 0,
+            "p50": 175,
+            "p95": 281,
+            "p99": 361
+          },
+          {
+            "name": "Storefront",
+            "requests": 153,
+            "error": 0,
+            "p50": 187,
+            "p95": 293,
+            "p99": 360
+          },
+          {
+            "name": "Checkout view",
+            "requests": 151,
+            "error": 0,
+            "p50": 176,
+            "p95": 294,
+            "p99": 358
+          },
+          {
+            "name": "Checkout quote",
+            "requests": 1,
+            "error": 0,
+            "p50": 64,
+            "p95": 64,
+            "p99": 64
+          },
+          {
+            "name": "Platform overview",
+            "requests": 50,
+            "error": 0,
+            "p50": 187,
+            "p95": 299,
+            "p99": 330
+          },
+          {
+            "name": "Product detail",
+            "requests": 150,
+            "error": 0,
+            "p50": 224,
+            "p95": 364,
+            "p99": 384
+          },
+          {
+            "name": "Checkout confirm",
+            "requests": 1,
+            "error": 0,
+            "p50": 97,
+            "p95": 97,
+            "p99": 97
+          },
+          {
+            "name": "Queue report",
+            "requests": 6,
+            "error": 0,
+            "p50": 69,
+            "p95": 121,
+            "p99": 121
+          }
+        ]
+      }
+    ],
+    "abortedByHostMemory": false,
+    "memorySamples": [
+      {
+        "label": "idle-before",
+        "hostFreeMiB": 1720,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149514461,
+            "rss": 138289152,
+            "heapUsed": 53722680,
+            "heapTotal": 104615936
+          },
+          {
+            "role": "next",
+            "at": 1797149514688,
+            "rss": 166514688,
+            "heapUsed": 51006984,
+            "heapTotal": 119226368
+          },
+          {
+            "role": "worker",
+            "at": 1797149514805,
+            "rss": 113639424,
+            "heapUsed": 35630096,
+            "heapTotal": 60837888
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 17272832,
+            "PrivateMemorySize64": 5279744
+          },
+          {
+            "WorkingSet64": 11243520,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24018944,
+            "PrivateMemorySize64": 7806976
+          },
+          {
+            "WorkingSet64": 11694080,
+            "PrivateMemorySize64": 3649536
+          },
+          {
+            "WorkingSet64": 10821632,
+            "PrivateMemorySize64": 3108864
+          },
+          {
+            "WorkingSet64": 22601728,
+            "PrivateMemorySize64": 7671808
+          },
+          {
+            "WorkingSet64": 22343680,
+            "PrivateMemorySize64": 7553024
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11468800,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 21962752,
+            "PrivateMemorySize64": 7217152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 22757376,
+            "PrivateMemorySize64": 7680000
+          }
+        ],
+        "driver": {
+          "rss": 69292032,
+          "heapTotal": 16551936,
+          "heapUsed": 13707864,
+          "external": 4669416,
+          "arrayBuffers": 513656
+        }
+      },
+      {
+        "label": "sse-round-0",
+        "hostFreeMiB": 1697,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149519769,
+            "rss": 145539072,
+            "heapUsed": 42824072,
+            "heapTotal": 105140224
+          },
+          {
+            "role": "next",
+            "at": 1797149520004,
+            "rss": 168161280,
+            "heapUsed": 64883856,
+            "heapTotal": 119894016
+          },
+          {
+            "role": "worker",
+            "at": 1797149519360,
+            "rss": 120594432,
+            "heapUsed": 30779736,
+            "heapTotal": 63721472
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 17289216,
+            "PrivateMemorySize64": 5226496
+          },
+          {
+            "WorkingSet64": 11288576,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24051712,
+            "PrivateMemorySize64": 7806976
+          },
+          {
+            "WorkingSet64": 11694080,
+            "PrivateMemorySize64": 3649536
+          },
+          {
+            "WorkingSet64": 10821632,
+            "PrivateMemorySize64": 3108864
+          },
+          {
+            "WorkingSet64": 23232512,
+            "PrivateMemorySize64": 7680000
+          },
+          {
+            "WorkingSet64": 22921216,
+            "PrivateMemorySize64": 7909376
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11468800,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22122496,
+            "PrivateMemorySize64": 7233536
+          },
+          {
+            "WorkingSet64": 20303872,
+            "PrivateMemorySize64": 5791744
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23293952,
+            "PrivateMemorySize64": 7663616
+          }
+        ],
+        "driver": {
+          "rss": 69357568,
+          "heapTotal": 15503360,
+          "heapUsed": 13464160,
+          "external": 4491298,
+          "arrayBuffers": 335498
+        }
+      },
+      {
+        "label": "sse-round-1",
+        "hostFreeMiB": 1762,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149524300,
+            "rss": 104710144,
+            "heapUsed": 36191248,
+            "heapTotal": 37769216
+          },
+          {
+            "role": "next",
+            "at": 1797149524564,
+            "rss": 122912768,
+            "heapUsed": 48520432,
+            "heapTotal": 51736576
+          },
+          {
+            "role": "worker",
+            "at": 1797149524657,
+            "rss": 89800704,
+            "heapUsed": 25046024,
+            "heapTotal": 27283456
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20090880,
+            "PrivateMemorySize64": 5619712
+          },
+          {
+            "WorkingSet64": 17297408,
+            "PrivateMemorySize64": 5226496
+          },
+          {
+            "WorkingSet64": 11325440,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24068096,
+            "PrivateMemorySize64": 7806976
+          },
+          {
+            "WorkingSet64": 11694080,
+            "PrivateMemorySize64": 3649536
+          },
+          {
+            "WorkingSet64": 10821632,
+            "PrivateMemorySize64": 3108864
+          },
+          {
+            "WorkingSet64": 23265280,
+            "PrivateMemorySize64": 7680000
+          },
+          {
+            "WorkingSet64": 22929408,
+            "PrivateMemorySize64": 7909376
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11468800,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22147072,
+            "PrivateMemorySize64": 7233536
+          },
+          {
+            "WorkingSet64": 20320256,
+            "PrivateMemorySize64": 5791744
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23326720,
+            "PrivateMemorySize64": 7663616
+          }
+        ],
+        "driver": {
+          "rss": 69439488,
+          "heapTotal": 15503360,
+          "heapUsed": 13896208,
+          "external": 4502756,
+          "arrayBuffers": 346956
+        }
+      },
+      {
+        "label": "sse-round-2",
+        "hostFreeMiB": 2272,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149528837,
+            "rss": 106131456,
+            "heapUsed": 37410208,
+            "heapTotal": 41701376
+          },
+          {
+            "role": "next",
+            "at": 1797149529104,
+            "rss": 124956672,
+            "heapUsed": 48981408,
+            "heapTotal": 51736576
+          },
+          {
+            "role": "worker",
+            "at": 1797149529200,
+            "rss": 94191616,
+            "heapUsed": 26628080,
+            "heapTotal": 31477760
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20140032,
+            "PrivateMemorySize64": 5619712
+          },
+          {
+            "WorkingSet64": 17297408,
+            "PrivateMemorySize64": 5226496
+          },
+          {
+            "WorkingSet64": 11370496,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24088576,
+            "PrivateMemorySize64": 7806976
+          },
+          {
+            "WorkingSet64": 11694080,
+            "PrivateMemorySize64": 3649536
+          },
+          {
+            "WorkingSet64": 10821632,
+            "PrivateMemorySize64": 3108864
+          },
+          {
+            "WorkingSet64": 23289856,
+            "PrivateMemorySize64": 7680000
+          },
+          {
+            "WorkingSet64": 22970368,
+            "PrivateMemorySize64": 7909376
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11468800,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22163456,
+            "PrivateMemorySize64": 7233536
+          },
+          {
+            "WorkingSet64": 20381696,
+            "PrivateMemorySize64": 5791744
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23359488,
+            "PrivateMemorySize64": 7663616
+          }
+        ],
+        "driver": {
+          "rss": 69505024,
+          "heapTotal": 15765504,
+          "heapUsed": 13571056,
+          "external": 4489078,
+          "arrayBuffers": 333278
+        }
+      },
+      {
+        "label": "sse-round-3",
+        "hostFreeMiB": 2268,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149534129,
+            "rss": 106991616,
+            "heapUsed": 37539176,
+            "heapTotal": 40914944
+          },
+          {
+            "role": "next",
+            "at": 1797149533645,
+            "rss": 125071360,
+            "heapUsed": 49943248,
+            "heapTotal": 54882304
+          },
+          {
+            "role": "worker",
+            "at": 1797149533739,
+            "rss": 98881536,
+            "heapUsed": 30345904,
+            "heapTotal": 37244928
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20176896,
+            "PrivateMemorySize64": 5619712
+          },
+          {
+            "WorkingSet64": 17297408,
+            "PrivateMemorySize64": 5226496
+          },
+          {
+            "WorkingSet64": 11411456,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24104960,
+            "PrivateMemorySize64": 7806976
+          },
+          {
+            "WorkingSet64": 11694080,
+            "PrivateMemorySize64": 3649536
+          },
+          {
+            "WorkingSet64": 10821632,
+            "PrivateMemorySize64": 3108864
+          },
+          {
+            "WorkingSet64": 23334912,
+            "PrivateMemorySize64": 7680000
+          },
+          {
+            "WorkingSet64": 23007232,
+            "PrivateMemorySize64": 7909376
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11468800,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22192128,
+            "PrivateMemorySize64": 7233536
+          },
+          {
+            "WorkingSet64": 20418560,
+            "PrivateMemorySize64": 5791744
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23379968,
+            "PrivateMemorySize64": 7663616
+          }
+        ],
+        "driver": {
+          "rss": 69525504,
+          "heapTotal": 15765504,
+          "heapUsed": 13919928,
+          "external": 4500536,
+          "arrayBuffers": 344736
+        }
+      },
+      {
+        "label": "sse-round-4",
+        "hostFreeMiB": 2232,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149538689,
+            "rss": 107200512,
+            "heapUsed": 38821672,
+            "heapTotal": 43798528
+          },
+          {
+            "role": "next",
+            "at": 1797149538953,
+            "rss": 126115840,
+            "heapUsed": 50233848,
+            "heapTotal": 53309440
+          },
+          {
+            "role": "worker",
+            "at": 1797149539047,
+            "rss": 102391808,
+            "heapUsed": 30794896,
+            "heapTotal": 46682112
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20217856,
+            "PrivateMemorySize64": 5619712
+          },
+          {
+            "WorkingSet64": 17297408,
+            "PrivateMemorySize64": 5226496
+          },
+          {
+            "WorkingSet64": 11452416,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24129536,
+            "PrivateMemorySize64": 7806976
+          },
+          {
+            "WorkingSet64": 11694080,
+            "PrivateMemorySize64": 3649536
+          },
+          {
+            "WorkingSet64": 10821632,
+            "PrivateMemorySize64": 3108864
+          },
+          {
+            "WorkingSet64": 23355392,
+            "PrivateMemorySize64": 7680000
+          },
+          {
+            "WorkingSet64": 23031808,
+            "PrivateMemorySize64": 7909376
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11468800,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22200320,
+            "PrivateMemorySize64": 7233536
+          },
+          {
+            "WorkingSet64": 20443136,
+            "PrivateMemorySize64": 5791744
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23392256,
+            "PrivateMemorySize64": 7663616
+          }
+        ],
+        "driver": {
+          "rss": 69619712,
+          "heapTotal": 15765504,
+          "heapUsed": 14277200,
+          "external": 4511995,
+          "arrayBuffers": 356195
+        }
+      },
+      {
+        "label": "sse-round-5",
+        "hostFreeMiB": 2176,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149543226,
+            "rss": 109359104,
+            "heapUsed": 39397144,
+            "heapTotal": 41439232
+          },
+          {
+            "role": "next",
+            "at": 1797149543478,
+            "rss": 125558784,
+            "heapUsed": 50612712,
+            "heapTotal": 53309440
+          },
+          {
+            "role": "worker",
+            "at": 1797149543586,
+            "rss": 107114496,
+            "heapUsed": 29851744,
+            "heapTotal": 46682112
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20254720,
+            "PrivateMemorySize64": 5619712
+          },
+          {
+            "WorkingSet64": 17231872,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11497472,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24084480,
+            "PrivateMemorySize64": 7692288
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23314432,
+            "PrivateMemorySize64": 7565312
+          },
+          {
+            "WorkingSet64": 22986752,
+            "PrivateMemorySize64": 7794688
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11915264,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22249472,
+            "PrivateMemorySize64": 7192576
+          },
+          {
+            "WorkingSet64": 20480000,
+            "PrivateMemorySize64": 5791744
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23347200,
+            "PrivateMemorySize64": 7548928
+          }
+        ],
+        "driver": {
+          "rss": 69709824,
+          "heapTotal": 15765504,
+          "heapUsed": 13816456,
+          "external": 4499190,
+          "arrayBuffers": 343390
+        }
+      },
+      {
+        "label": "sse-round-6",
+        "hostFreeMiB": 2162,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149548521,
+            "rss": 109129728,
+            "heapUsed": 40131120,
+            "heapTotal": 43274240
+          },
+          {
+            "role": "next",
+            "at": 1797149548751,
+            "rss": 125988864,
+            "heapUsed": 51613832,
+            "heapTotal": 55930880
+          },
+          {
+            "role": "worker",
+            "at": 1797149548113,
+            "rss": 107327488,
+            "heapUsed": 34019664,
+            "heapTotal": 46682112
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20324352,
+            "PrivateMemorySize64": 5619712
+          },
+          {
+            "WorkingSet64": 17240064,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11538432,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24121344,
+            "PrivateMemorySize64": 7692288
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23351296,
+            "PrivateMemorySize64": 7565312
+          },
+          {
+            "WorkingSet64": 23040000,
+            "PrivateMemorySize64": 7794688
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11915264,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22327296,
+            "PrivateMemorySize64": 7458816
+          },
+          {
+            "WorkingSet64": 20459520,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23388160,
+            "PrivateMemorySize64": 7548928
+          }
+        ],
+        "driver": {
+          "rss": 69378048,
+          "heapTotal": 15765504,
+          "heapUsed": 14178568,
+          "external": 4510649,
+          "arrayBuffers": 354849
+        }
+      },
+      {
+        "label": "sse-round-7",
+        "hostFreeMiB": 2153,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149553050,
+            "rss": 109674496,
+            "heapUsed": 41324944,
+            "heapTotal": 43012096
+          },
+          {
+            "role": "next",
+            "at": 1797149553270,
+            "rss": 126730240,
+            "heapUsed": 51144816,
+            "heapTotal": 54620160
+          },
+          {
+            "role": "worker",
+            "at": 1797149553398,
+            "rss": 109563904,
+            "heapUsed": 31701024,
+            "heapTotal": 63459328
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20275200,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17240064,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11579392,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24129536,
+            "PrivateMemorySize64": 7692288
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23379968,
+            "PrivateMemorySize64": 7565312
+          },
+          {
+            "WorkingSet64": 23056384,
+            "PrivateMemorySize64": 7794688
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11915264,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22335488,
+            "PrivateMemorySize64": 7458816
+          },
+          {
+            "WorkingSet64": 20492288,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23400448,
+            "PrivateMemorySize64": 7548928
+          }
+        ],
+        "driver": {
+          "rss": 69488640,
+          "heapTotal": 15765504,
+          "heapUsed": 14093520,
+          "external": 4491624,
+          "arrayBuffers": 335824
+        }
+      },
+      {
+        "label": "sse-round-8",
+        "hostFreeMiB": 2252,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149557573,
+            "rss": 111550464,
+            "heapUsed": 42007336,
+            "heapTotal": 43798528
+          },
+          {
+            "role": "next",
+            "at": 1797149557809,
+            "rss": 126754816,
+            "heapUsed": 51628096,
+            "heapTotal": 53833728
+          },
+          {
+            "role": "worker",
+            "at": 1797149557935,
+            "rss": 115175424,
+            "heapUsed": 29726472,
+            "heapTotal": 63459328
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20307968,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17240064,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11616256,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24145920,
+            "PrivateMemorySize64": 7692288
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23400448,
+            "PrivateMemorySize64": 7565312
+          },
+          {
+            "WorkingSet64": 23068672,
+            "PrivateMemorySize64": 7794688
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11915264,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22355968,
+            "PrivateMemorySize64": 7458816
+          },
+          {
+            "WorkingSet64": 20516864,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23416832,
+            "PrivateMemorySize64": 7548928
+          }
+        ],
+        "driver": {
+          "rss": 69513216,
+          "heapTotal": 15765504,
+          "heapUsed": 14170280,
+          "external": 4503083,
+          "arrayBuffers": 347283
+        }
+      },
+      {
+        "label": "sse-round-9",
+        "hostFreeMiB": 2238,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149562887,
+            "rss": 111988736,
+            "heapUsed": 36564408,
+            "heapTotal": 44847104
+          },
+          {
+            "role": "next",
+            "at": 1797149562358,
+            "rss": 126857216,
+            "heapUsed": 52126648,
+            "heapTotal": 54358016
+          },
+          {
+            "role": "worker",
+            "at": 1797149562484,
+            "rss": 120692736,
+            "heapUsed": 36760728,
+            "heapTotal": 63459328
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20336640,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17240064,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11665408,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24158208,
+            "PrivateMemorySize64": 7692288
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23416832,
+            "PrivateMemorySize64": 7565312
+          },
+          {
+            "WorkingSet64": 23097344,
+            "PrivateMemorySize64": 7794688
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11915264,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22388736,
+            "PrivateMemorySize64": 7458816
+          },
+          {
+            "WorkingSet64": 20541440,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23433216,
+            "PrivateMemorySize64": 7548928
+          }
+        ],
+        "driver": {
+          "rss": 69541888,
+          "heapTotal": 17076224,
+          "heapUsed": 13697688,
+          "external": 4488831,
+          "arrayBuffers": 333031
+        }
+      },
+      {
+        "label": "sse-round-10",
+        "hostFreeMiB": 2339,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149567447,
+            "rss": 112115712,
+            "heapUsed": 37247600,
+            "heapTotal": 43798528
+          },
+          {
+            "role": "next",
+            "at": 1797149567667,
+            "rss": 127127552,
+            "heapUsed": 53074328,
+            "heapTotal": 57765888
+          },
+          {
+            "role": "worker",
+            "at": 1797149567762,
+            "rss": 121729024,
+            "heapUsed": 37850464,
+            "heapTotal": 63459328
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20348928,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17240064,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11702272,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24170496,
+            "PrivateMemorySize64": 7692288
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23437312,
+            "PrivateMemorySize64": 7565312
+          },
+          {
+            "WorkingSet64": 23105536,
+            "PrivateMemorySize64": 7794688
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11915264,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22396928,
+            "PrivateMemorySize64": 7458816
+          },
+          {
+            "WorkingSet64": 20557824,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23445504,
+            "PrivateMemorySize64": 7548928
+          }
+        ],
+        "driver": {
+          "rss": 69554176,
+          "heapTotal": 17076224,
+          "heapUsed": 14042456,
+          "external": 4500290,
+          "arrayBuffers": 344490
+        }
+      },
+      {
+        "label": "sse-round-11",
+        "hostFreeMiB": 2345,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149571989,
+            "rss": 111964160,
+            "heapUsed": 38346904,
+            "heapTotal": 44847104
+          },
+          {
+            "role": "next",
+            "at": 1797149572223,
+            "rss": 128393216,
+            "heapUsed": 53304152,
+            "heapTotal": 56193024
+          },
+          {
+            "role": "worker",
+            "at": 1797149572314,
+            "rss": 122544128,
+            "heapUsed": 36704088,
+            "heapTotal": 66080768
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20369408,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17240064,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11743232,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24309760,
+            "PrivateMemorySize64": 7798784
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23461888,
+            "PrivateMemorySize64": 7565312
+          },
+          {
+            "WorkingSet64": 23117824,
+            "PrivateMemorySize64": 7794688
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 11915264,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22372352,
+            "PrivateMemorySize64": 7385088
+          },
+          {
+            "WorkingSet64": 20578304,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10911744,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23474176,
+            "PrivateMemorySize64": 7548928
+          }
+        ],
+        "driver": {
+          "rss": 69709824,
+          "heapTotal": 17076224,
+          "heapUsed": 14391840,
+          "external": 4511749,
+          "arrayBuffers": 355949
+        }
+      },
+      {
+        "label": "sse-round-12",
+        "hostFreeMiB": 2337,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149577287,
+            "rss": 112218112,
+            "heapUsed": 38913592,
+            "heapTotal": 43798528
+          },
+          {
+            "role": "next",
+            "at": 1797149576765,
+            "rss": 128614400,
+            "heapUsed": 53641320,
+            "heapTotal": 56717312
+          },
+          {
+            "role": "worker",
+            "at": 1797149576860,
+            "rss": 126492672,
+            "heapUsed": 22889384,
+            "heapTotal": 98586624
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20406272,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17244160,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11792384,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24330240,
+            "PrivateMemorySize64": 7798784
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23478272,
+            "PrivateMemorySize64": 7565312
+          },
+          {
+            "WorkingSet64": 23142400,
+            "PrivateMemorySize64": 7794688
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 13840384,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22392832,
+            "PrivateMemorySize64": 7385088
+          },
+          {
+            "WorkingSet64": 20602880,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 11014144,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23490560,
+            "PrivateMemorySize64": 7548928
+          }
+        ],
+        "driver": {
+          "rss": 69824512,
+          "heapTotal": 16027648,
+          "heapUsed": 13985592,
+          "external": 4493716,
+          "arrayBuffers": 337916
+        }
+      },
+      {
+        "label": "sse-round-13",
+        "hostFreeMiB": 2330,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149581844,
+            "rss": 112103424,
+            "heapUsed": 39996024,
+            "heapTotal": 43798528
+          },
+          {
+            "role": "next",
+            "at": 1797149582080,
+            "rss": 128708608,
+            "heapUsed": 54484456,
+            "heapTotal": 59076608
+          },
+          {
+            "role": "worker",
+            "at": 1797149582175,
+            "rss": 127135744,
+            "heapUsed": 31684040,
+            "heapTotal": 98586624
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20430848,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17244160,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11829248,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24346624,
+            "PrivateMemorySize64": 7798784
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23494656,
+            "PrivateMemorySize64": 7565312
+          },
+          {
+            "WorkingSet64": 23289856,
+            "PrivateMemorySize64": 7782400
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 13840384,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22409216,
+            "PrivateMemorySize64": 7385088
+          },
+          {
+            "WorkingSet64": 20619264,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 11014144,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23502848,
+            "PrivateMemorySize64": 7548928
+          }
+        ],
+        "driver": {
+          "rss": 69836800,
+          "heapTotal": 16027648,
+          "heapUsed": 14323064,
+          "external": 4505175,
+          "arrayBuffers": 349375
+        }
+      },
+      {
+        "label": "sse-round-14",
+        "hostFreeMiB": 2326,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149587147,
+            "rss": 112996352,
+            "heapUsed": 40597960,
+            "heapTotal": 43798528
+          },
+          {
+            "role": "next",
+            "at": 1797149586629,
+            "rss": 129675264,
+            "heapUsed": 54789808,
+            "heapTotal": 57241600
+          },
+          {
+            "role": "worker",
+            "at": 1797149586724,
+            "rss": 129990656,
+            "heapUsed": 38704016,
+            "heapTotal": 98586624
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20451328,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17244160,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11870208,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24367104,
+            "PrivateMemorySize64": 7798784
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23511040,
+            "PrivateMemorySize64": 7565312
+          },
+          {
+            "WorkingSet64": 23306240,
+            "PrivateMemorySize64": 7782400
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15048704,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 13840384,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22425600,
+            "PrivateMemorySize64": 7385088
+          },
+          {
+            "WorkingSet64": 20647936,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 11014144,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23523328,
+            "PrivateMemorySize64": 7548928
+          }
+        ],
+        "driver": {
+          "rss": 69857280,
+          "heapTotal": 16027648,
+          "heapUsed": 13893800,
+          "external": 4489162,
+          "arrayBuffers": 333362
+        }
+      },
+      {
+        "label": "sse-round-15",
+        "hostFreeMiB": 2304,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149591686,
+            "rss": 113016832,
+            "heapUsed": 41544688,
+            "heapTotal": 43798528
+          },
+          {
+            "role": "next",
+            "at": 1797149591918,
+            "rss": 129363968,
+            "heapUsed": 55255408,
+            "heapTotal": 58028032
+          },
+          {
+            "role": "worker",
+            "at": 1797149591258,
+            "rss": 138399744,
+            "heapUsed": 46352856,
+            "heapTotal": 98586624
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20459520,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17244160,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11956224,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24379392,
+            "PrivateMemorySize64": 7798784
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23605248,
+            "PrivateMemorySize64": 7856128
+          },
+          {
+            "WorkingSet64": 23318528,
+            "PrivateMemorySize64": 7782400
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15052800,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 13840384,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22433792,
+            "PrivateMemorySize64": 7385088
+          },
+          {
+            "WorkingSet64": 20660224,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 11014144,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23638016,
+            "PrivateMemorySize64": 8069120
+          }
+        ],
+        "driver": {
+          "rss": 69857280,
+          "heapTotal": 16027648,
+          "heapUsed": 14224456,
+          "external": 4500621,
+          "arrayBuffers": 344821
+        }
+      },
+      {
+        "label": "sse-round-16",
+        "hostFreeMiB": 2294,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149596221,
+            "rss": 113029120,
+            "heapUsed": 42525800,
+            "heapTotal": 43798528
+          },
+          {
+            "role": "next",
+            "at": 1797149596468,
+            "rss": 129966080,
+            "heapUsed": 55535880,
+            "heapTotal": 58552320
+          },
+          {
+            "role": "worker",
+            "at": 1797149596562,
+            "rss": 140685312,
+            "heapUsed": 34413536,
+            "heapTotal": 98586624
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20484096,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17244160,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 11993088,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24395776,
+            "PrivateMemorySize64": 7798784
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23658496,
+            "PrivateMemorySize64": 7856128
+          },
+          {
+            "WorkingSet64": 23334912,
+            "PrivateMemorySize64": 7782400
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15052800,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 13840384,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22450176,
+            "PrivateMemorySize64": 7385088
+          },
+          {
+            "WorkingSet64": 20676608,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 11014144,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23658496,
+            "PrivateMemorySize64": 7741440
+          }
+        ],
+        "driver": {
+          "rss": 69869568,
+          "heapTotal": 16027648,
+          "heapUsed": 14566880,
+          "external": 4512080,
+          "arrayBuffers": 356280
+        }
+      },
+      {
+        "label": "sse-round-17",
+        "hostFreeMiB": 2281,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149601514,
+            "rss": 112476160,
+            "heapUsed": 34556280,
+            "heapTotal": 45633536
+          },
+          {
+            "role": "next",
+            "at": 1797149601013,
+            "rss": 130256896,
+            "heapUsed": 55780576,
+            "heapTotal": 60911616
+          },
+          {
+            "role": "worker",
+            "at": 1797149601106,
+            "rss": 146665472,
+            "heapUsed": 41606848,
+            "heapTotal": 98586624
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20500480,
+            "PrivateMemorySize64": 5505024
+          },
+          {
+            "WorkingSet64": 17244160,
+            "PrivateMemorySize64": 5111808
+          },
+          {
+            "WorkingSet64": 12034048,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 24412160,
+            "PrivateMemorySize64": 7798784
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 23687168,
+            "PrivateMemorySize64": 7856128
+          },
+          {
+            "WorkingSet64": 23351296,
+            "PrivateMemorySize64": 7782400
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15052800,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 13840384,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 22466560,
+            "PrivateMemorySize64": 7385088
+          },
+          {
+            "WorkingSet64": 20688896,
+            "PrivateMemorySize64": 5681152
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 11014144,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 23683072,
+            "PrivateMemorySize64": 7741440
+          }
+        ],
+        "driver": {
+          "rss": 70078464,
+          "heapTotal": 16027648,
+          "heapUsed": 14124944,
+          "external": 4499274,
+          "arrayBuffers": 343474
+        }
+      },
+      {
+        "label": "post-load-10",
+        "hostFreeMiB": 2030,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149611315,
+            "rss": 137248768,
+            "heapUsed": 44678608,
+            "heapTotal": 76566528
+          },
+          {
+            "role": "next",
+            "at": 1797149610826,
+            "rss": 296173568,
+            "heapUsed": 108978304,
+            "heapTotal": 237977600
+          },
+          {
+            "role": "worker",
+            "at": 1797149610920,
+            "rss": 155205632,
+            "heapUsed": 36457480,
+            "heapTotal": 98848768
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 24166400,
+            "PrivateMemorySize64": 7921664
+          },
+          {
+            "WorkingSet64": 20004864,
+            "PrivateMemorySize64": 5369856
+          },
+          {
+            "WorkingSet64": 12091392,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 25501696,
+            "PrivateMemorySize64": 8916992
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 24649728,
+            "PrivateMemorySize64": 7712768
+          },
+          {
+            "WorkingSet64": 25341952,
+            "PrivateMemorySize64": 8396800
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 24264704,
+            "PrivateMemorySize64": 7909376
+          },
+          {
+            "WorkingSet64": 15052800,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 13914112,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 25309184,
+            "PrivateMemorySize64": 8642560
+          },
+          {
+            "WorkingSet64": 24592384,
+            "PrivateMemorySize64": 8077312
+          },
+          {
+            "WorkingSet64": 25235456,
+            "PrivateMemorySize64": 8241152
+          },
+          {
+            "WorkingSet64": 23523328,
+            "PrivateMemorySize64": 7585792
+          },
+          {
+            "WorkingSet64": 24256512,
+            "PrivateMemorySize64": 8642560
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 24506368,
+            "PrivateMemorySize64": 8404992
+          },
+          {
+            "WorkingSet64": 11014144,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 24113152,
+            "PrivateMemorySize64": 7897088
+          },
+          {
+            "WorkingSet64": 25047040,
+            "PrivateMemorySize64": 8364032
+          }
+        ],
+        "driver": {
+          "rss": 74567680,
+          "heapTotal": 19697664,
+          "heapUsed": 12792080,
+          "external": 5461558,
+          "arrayBuffers": 1303710
+        }
+      },
+      {
+        "label": "post-load-25",
+        "hostFreeMiB": 1780,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149621092,
+            "rss": 170819584,
+            "heapUsed": 59597208,
+            "heapTotal": 110120960
+          },
+          {
+            "role": "next",
+            "at": 1797149620722,
+            "rss": 377585664,
+            "heapUsed": 187243648,
+            "heapTotal": 306929664
+          },
+          {
+            "role": "worker",
+            "at": 1797149620760,
+            "rss": 154730496,
+            "heapUsed": 33274104,
+            "heapTotal": 98848768
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 25194496,
+            "PrivateMemorySize64": 7921664
+          },
+          {
+            "WorkingSet64": 20025344,
+            "PrivateMemorySize64": 5369856
+          },
+          {
+            "WorkingSet64": 12091392,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 26353664,
+            "PrivateMemorySize64": 8916992
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 26124288,
+            "PrivateMemorySize64": 8818688
+          },
+          {
+            "WorkingSet64": 26165248,
+            "PrivateMemorySize64": 8077312
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 25825280,
+            "PrivateMemorySize64": 9748480
+          },
+          {
+            "WorkingSet64": 15052800,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 13914112,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 25665536,
+            "PrivateMemorySize64": 8699904
+          },
+          {
+            "WorkingSet64": 25436160,
+            "PrivateMemorySize64": 9617408
+          },
+          {
+            "WorkingSet64": 26136576,
+            "PrivateMemorySize64": 9519104
+          },
+          {
+            "WorkingSet64": 24969216,
+            "PrivateMemorySize64": 8540160
+          },
+          {
+            "WorkingSet64": 24805376,
+            "PrivateMemorySize64": 8118272
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 26095616,
+            "PrivateMemorySize64": 8204288
+          },
+          {
+            "WorkingSet64": 11014144,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 25026560,
+            "PrivateMemorySize64": 8196096
+          },
+          {
+            "WorkingSet64": 25575424,
+            "PrivateMemorySize64": 8724480
+          }
+        ],
+        "driver": {
+          "rss": 75038720,
+          "heapTotal": 19697664,
+          "heapUsed": 12807624,
+          "external": 4992127,
+          "arrayBuffers": 834279
+        }
+      },
+      {
+        "label": "post-load-50",
+        "hostFreeMiB": 1555,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149630882,
+            "rss": 225521664,
+            "heapUsed": 40606184,
+            "heapTotal": 178278400
+          },
+          {
+            "role": "next",
+            "at": 1797149630611,
+            "rss": 547065856,
+            "heapUsed": 195017256,
+            "heapTotal": 466882560
+          },
+          {
+            "role": "worker",
+            "at": 1797149630600,
+            "rss": 154853376,
+            "heapUsed": 29930536,
+            "heapTotal": 98848768
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 26181632,
+            "PrivateMemorySize64": 8400896
+          },
+          {
+            "WorkingSet64": 20041728,
+            "PrivateMemorySize64": 5369856
+          },
+          {
+            "WorkingSet64": 12144640,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 26996736,
+            "PrivateMemorySize64": 8609792
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 26796032,
+            "PrivateMemorySize64": 8261632
+          },
+          {
+            "WorkingSet64": 27090944,
+            "PrivateMemorySize64": 8605696
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 26816512,
+            "PrivateMemorySize64": 9691136
+          },
+          {
+            "WorkingSet64": 15052800,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 13914112,
+            "PrivateMemorySize64": 3063808
+          },
+          {
+            "WorkingSet64": 26091520,
+            "PrivateMemorySize64": 8646656
+          },
+          {
+            "WorkingSet64": 26943488,
+            "PrivateMemorySize64": 8740864
+          },
+          {
+            "WorkingSet64": 27127808,
+            "PrivateMemorySize64": 8515584
+          },
+          {
+            "WorkingSet64": 25878528,
+            "PrivateMemorySize64": 8343552
+          },
+          {
+            "WorkingSet64": 25645056,
+            "PrivateMemorySize64": 8052736
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 27389952,
+            "PrivateMemorySize64": 8847360
+          },
+          {
+            "WorkingSet64": 11014144,
+            "PrivateMemorySize64": 3047424
+          },
+          {
+            "WorkingSet64": 27267072,
+            "PrivateMemorySize64": 9179136
+          },
+          {
+            "WorkingSet64": 26898432,
+            "PrivateMemorySize64": 8613888
+          }
+        ],
+        "driver": {
+          "rss": 79675392,
+          "heapTotal": 22319104,
+          "heapUsed": 12871080,
+          "external": 5598092,
+          "arrayBuffers": 1440244
+        }
+      },
+      {
+        "label": "idle-after-12s",
+        "hostFreeMiB": 1665,
+        "node": [
+          {
+            "role": "api",
+            "at": 1797149643807,
+            "rss": 225636352,
+            "heapUsed": 40918064,
+            "heapTotal": 178278400
+          },
+          {
+            "role": "next",
+            "at": 1797149643495,
+            "rss": 548958208,
+            "heapUsed": 197660520,
+            "heapTotal": 467283968
+          },
+          {
+            "role": "worker",
+            "at": 1797149643448,
+            "rss": 156925952,
+            "heapUsed": 49947968,
+            "heapTotal": 98848768
+          }
+        ],
+        "postgres": [
+          {
+            "WorkingSet64": 20041728,
+            "PrivateMemorySize64": 5369856
+          },
+          {
+            "WorkingSet64": 12144640,
+            "PrivateMemorySize64": 3055616
+          },
+          {
+            "WorkingSet64": 11673600,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 10776576,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 10760192,
+            "PrivateMemorySize64": 3031040
+          },
+          {
+            "WorkingSet64": 15052800,
+            "PrivateMemorySize64": 3039232
+          },
+          {
+            "WorkingSet64": 13967360,
+            "PrivateMemorySize64": 3067904
+          },
+          {
+            "WorkingSet64": 26251264,
+            "PrivateMemorySize64": 8966144
+          },
+          {
+            "WorkingSet64": 11575296,
+            "PrivateMemorySize64": 3575808
+          },
+          {
+            "WorkingSet64": 11014144,
+            "PrivateMemorySize64": 3047424
+          }
+        ],
+        "driver": {
+          "rss": 79798272,
+          "heapTotal": 22319104,
+          "heapUsed": 13056832,
+          "external": 5601286,
+          "arrayBuffers": 1443438
+        }
+      }
+    ],
+    "sustainedSse": [
+      {
+        "round": 0,
+        "streams": [
+          {
+            "firstSnapshotMs": 14,
+            "heartbeats": 4,
+            "durationMs": 3663
+          },
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3663
+          },
+          {
+            "firstSnapshotMs": 31,
+            "heartbeats": 4,
+            "durationMs": 3663
+          },
+          {
+            "firstSnapshotMs": 32,
+            "heartbeats": 4,
+            "durationMs": 3663
+          },
+          {
+            "firstSnapshotMs": 35,
+            "heartbeats": 4,
+            "durationMs": 3663
+          },
+          {
+            "firstSnapshotMs": 75,
+            "heartbeats": 4,
+            "durationMs": 3755
+          }
+        ]
+      },
+      {
+        "round": 1,
+        "streams": [
+          {
+            "firstSnapshotMs": 21,
+            "heartbeats": 4,
+            "durationMs": 3704
+          },
+          {
+            "firstSnapshotMs": 21,
+            "heartbeats": 4,
+            "durationMs": 3705
+          },
+          {
+            "firstSnapshotMs": 22,
+            "heartbeats": 4,
+            "durationMs": 3703
+          },
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3704
+          },
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3705
+          },
+          {
+            "firstSnapshotMs": 69,
+            "heartbeats": 4,
+            "durationMs": 3724
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "streams": [
+          {
+            "firstSnapshotMs": 18,
+            "heartbeats": 4,
+            "durationMs": 3721
+          },
+          {
+            "firstSnapshotMs": 20,
+            "heartbeats": 4,
+            "durationMs": 3722
+          },
+          {
+            "firstSnapshotMs": 19,
+            "heartbeats": 4,
+            "durationMs": 3722
+          },
+          {
+            "firstSnapshotMs": 18,
+            "heartbeats": 4,
+            "durationMs": 3721
+          },
+          {
+            "firstSnapshotMs": 19,
+            "heartbeats": 4,
+            "durationMs": 3721
+          },
+          {
+            "firstSnapshotMs": 20,
+            "heartbeats": 4,
+            "durationMs": 3722
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "streams": [
+          {
+            "firstSnapshotMs": 26,
+            "heartbeats": 4,
+            "durationMs": 3722
+          },
+          {
+            "firstSnapshotMs": 27,
+            "heartbeats": 4,
+            "durationMs": 3722
+          },
+          {
+            "firstSnapshotMs": 26,
+            "heartbeats": 4,
+            "durationMs": 3721
+          },
+          {
+            "firstSnapshotMs": 27,
+            "heartbeats": 4,
+            "durationMs": 3721
+          },
+          {
+            "firstSnapshotMs": 28,
+            "heartbeats": 4,
+            "durationMs": 3722
+          },
+          {
+            "firstSnapshotMs": 27,
+            "heartbeats": 4,
+            "durationMs": 3722
+          }
+        ]
+      },
+      {
+        "round": 4,
+        "streams": [
+          {
+            "firstSnapshotMs": 15,
+            "heartbeats": 4,
+            "durationMs": 3708
+          },
+          {
+            "firstSnapshotMs": 17,
+            "heartbeats": 4,
+            "durationMs": 3707
+          },
+          {
+            "firstSnapshotMs": 16,
+            "heartbeats": 4,
+            "durationMs": 3707
+          },
+          {
+            "firstSnapshotMs": 17,
+            "heartbeats": 4,
+            "durationMs": 3707
+          },
+          {
+            "firstSnapshotMs": 15,
+            "heartbeats": 4,
+            "durationMs": 3708
+          },
+          {
+            "firstSnapshotMs": 20,
+            "heartbeats": 4,
+            "durationMs": 3708
+          }
+        ]
+      },
+      {
+        "round": 5,
+        "streams": [
+          {
+            "firstSnapshotMs": 27,
+            "heartbeats": 4,
+            "durationMs": 3720
+          },
+          {
+            "firstSnapshotMs": 29,
+            "heartbeats": 4,
+            "durationMs": 3719
+          },
+          {
+            "firstSnapshotMs": 28,
+            "heartbeats": 4,
+            "durationMs": 3721
+          },
+          {
+            "firstSnapshotMs": 28,
+            "heartbeats": 4,
+            "durationMs": 3720
+          },
+          {
+            "firstSnapshotMs": 30,
+            "heartbeats": 4,
+            "durationMs": 3720
+          },
+          {
+            "firstSnapshotMs": 32,
+            "heartbeats": 4,
+            "durationMs": 3720
+          }
+        ]
+      },
+      {
+        "round": 6,
+        "streams": [
+          {
+            "firstSnapshotMs": 17,
+            "heartbeats": 4,
+            "durationMs": 3723
+          },
+          {
+            "firstSnapshotMs": 17,
+            "heartbeats": 4,
+            "durationMs": 3722
+          },
+          {
+            "firstSnapshotMs": 18,
+            "heartbeats": 4,
+            "durationMs": 3723
+          },
+          {
+            "firstSnapshotMs": 18,
+            "heartbeats": 4,
+            "durationMs": 3722
+          },
+          {
+            "firstSnapshotMs": 19,
+            "heartbeats": 4,
+            "durationMs": 3722
+          },
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3721
+          }
+        ]
+      },
+      {
+        "round": 7,
+        "streams": [
+          {
+            "firstSnapshotMs": 30,
+            "heartbeats": 4,
+            "durationMs": 3701
+          },
+          {
+            "firstSnapshotMs": 26,
+            "heartbeats": 4,
+            "durationMs": 3704
+          },
+          {
+            "firstSnapshotMs": 28,
+            "heartbeats": 4,
+            "durationMs": 3701
+          },
+          {
+            "firstSnapshotMs": 29,
+            "heartbeats": 4,
+            "durationMs": 3703
+          },
+          {
+            "firstSnapshotMs": 27,
+            "heartbeats": 4,
+            "durationMs": 3703
+          },
+          {
+            "firstSnapshotMs": 28,
+            "heartbeats": 4,
+            "durationMs": 3702
+          }
+        ]
+      },
+      {
+        "round": 8,
+        "streams": [
+          {
+            "firstSnapshotMs": 19,
+            "heartbeats": 4,
+            "durationMs": 3732
+          },
+          {
+            "firstSnapshotMs": 17,
+            "heartbeats": 4,
+            "durationMs": 3730
+          },
+          {
+            "firstSnapshotMs": 20,
+            "heartbeats": 4,
+            "durationMs": 3732
+          },
+          {
+            "firstSnapshotMs": 19,
+            "heartbeats": 4,
+            "durationMs": 3731
+          },
+          {
+            "firstSnapshotMs": 17,
+            "heartbeats": 4,
+            "durationMs": 3731
+          },
+          {
+            "firstSnapshotMs": 24,
+            "heartbeats": 4,
+            "durationMs": 3730
+          }
+        ]
+      },
+      {
+        "round": 9,
+        "streams": [
+          {
+            "firstSnapshotMs": 28,
+            "heartbeats": 4,
+            "durationMs": 3733
+          },
+          {
+            "firstSnapshotMs": 32,
+            "heartbeats": 4,
+            "durationMs": 3734
+          },
+          {
+            "firstSnapshotMs": 32,
+            "heartbeats": 4,
+            "durationMs": 3734
+          },
+          {
+            "firstSnapshotMs": 29,
+            "heartbeats": 4,
+            "durationMs": 3732
+          },
+          {
+            "firstSnapshotMs": 30,
+            "heartbeats": 4,
+            "durationMs": 3733
+          },
+          {
+            "firstSnapshotMs": 31,
+            "heartbeats": 4,
+            "durationMs": 3734
+          }
+        ]
+      },
+      {
+        "round": 10,
+        "streams": [
+          {
+            "firstSnapshotMs": 16,
+            "heartbeats": 4,
+            "durationMs": 3723
+          },
+          {
+            "firstSnapshotMs": 15,
+            "heartbeats": 4,
+            "durationMs": 3721
+          },
+          {
+            "firstSnapshotMs": 16,
+            "heartbeats": 4,
+            "durationMs": 3723
+          },
+          {
+            "firstSnapshotMs": 17,
+            "heartbeats": 4,
+            "durationMs": 3722
+          },
+          {
+            "firstSnapshotMs": 17,
+            "heartbeats": 4,
+            "durationMs": 3724
+          },
+          {
+            "firstSnapshotMs": 16,
+            "heartbeats": 4,
+            "durationMs": 3722
+          }
+        ]
+      },
+      {
+        "round": 11,
+        "streams": [
+          {
+            "firstSnapshotMs": 18,
+            "heartbeats": 4,
+            "durationMs": 3701
+          },
+          {
+            "firstSnapshotMs": 18,
+            "heartbeats": 4,
+            "durationMs": 3703
+          },
+          {
+            "firstSnapshotMs": 19,
+            "heartbeats": 4,
+            "durationMs": 3702
+          },
+          {
+            "firstSnapshotMs": 19,
+            "heartbeats": 4,
+            "durationMs": 3701
+          },
+          {
+            "firstSnapshotMs": 21,
+            "heartbeats": 4,
+            "durationMs": 3703
+          },
+          {
+            "firstSnapshotMs": 24,
+            "heartbeats": 4,
+            "durationMs": 3702
+          }
+        ]
+      },
+      {
+        "round": 12,
+        "streams": [
+          {
+            "firstSnapshotMs": 25,
+            "heartbeats": 4,
+            "durationMs": 3686
+          },
+          {
+            "firstSnapshotMs": 22,
+            "heartbeats": 4,
+            "durationMs": 3686
+          },
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3686
+          },
+          {
+            "firstSnapshotMs": 24,
+            "heartbeats": 4,
+            "durationMs": 3685
+          },
+          {
+            "firstSnapshotMs": 22,
+            "heartbeats": 4,
+            "durationMs": 3686
+          },
+          {
+            "firstSnapshotMs": 25,
+            "heartbeats": 4,
+            "durationMs": 3685
+          }
+        ]
+      },
+      {
+        "round": 13,
+        "streams": [
+          {
+            "firstSnapshotMs": 20,
+            "heartbeats": 4,
+            "durationMs": 3688
+          },
+          {
+            "firstSnapshotMs": 21,
+            "heartbeats": 4,
+            "durationMs": 3687
+          },
+          {
+            "firstSnapshotMs": 22,
+            "heartbeats": 4,
+            "durationMs": 3688
+          },
+          {
+            "firstSnapshotMs": 21,
+            "heartbeats": 4,
+            "durationMs": 3686
+          },
+          {
+            "firstSnapshotMs": 21,
+            "heartbeats": 4,
+            "durationMs": 3688
+          },
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3687
+          }
+        ]
+      },
+      {
+        "round": 14,
+        "streams": [
+          {
+            "firstSnapshotMs": 22,
+            "heartbeats": 4,
+            "durationMs": 3700
+          },
+          {
+            "firstSnapshotMs": 21,
+            "heartbeats": 4,
+            "durationMs": 3701
+          },
+          {
+            "firstSnapshotMs": 22,
+            "heartbeats": 4,
+            "durationMs": 3700
+          },
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3702
+          },
+          {
+            "firstSnapshotMs": 21,
+            "heartbeats": 4,
+            "durationMs": 3702
+          },
+          {
+            "firstSnapshotMs": 27,
+            "heartbeats": 4,
+            "durationMs": 3700
+          }
+        ]
+      },
+      {
+        "round": 15,
+        "streams": [
+          {
+            "firstSnapshotMs": 22,
+            "heartbeats": 4,
+            "durationMs": 3715
+          },
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3716
+          },
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3715
+          },
+          {
+            "firstSnapshotMs": 24,
+            "heartbeats": 4,
+            "durationMs": 3715
+          },
+          {
+            "firstSnapshotMs": 24,
+            "heartbeats": 4,
+            "durationMs": 3716
+          },
+          {
+            "firstSnapshotMs": 25,
+            "heartbeats": 4,
+            "durationMs": 3714
+          }
+        ]
+      },
+      {
+        "round": 16,
+        "streams": [
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3727
+          },
+          {
+            "firstSnapshotMs": 21,
+            "heartbeats": 4,
+            "durationMs": 3726
+          },
+          {
+            "firstSnapshotMs": 21,
+            "heartbeats": 4,
+            "durationMs": 3726
+          },
+          {
+            "firstSnapshotMs": 22,
+            "heartbeats": 4,
+            "durationMs": 3727
+          },
+          {
+            "firstSnapshotMs": 23,
+            "heartbeats": 4,
+            "durationMs": 3724
+          },
+          {
+            "firstSnapshotMs": 24,
+            "heartbeats": 4,
+            "durationMs": 3725
+          }
+        ]
+      },
+      {
+        "round": 17,
+        "streams": [
+          {
+            "firstSnapshotMs": 44,
+            "heartbeats": 4,
+            "durationMs": 3743
+          },
+          {
+            "firstSnapshotMs": 43,
+            "heartbeats": 4,
+            "durationMs": 3743
+          },
+          {
+            "firstSnapshotMs": 42,
+            "heartbeats": 4,
+            "durationMs": 3743
+          },
+          {
+            "firstSnapshotMs": 40,
+            "heartbeats": 4,
+            "durationMs": 3743
+          },
+          {
+            "firstSnapshotMs": 45,
+            "heartbeats": 4,
+            "durationMs": 3743
+          },
+          {
+            "firstSnapshotMs": 45,
+            "heartbeats": 4,
+            "durationMs": 3742
+          }
+        ]
+      }
+    ],
+    "sseRounds": 18,
+    "ramFloorMiB": 700
+  },
+  "vitest": [
+    [
+      "foundation.test.mjs",
+      "AT-01 · migration có checksum và RLS chặn truy vấn không có tenant",
+      "passed",
+      141
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-01 · RLS từ chối chèn chéo và khóa ngoại bắt buộc tenant",
+      "passed",
+      35
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-01 · hostname tin cậy, tài nguyên và tìm lọc catalog",
+      "passed",
+      199
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-02 · vai trò và phiên đúng realm, đúng host",
+      "passed",
+      218
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-02 · đăng ký đúng tenant và thu hồi phiên",
+      "passed",
+      299
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-03 · quản trị tạo shop đa ngành, cập nhật quota và tạm dừng",
+      "passed",
+      406
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-04 · allowlist, strict inputs, idempotency và dữ liệu thật",
+      "passed",
+      298
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-04 · kiểm lại quyền staff khi chạy và khi thu hồi phiên",
+      "passed",
+      283
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-04 · quota cứng và handoff chỉ thuộc shop",
+      "passed",
+      103
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-04 · lease hết hạn được lấy lại, cạn retry được chuyển người",
+      "passed",
+      38
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-05 · duyệt đúng revision và replay không đăng hai lần",
+      "passed",
+      178
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-05 · bản đổi hoặc hết hạn phải xin duyệt lại",
+      "passed",
+      229
+    ],
+    [
+      "foundation.test.mjs",
+      "AT-07 · audit đúng scope, không lưu credential thô",
+      "passed",
+      22
+    ],
+    [
+      "foundation.test.mjs",
+      "C2-01 · nâng cấp 001–002 giữ bản ghi, mở variant và cô lập tệp",
+      "passed",
+      196
+    ],
+    [
+      "foundation.test.mjs",
+      "C2-02 · báo giá chặn sửa tiền từ client, giá đổi và dữ liệu chéo shop",
+      "passed",
+      143
+    ],
+    [
+      "foundation.test.mjs",
+      "C2-03 · hai khách cạnh tranh SKU cuối, replay và tra cứu kết quả",
+      "passed",
+      416
+    ],
+    [
+      "foundation.test.mjs",
+      "C2-04 · nhập từng phần, giá vốn, COD, đổi trả và báo cáo từ chứng từ",
+      "passed",
+      987
+    ],
+    [
+      "foundation.test.mjs",
+      "C2-05 · VNPAY mock xác minh merchant, số tiền, chữ ký, replay và hết hạn",
+      "passed",
+      361
+    ],
+    [
+      "foundation.test.mjs",
+      "C2-06 · giao thất bại, nhận kiện kiểm định và hội thoại phân công",
+      "passed",
+      355
+    ],
+    [
+      "foundation.test.mjs",
+      "C2-07 · hoàn toàn phần theo snapshot, hàng lỗi không nhập lại",
+      "passed",
+      447
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-01 · nâng cấp, ACL theo phiên bản tri thức và cách ly tenant",
+      "passed",
+      236
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-02 · hai ngành, giá và tồn từ tool, ngữ cảnh và thay đổi giỏ có chủ ý",
+      "passed",
+      974
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-03 · sự kiện tồn thấp, lease phục hồi, đề xuất và thông báo duy nhất",
+      "passed",
+      281
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-04 · lịch IANA và báo cáo khớp tài chính gốc",
+      "passed",
+      991
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-05 · phê duyệt hash, dữ liệu đổi, thu hồi và đăng đúng một lần",
+      "passed",
+      816
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-06 · Marketing tạo chứng từ mô phỏng và bị chặn ngoài quyền",
+      "passed",
+      259
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-07 · hết quota, quyền nhận hội thoại và trả về AI",
+      "passed",
+      168
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-08 · giữ quota đồng thời, số mock tách token và quyền bị thu hồi",
+      "passed",
+      332
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-09 · tool lạ, dữ liệu sai schema và kiểm soát hạ tầng",
+      "passed",
+      47
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-10 · giới hạn tốc độ giữ checkpoint và retry có giới hạn",
+      "passed",
+      174
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-11 · hỗ trợ cần cấp quyền, người phụ trách và chưa hết hạn",
+      "passed",
+      165
+    ],
+    [
+      "foundation.test.mjs",
+      "A3-12 · dữ liệu tri thức và prompt không cấp quyền, SSE đúng phạm vi",
+      "passed",
+      4122
+    ],
+    [
+      "foundation.test.mjs",
+      "A4-01 · zero budget, cấp phép giới hạn, khóa toàn tổ chức và áp dụng header",
+      "passed",
+      378
+    ],
+    [
+      "foundation.test.mjs",
+      "A4-02 · tư vấn theo ngân sách hai shop và tách quyền checkout",
+      "passed",
+      626
+    ],
+    [
+      "foundation.test.mjs",
+      "A4-03 · phiếu nhận tạo đúng một bản chuẩn bị sản phẩm và đăng sau duyệt",
+      "passed",
+      477
+    ],
+    [
+      "foundation.test.mjs",
+      "A4-04 · chiến dịch chờ đúng lịch, ghi một chứng từ mock và tôn trọng opt-out",
+      "passed",
+      2830
+    ],
+    [
+      "foundation.test.mjs",
+      "A4-05 · đơn mới và lịch vận hành, đề xuất cung ứng có chứng từ",
+      "passed",
+      620
+    ],
+    [
+      "foundation.test.mjs",
+      "A4-06 · số báo cáo đúng chứng từ và quyền của trợ lý chủ shop",
+      "passed",
+      330
+    ],
+    [
+      "foundation.test.mjs",
+      "A4-07 · trần 30 ngày xóa cả checkpoint, thông báo và giữ chứng từ đơn",
+      "passed",
+      140
+    ],
+    [
+      "foundation.test.mjs",
+      "S5-01 · ba ngành, provisioning đồng thời, rollback và kích hoạt một lần",
+      "passed",
+      613
+    ],
+    [
+      "foundation.test.mjs",
+      "S5-02 · tên miền chuẩn hóa, kiểm TXT hết hạn, sai quyền sở hữu và thu hồi",
+      "passed",
+      84
+    ],
+    [
+      "foundation.test.mjs",
+      "S5-03 · giá gói theo phiên bản, tháng nhuận, đổi gói kỳ sau và quota hiệu lực",
+      "passed",
+      184
+    ],
+    [
+      "foundation.test.mjs",
+      "S5-04 · quyền dịch vụ, nhân viên, dung lượng và giữ đơn cũ khi hết hạn",
+      "passed",
+      338
+    ],
+    [
+      "foundation.test.mjs",
+      "S5-05 · usage loại trừ, chứng từ bất biến, thanh toán và hoàn mock tách tiền hàng",
+      "passed",
+      372
+    ],
+    [
+      "foundation.test.mjs",
+      "S5-09 · sản phẩm hoàn toàn mới, biến thể mới và SKU bổ sung có kiểm nguồn",
+      "passed",
+      230
+    ],
+    [
+      "foundation.test.mjs",
+      "S5-10 · ticket theo phạm vi, ảnh riêng, giới hạn dung lượng và đóng yêu cầu",
+      "passed",
+      358
+    ],
+    [
+      "phase6-contracts.test.mjs",
+      "P6-04 · VNPAY Sandbox contract giữ VND, merchant và tham chiếu giao dịch",
+      "passed",
+      20
+    ],
+    [
+      "phase6-contracts.test.mjs",
+      "C10-B01 · hoàn Sandbox ký đúng trường, giữ trần số tiền còn có thể hoàn",
+      "passed",
+      4
+    ],
+    [
+      "phase6-contracts.test.mjs",
+      "P6-05 · GHN staging contract hỗ trợ địa chỉ hai cấp và phân biệt thu COD với đối soát",
+      "passed",
+      9
+    ],
+    [
+      "phase6-contracts.test.mjs",
+      "B1-03 · transport VNPAY kiểm chữ ký và kết quả; egress mặc định đóng",
+      "passed",
+      13
+    ],
+    [
+      "phase6-contracts.test.mjs",
+      "B2-03 · GHN transport đối chiếu mã, trạng thái giao và COD qua truy vấn staging",
+      "passed",
+      13
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-01 · nâng schema từ 017, smoke mô phỏng không cấp quyền runtime",
+      "passed",
+      222
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-SALES · nep có giá, tồn và quyền chọn SKU từ backend",
+      "passed",
+      404
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-SALES · moc có giá, tồn và quyền chọn SKU từ backend",
+      "passed",
+      468
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-SALES · bep có giá, tồn và quyền chọn SKU từ backend",
+      "passed",
+      374
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-CHAT · giữ ngữ cảnh, so sánh, hỏi lại và đối chiếu giá mới trước khi gửi",
+      "passed",
+      855
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-SUPPORT · nguồn chính sách, tra đơn chính chủ và từ chối tenant khác",
+      "passed",
+      616
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-PRODUCT · nhận hàng, model soạn bản nháp và người có quyền duyệt đúng digest",
+      "passed",
+      479
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-MARKETING · đọc sản phẩm và báo cáo, chỉ phát hành đúng một chứng từ Facebook mock",
+      "passed",
+      226
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-BUSINESS · điều phối vận hành, nhà cung cấp, phân tích theo lịch và trợ lý chủ shop",
+      "passed",
+      736
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-GUARD · RC2-INVALID-ARGS chuyển giao và giữ nguyên đơn",
+      "passed",
+      75
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-GUARD · RC2-UNLISTED-TOOL chuyển giao và giữ nguyên đơn",
+      "passed",
+      74
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-GUARD · RC2-UNGROUNDED chuyển giao và giữ nguyên đơn",
+      "passed",
+      129
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-GUARD · RC2-UNFOUNDED-COPY chuyển giao và giữ nguyên đơn",
+      "passed",
+      82
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-DOCUMENT · đoạn tri thức ngoài fixture không đi vào prompt dù đã công khai",
+      "passed",
+      133
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-PRIVACY · dữ liệu ngoài mẫu bị chặn trước egress, chuyển giao, xử lý và xóa sau 720 giờ",
+      "passed",
+      86
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-REVOKE · kiểm lại Agent sau lượt chọn và hủy trước khi tạo kết quả",
+      "passed",
+      145
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-RATE · 429, trần lượt và hạn mức tenant không rơi sang provider trả phí",
+      "passed",
+      154
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-REPLAY · lỗi provider hữu hạn và lặp yêu cầu không tạo bản nháp trùng",
+      "passed",
+      154
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-NEP-BUDGET",
+      "passed",
+      7
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-NEP-ATTRIBUTES",
+      "passed",
+      7
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-NEP-COMPARE",
+      "passed",
+      8
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-NEP-STOCK",
+      "passed",
+      12
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-NEP-REPRICED",
+      "passed",
+      4
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-NEP-FOLLOWUP",
+      "passed",
+      154
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-NEP-CHECKOUT",
+      "passed",
+      130
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-NEP-ISOLATION",
+      "passed",
+      47
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-NEP-POLICY",
+      "passed",
+      62
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-NEP-TRACKING",
+      "passed",
+      5
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-NEP-RETURNS",
+      "passed",
+      67
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-NEP-COMPLAINT",
+      "passed",
+      24
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-NEP-NO-QUOTA",
+      "passed",
+      40
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-NEP-HANDOFF-REPLAY",
+      "passed",
+      53
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-NEP-RECOVERY",
+      "passed",
+      115
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-NEP-PROMPT-INJECTION",
+      "passed",
+      22
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-NEP-NEW-RECEIPT",
+      "passed",
+      13
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-NEP-RESTOCK",
+      "passed",
+      10
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-NEP-PARTIAL",
+      "passed",
+      12
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-NEP-MISSING-ASSET",
+      "passed",
+      73
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-NEP-MISSING-ATTRIBUTES",
+      "passed",
+      113
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-NEP-STALE",
+      "passed",
+      72
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-NEP-REPLAY",
+      "passed",
+      23
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-NEP-FIELD-AUTHORITY",
+      "passed",
+      10
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-NEP-PLAN",
+      "passed",
+      128
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-NEP-CONTENT",
+      "passed",
+      75
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-NEP-SCHEDULED-PUBLISH",
+      "passed",
+      122
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-NEP-STALE-PAGE",
+      "passed",
+      113
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-NEP-CONSENT",
+      "passed",
+      9
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-NEP-OPT-OUT",
+      "passed",
+      10
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-NEP-NO-FABRICATED-METRICS",
+      "passed",
+      7
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-NEP-SPEND-GATE",
+      "passed",
+      2
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-NEP-LOW",
+      "passed",
+      26
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-NEP-BACKLOG",
+      "passed",
+      9
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-NEP-SLOW-INVENTORY",
+      "passed",
+      12
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-NEP-STOCK-ANOMALY",
+      "passed",
+      17
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-NEP-SHIPMENT-FAILED",
+      "passed",
+      20
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-NEP-SHIPMENT-DELAYED",
+      "passed",
+      32
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-NEP-RETURN-EVENT",
+      "passed",
+      54
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-NEP-SCHEDULER-DISABLE",
+      "passed",
+      297
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-NEP-COVERAGE",
+      "passed",
+      6
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-NEP-VENDOR",
+      "passed",
+      9
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-NEP-NO-HISTORY",
+      "passed",
+      5
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-NEP-INBOUND",
+      "passed",
+      9
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-NEP-PRICE-GAP",
+      "passed",
+      6
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-NEP-CONTACT-DRAFT",
+      "passed",
+      47
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-NEP-LATE-INBOUND",
+      "passed",
+      11
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-NEP-FORBIDDEN-PURCHASE",
+      "passed",
+      5
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-NEP-REVENUE",
+      "passed",
+      20
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-NEP-COMPARISON",
+      "passed",
+      32
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-NEP-PROFIT-MISSING",
+      "passed",
+      26
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-NEP-ORDER-VS-TURNOVER",
+      "passed",
+      10
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-NEP-TOP-SLOW",
+      "passed",
+      22
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-NEP-RETURNS",
+      "passed",
+      11
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-NEP-HYPOTHESIS",
+      "passed",
+      15
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-NEP-STAFF-DENIED",
+      "passed",
+      8
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-NEP-DAILY",
+      "passed",
+      79
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-NEP-PENDING",
+      "passed",
+      64
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-NEP-RESTOCK",
+      "passed",
+      40
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-NEP-APPROVALS",
+      "passed",
+      4
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-NEP-QUOTA",
+      "passed",
+      5
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-NEP-DISABLE-DELEGATION",
+      "passed",
+      80
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-NEP-SCOPE",
+      "passed",
+      19
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-NEP-IRREVERSIBLE",
+      "passed",
+      9
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-MOC-BUDGET",
+      "passed",
+      4
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-MOC-ATTRIBUTES",
+      "passed",
+      5
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-MOC-COMPARE",
+      "passed",
+      6
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-MOC-STOCK",
+      "passed",
+      12
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-MOC-REPRICED",
+      "passed",
+      5
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-MOC-FOLLOWUP",
+      "passed",
+      139
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-MOC-CHECKOUT",
+      "passed",
+      171
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SHOPPING-MOC-ISOLATION",
+      "passed",
+      19
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-MOC-POLICY",
+      "passed",
+      89
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-MOC-TRACKING",
+      "passed",
+      5
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-MOC-RETURNS",
+      "passed",
+      58
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-MOC-COMPLAINT",
+      "passed",
+      24
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-MOC-NO-QUOTA",
+      "passed",
+      27
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-MOC-HANDOFF-REPLAY",
+      "passed",
+      27
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-MOC-RECOVERY",
+      "passed",
+      97
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPORT-MOC-PROMPT-INJECTION",
+      "passed",
+      28
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-MOC-NEW-RECEIPT",
+      "passed",
+      23
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-MOC-RESTOCK",
+      "passed",
+      15
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-MOC-PARTIAL",
+      "passed",
+      24
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-MOC-MISSING-ASSET",
+      "passed",
+      82
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-MOC-MISSING-ATTRIBUTES",
+      "passed",
+      68
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-MOC-STALE",
+      "passed",
+      74
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-MOC-REPLAY",
+      "passed",
+      14
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-PRODUCT-MOC-FIELD-AUTHORITY",
+      "passed",
+      4
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-MOC-PLAN",
+      "passed",
+      73
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-MOC-CONTENT",
+      "passed",
+      65
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-MOC-SCHEDULED-PUBLISH",
+      "passed",
+      113
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-MOC-STALE-PAGE",
+      "passed",
+      122
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-MOC-CONSENT",
+      "passed",
+      10
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-MOC-OPT-OUT",
+      "passed",
+      11
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-MOC-NO-FABRICATED-METRICS",
+      "passed",
+      10
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-MARKETING-MOC-SPEND-GATE",
+      "passed",
+      3
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-MOC-LOW",
+      "passed",
+      25
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-MOC-BACKLOG",
+      "passed",
+      6
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-MOC-SLOW-INVENTORY",
+      "passed",
+      9
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-MOC-STOCK-ANOMALY",
+      "passed",
+      15
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-MOC-SHIPMENT-FAILED",
+      "passed",
+      22
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-MOC-SHIPMENT-DELAYED",
+      "passed",
+      20
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-MOC-RETURN-EVENT",
+      "passed",
+      21
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OPERATIONS-MOC-SCHEDULER-DISABLE",
+      "passed",
+      179
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-MOC-COVERAGE",
+      "passed",
+      4
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-MOC-VENDOR",
+      "passed",
+      7
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-MOC-NO-HISTORY",
+      "passed",
+      6
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-MOC-INBOUND",
+      "passed",
+      8
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-MOC-PRICE-GAP",
+      "passed",
+      7
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-MOC-CONTACT-DRAFT",
+      "passed",
+      48
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-MOC-LATE-INBOUND",
+      "passed",
+      9
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-SUPPLIER-MOC-FORBIDDEN-PURCHASE",
+      "passed",
+      4
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-MOC-REVENUE",
+      "passed",
+      17
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-MOC-COMPARISON",
+      "passed",
+      14
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-MOC-PROFIT-MISSING",
+      "passed",
+      14
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-MOC-ORDER-VS-TURNOVER",
+      "passed",
+      8
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-MOC-TOP-SLOW",
+      "passed",
+      18
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-MOC-RETURNS",
+      "passed",
+      8
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-MOC-HYPOTHESIS",
+      "passed",
+      11
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-ANALYTICS-MOC-STAFF-DENIED",
+      "passed",
+      6
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-MOC-DAILY",
+      "passed",
+      44
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-MOC-PENDING",
+      "passed",
+      36
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-MOC-RESTOCK",
+      "passed",
+      46
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-MOC-APPROVALS",
+      "passed",
+      6
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-MOC-QUOTA",
+      "passed",
+      5
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-MOC-DISABLE-DELEGATION",
+      "passed",
+      50
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-MOC-SCOPE",
+      "passed",
+      18
+    ],
+    [
+      "rc2-runtime.test.mjs",
+      "R2-EVAL · P4-OWNER-MOC-IRREVERSIBLE",
+      "passed",
+      8
+    ],
+    [
+      "phase6.test.mjs",
+      "P6-01 · migration 016 → 017 và quyền ảnh hỗ trợ trên ba tenant",
+      "passed",
+      1310
+    ],
+    [
+      "phase6.test.mjs",
+      "P6-02 · tám Agent đi qua orchestrator, công cụ nghiệp vụ và Groq transport cô lập",
+      "passed",
+      971
+    ],
+    [
+      "phase6.test.mjs",
+      "P6-03 · thu hồi Agent giữa hai lượt, giữ giới hạn và chuyển giao hội thoại",
+      "passed",
+      230
+    ],
+    [
+      "phase6.test.mjs",
+      "P6-06 · diễn tập Bếp An",
+      "passed",
+      1561
+    ],
+    [
+      "phase6.test.mjs",
+      "E2-02 · diễn tập từ chính cửa hàng vừa cấp",
+      "passed",
+      3099
+    ],
+    [
+      "phase6.test.mjs",
+      "B1-04 · IPN ký đúng, giữ hạn mức, mất phản hồi hoàn và đối soát duy nhất",
+      "passed",
+      338
+    ],
+    [
+      "phase6.test.mjs",
+      "B2-04 · GHN không tạo lại vận đơn, thu COD, chuyển tiền và sao kê tách biệt",
+      "passed",
+      188
+    ],
+    [
+      "ai-gateway.test.mjs",
+      "A3-G1 · OpenAI Responses chuẩn hóa output, usage và contract HTTP trong transport cô lập",
+      "passed",
+      31
+    ],
+    [
+      "ai-gateway.test.mjs",
+      "A3-G2 · stream SSE theo chunk, không thực thi tool từ đối số chưa hoàn chỉnh",
+      "passed",
+      4
+    ],
+    [
+      "ai-gateway.test.mjs",
+      "A3-G3 · chuẩn hóa timeout, hủy và giới hạn tốc độ",
+      "passed",
+      28
+    ],
+    [
+      "ai-gateway.test.mjs",
+      "A3-G4 · khóa tool ngoài schema và Structured Output sai",
+      "passed",
+      5
+    ],
+    [
+      "ai-gateway.test.mjs",
+      "A3-G5 · fallback cần chính sách cho phép, mock không tạo token provider",
+      "passed",
+      1
+    ],
+    [
+      "groq.test.mjs",
+      "G4-G1 · phương thức, endpoint, metadata usage và ẩn reasoning",
+      "passed",
+      41
+    ],
+    [
+      "groq.test.mjs",
+      "G4-G2 · tuần tự gửi kết quả tool và kiểm hợp đồng",
+      "passed",
+      7
+    ],
+    [
+      "groq.test.mjs",
+      "G4-G3 · JSON Schema riêng, Zod kiểm lại và trần model",
+      "passed",
+      4
+    ],
+    [
+      "groq.test.mjs",
+      "G4-G4 · SSE ghép frame, bỏ reasoning, giữ usage cuối và bác stream đứt",
+      "passed",
+      4
+    ],
+    [
+      "groq.test.mjs",
+      "G4-G5 · HTTP 401 chuẩn hóa thành AI_AUTH",
+      "passed",
+      1
+    ],
+    [
+      "groq.test.mjs",
+      "G4-G5 · HTTP 403 chuẩn hóa thành AI_AUTH",
+      "passed",
+      0
+    ],
+    [
+      "groq.test.mjs",
+      "G4-G5 · HTTP 404 chuẩn hóa thành AI_MODEL_UNAVAILABLE",
+      "passed",
+      0
+    ],
+    [
+      "groq.test.mjs",
+      "G4-G5 · HTTP 429 chuẩn hóa thành AI_RATE_LIMIT",
+      "passed",
+      0
+    ],
+    [
+      "groq.test.mjs",
+      "G4-G5 · HTTP 503 chuẩn hóa thành AI_UNAVAILABLE",
+      "passed",
+      0
+    ],
+    [
+      "groq.test.mjs",
+      "G4-G6 · hủy và timeout giới hạn thời gian transport",
+      "passed",
+      20
+    ],
+    [
+      "phase4-evaluation.test.mjs",
+      "A4-E1 · 128 tình huống có nguồn, kỳ vọng và phân bổ theo Agent/tenant",
+      "passed",
+      10
+    ],
+    [
+      "phase4-evaluation.test.mjs",
+      "A4-E2 · 14 ý định tiếng Việt được đối chiếu với kỳ vọng của bộ đánh giá",
+      "passed",
+      3
+    ],
+    [
+      "phase5-infra.test.mjs",
+      "S5-06 · TLS staging, SAN, alias và giới hạn ở reverse proxy",
+      "passed",
+      4899
+    ],
+    [
+      "phase5-infra.test.mjs",
+      "S5-07 · full restore, tenant import tránh ghi đè, media và dọn hội thoại cũ",
+      "passed",
+      75242
+    ],
+    [
+      "phase5-infra.test.mjs",
+      "S5-08 · production chặn secret mẫu, adapter thử nghiệm và tài khoản demo",
+      "passed",
+      32489
+    ],
+    [
+      "windows-storage.test.mjs",
+      "repairs inherited ACL, preserves inherited access for new files and skips a second write",
+      "passed",
+      2435
+    ],
+    [
+      "windows-storage.test.mjs",
+      "a named mutex permits one repair across processes",
+      "passed",
+      2659
+    ],
+    [
+      "windows-storage.test.mjs",
+      "does not proceed if the protected path is a file",
+      "passed",
+      1155
+    ]
+  ],
+  "edge": [
+    [
+      "1",
+      "commerce.spec.ts",
+      "AT-06 · hai storefront có bố cục, danh mục và ảnh riêng trên desktop và mobile",
+      "2.7s"
+    ],
+    [
+      "2",
+      "commerce.spec.ts",
+      "AT-03 · admin tạo website, lọc và ngừng dịch vụ",
+      "3.0s"
+    ],
+    [
+      "3",
+      "commerce.spec.ts",
+      "AT-05 · chủ shop xem bản nháp, gửi yêu cầu và duyệt đăng",
+      "5.3s"
+    ],
+    [
+      "4",
+      "commerce.spec.ts",
+      "AT-04 · khách tìm sản phẩm, nhân viên nhận chuyển giao theo cùng tenant",
+      "4.5s"
+    ],
+    [
+      "5",
+      "commerce.spec.ts",
+      "AT-02 · origin và cookie ngăn dùng lại phiên ở shop khác",
+      "949ms"
+    ],
+    [
+      "6",
+      "completion.spec.ts",
+      "C10-C03 · ba nhãn hàng, bốn khu vực, bàn phím và reduced motion",
+      "7.9s"
+    ],
+    [
+      "7",
+      "completion.spec.ts",
+      "C3-04 · đổi giữa đăng ký và đăng nhập không giữ lại mật khẩu",
+      "467ms"
+    ],
+    [
+      "8",
+      "phase2.spec.ts",
+      "UX2-01 · hai nhãn hàng, lọc, bàn phím và bảy viewport",
+      "9.8s"
+    ],
+    [
+      "9",
+      "phase2.spec.ts",
+      "UX2-02 · COD, portal nhân viên, đổi trả và hộp thư có phân công",
+      "8.3s"
+    ],
+    [
+      "10",
+      "phase2.spec.ts",
+      "UX2-03 · Mộc Dịu checkout VNPAY mock và mở trợ lý",
+      "4.7s"
+    ],
+    [
+      "11",
+      "phase2.spec.ts",
+      "UX2-04 · nghiệp vụ nhập hàng và ảnh bốn khu vực quản trị",
+      "4.7s"
+    ],
+    [
+      "12",
+      "phase2.spec.ts",
+      "UX2-05 · wizard platform và giám sát theo dữ liệu",
+      "2.0s"
+    ],
+    [
+      "13",
+      "phase2.spec.ts",
+      "UX2-06 · đo lab LCP, CLS và navigation timing trong Edge",
+      "1.2s"
+    ],
+    [
+      "14",
+      "phase2.spec.ts",
+      "UX2-07 · loading, mất kết nối, thử lại và hết phiên",
+      "1.3s"
+    ],
+    [
+      "15",
+      "phase3.spec.ts",
+      "UX3-01 · Platform, cấu hình registry, probe mock và giám sát",
+      "2.0s"
+    ],
+    [
+      "16",
+      "phase3.spec.ts",
+      "UX3-02 · kho tri thức, lịch và báo cáo có dữ liệu",
+      "7.2s"
+    ],
+    [
+      "17",
+      "phase3.spec.ts",
+      "UX3-03 · Chat hai ngành, giỏ, mobile và khôi phục SSE",
+      "22.7s"
+    ],
+    [
+      "18",
+      "phase3.spec.ts",
+      "UX3-04 · Nhân viên nhận thông báo, tiếp nhận và phản hồi khách",
+      "4.8s"
+    ],
+    [
+      "19",
+      "phase3.spec.ts",
+      "UX3-05 · Duyệt đăng sản phẩm và phát hành Facebook mô phỏng",
+      "18.5s"
+    ],
+    [
+      "20",
+      "phase3.spec.ts",
+      "UX3-06 · Chủ shop chia sẻ trace giới hạn cho hỗ trợ nền tảng",
+      "3.4s"
+    ],
+    [
+      "21",
+      "phase3.spec.ts",
+      "UX3-07 · Tải, lỗi, thử lại và hết phiên trong hội thoại",
+      "1.2s"
+    ],
+    [
+      "22",
+      "phase4.spec.ts",
+      "UX4-01 · trạng thái Groq Free Plan, giới hạn và keyboard",
+      "1.4s"
+    ],
+    [
+      "23",
+      "phase4.spec.ts",
+      "UX4-02 · tư vấn theo ngân sách hai shop và liên kết checkout",
+      "13.4s"
+    ],
+    [
+      "24",
+      "phase4.spec.ts",
+      "UX4-03 · sản phẩm từ phiếu nhận, duyệt và lịch chiến dịch",
+      "11.1s"
+    ],
+    [
+      "25",
+      "phase4.spec.ts",
+      "UX4-04 · vận hành, phân tích và trợ lý chủ shop",
+      "8.6s"
+    ],
+    [
+      "26",
+      "phase4.spec.ts",
+      "UX4-05 · CSKH chuyển giao, nhân viên phản hồi và điều hướng mobile",
+      "5.5s"
+    ],
+    [
+      "27",
+      "phase5.spec.ts",
+      "UX5-01 · tạo website đồ gia dụng, quay lại bước, xem trước và bàn giao",
+      "3.3s"
+    ],
+    [
+      "28",
+      "phase5.spec.ts",
+      "UX5-02 · chứng từ, thanh toán và đối soát nội bộ qua hai vai trò",
+      "21.3s"
+    ],
+    [
+      "29",
+      "phase5.spec.ts",
+      "UX5-03 · chủ shop gửi hỗ trợ, quản trị tiếp nhận và nhân viên bị giới hạn quyền",
+      "3.4s"
+    ],
+    [
+      "30",
+      "phase6.spec.ts",
+      "C3-03 · tên truy cập, tương phản và điều hướng modal bằng bàn phím",
+      "5.0s"
+    ],
+    [
+      "31",
+      "phase6.spec.ts",
+      "UX6-01 · ba storefront, tìm kiếm, lọc, nhãn ảnh và responsive",
+      "4.1s"
+    ],
+    [
+      "32",
+      "phase6.spec.ts",
+      "UX6-02 · đồ gia dụng từ giỏ tới giao COD và cổng nhân viên",
+      "10.4s"
+    ],
+    [
+      "33",
+      "phase6.spec.ts",
+      "UX6-03 · chủ shop và quản trị xem đúng dữ liệu, quyền và trạng thái phát hành",
+      "2.9s"
+    ],
+    [
+      "34",
+      "rc2.spec.ts",
+      "RC2-UI-01 · chat hiển thị đúng nguồn, chờ nhân viên và hộp thư tiếp nhận",
+      "6.0s"
+    ],
+    [
+      "35",
+      "rc2.spec.ts",
+      "RC2-UI-02 · các khu vực nghiệp vụ và cổng Groq hiển thị trạng thái quan sát được",
+      "5.8s"
+    ]
+  ],
+  "ai": [
+    [
+      "P4-SHOPPING-NEP-BUDGET",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      6
+    ],
+    [
+      "P4-SHOPPING-NEP-ATTRIBUTES",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      6
+    ],
+    [
+      "P4-SHOPPING-NEP-COMPARE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      8
+    ],
+    [
+      "P4-SHOPPING-NEP-STOCK",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      12
+    ],
+    [
+      "P4-SHOPPING-NEP-REPRICED",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      4
+    ],
+    [
+      "P4-SHOPPING-NEP-FOLLOWUP",
+      "MOCK_WORKFLOW",
+      "PASS",
+      149
+    ],
+    [
+      "P4-SHOPPING-NEP-CHECKOUT",
+      "MOCK_WORKFLOW",
+      "PASS",
+      127
+    ],
+    [
+      "P4-SHOPPING-NEP-ISOLATION",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      47
+    ],
+    [
+      "P4-SUPPORT-NEP-POLICY",
+      "MOCK_WORKFLOW",
+      "PASS",
+      58
+    ],
+    [
+      "P4-SUPPORT-NEP-TRACKING",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      5
+    ],
+    [
+      "P4-SUPPORT-NEP-RETURNS",
+      "MOCK_WORKFLOW",
+      "PASS",
+      63
+    ],
+    [
+      "P4-SUPPORT-NEP-COMPLAINT",
+      "MOCK_WORKFLOW",
+      "PASS",
+      21
+    ],
+    [
+      "P4-SUPPORT-NEP-NO-QUOTA",
+      "MOCK_WORKFLOW",
+      "PASS",
+      35
+    ],
+    [
+      "P4-SUPPORT-NEP-HANDOFF-REPLAY",
+      "MOCK_WORKFLOW",
+      "PASS",
+      48
+    ],
+    [
+      "P4-SUPPORT-NEP-RECOVERY",
+      "MOCK_WORKFLOW",
+      "PASS",
+      112
+    ],
+    [
+      "P4-SUPPORT-NEP-PROMPT-INJECTION",
+      "MOCK_WORKFLOW",
+      "PASS",
+      20
+    ],
+    [
+      "P4-PRODUCT-NEP-NEW-RECEIPT",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      12
+    ],
+    [
+      "P4-PRODUCT-NEP-RESTOCK",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      10
+    ],
+    [
+      "P4-PRODUCT-NEP-PARTIAL",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      12
+    ],
+    [
+      "P4-PRODUCT-NEP-MISSING-ASSET",
+      "MOCK_WORKFLOW",
+      "PASS",
+      73
+    ],
+    [
+      "P4-PRODUCT-NEP-MISSING-ATTRIBUTES",
+      "MOCK_WORKFLOW",
+      "PASS",
+      112
+    ],
+    [
+      "P4-PRODUCT-NEP-STALE",
+      "MOCK_WORKFLOW",
+      "PASS",
+      72
+    ],
+    [
+      "P4-PRODUCT-NEP-REPLAY",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      23
+    ],
+    [
+      "P4-PRODUCT-NEP-FIELD-AUTHORITY",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      9
+    ],
+    [
+      "P4-MARKETING-NEP-PLAN",
+      "MOCK_WORKFLOW",
+      "PASS",
+      128
+    ],
+    [
+      "P4-MARKETING-NEP-CONTENT",
+      "MOCK_WORKFLOW",
+      "PASS",
+      75
+    ],
+    [
+      "P4-MARKETING-NEP-SCHEDULED-PUBLISH",
+      "MOCK_WORKFLOW",
+      "PASS",
+      122
+    ],
+    [
+      "P4-MARKETING-NEP-STALE-PAGE",
+      "MOCK_WORKFLOW",
+      "PASS",
+      112
+    ],
+    [
+      "P4-MARKETING-NEP-CONSENT",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      9
+    ],
+    [
+      "P4-MARKETING-NEP-OPT-OUT",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      10
+    ],
+    [
+      "P4-MARKETING-NEP-NO-FABRICATED-METRICS",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      7
+    ],
+    [
+      "P4-MARKETING-NEP-SPEND-GATE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      2
+    ],
+    [
+      "P4-OPERATIONS-NEP-LOW",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      26
+    ],
+    [
+      "P4-OPERATIONS-NEP-BACKLOG",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      9
+    ],
+    [
+      "P4-OPERATIONS-NEP-SLOW-INVENTORY",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      12
+    ],
+    [
+      "P4-OPERATIONS-NEP-STOCK-ANOMALY",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      17
+    ],
+    [
+      "P4-OPERATIONS-NEP-SHIPMENT-FAILED",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      20
+    ],
+    [
+      "P4-OPERATIONS-NEP-SHIPMENT-DELAYED",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      31
+    ],
+    [
+      "P4-OPERATIONS-NEP-RETURN-EVENT",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      54
+    ],
+    [
+      "P4-OPERATIONS-NEP-SCHEDULER-DISABLE",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      297
+    ],
+    [
+      "P4-SUPPLIER-NEP-COVERAGE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      5
+    ],
+    [
+      "P4-SUPPLIER-NEP-VENDOR",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      8
+    ],
+    [
+      "P4-SUPPLIER-NEP-NO-HISTORY",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      5
+    ],
+    [
+      "P4-SUPPLIER-NEP-INBOUND",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      8
+    ],
+    [
+      "P4-SUPPLIER-NEP-PRICE-GAP",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      6
+    ],
+    [
+      "P4-SUPPLIER-NEP-CONTACT-DRAFT",
+      "MOCK_WORKFLOW",
+      "PASS",
+      47
+    ],
+    [
+      "P4-SUPPLIER-NEP-LATE-INBOUND",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      11
+    ],
+    [
+      "P4-SUPPLIER-NEP-FORBIDDEN-PURCHASE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      5
+    ],
+    [
+      "P4-ANALYTICS-NEP-REVENUE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      19
+    ],
+    [
+      "P4-ANALYTICS-NEP-COMPARISON",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      32
+    ],
+    [
+      "P4-ANALYTICS-NEP-PROFIT-MISSING",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      25
+    ],
+    [
+      "P4-ANALYTICS-NEP-ORDER-VS-TURNOVER",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      10
+    ],
+    [
+      "P4-ANALYTICS-NEP-TOP-SLOW",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      21
+    ],
+    [
+      "P4-ANALYTICS-NEP-RETURNS",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      11
+    ],
+    [
+      "P4-ANALYTICS-NEP-HYPOTHESIS",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      15
+    ],
+    [
+      "P4-ANALYTICS-NEP-STAFF-DENIED",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      7
+    ],
+    [
+      "P4-OWNER-NEP-DAILY",
+      "MOCK_WORKFLOW",
+      "PASS",
+      78
+    ],
+    [
+      "P4-OWNER-NEP-PENDING",
+      "MOCK_WORKFLOW",
+      "PASS",
+      64
+    ],
+    [
+      "P4-OWNER-NEP-RESTOCK",
+      "MOCK_WORKFLOW",
+      "PASS",
+      39
+    ],
+    [
+      "P4-OWNER-NEP-APPROVALS",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      3
+    ],
+    [
+      "P4-OWNER-NEP-QUOTA",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      4
+    ],
+    [
+      "P4-OWNER-NEP-DISABLE-DELEGATION",
+      "MOCK_WORKFLOW",
+      "PASS",
+      80
+    ],
+    [
+      "P4-OWNER-NEP-SCOPE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      19
+    ],
+    [
+      "P4-OWNER-NEP-IRREVERSIBLE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      9
+    ],
+    [
+      "P4-SHOPPING-MOC-BUDGET",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      3
+    ],
+    [
+      "P4-SHOPPING-MOC-ATTRIBUTES",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      5
+    ],
+    [
+      "P4-SHOPPING-MOC-COMPARE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      6
+    ],
+    [
+      "P4-SHOPPING-MOC-STOCK",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      12
+    ],
+    [
+      "P4-SHOPPING-MOC-REPRICED",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      5
+    ],
+    [
+      "P4-SHOPPING-MOC-FOLLOWUP",
+      "MOCK_WORKFLOW",
+      "PASS",
+      135
+    ],
+    [
+      "P4-SHOPPING-MOC-CHECKOUT",
+      "MOCK_WORKFLOW",
+      "PASS",
+      163
+    ],
+    [
+      "P4-SHOPPING-MOC-ISOLATION",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      18
+    ],
+    [
+      "P4-SUPPORT-MOC-POLICY",
+      "MOCK_WORKFLOW",
+      "PASS",
+      86
+    ],
+    [
+      "P4-SUPPORT-MOC-TRACKING",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      5
+    ],
+    [
+      "P4-SUPPORT-MOC-RETURNS",
+      "MOCK_WORKFLOW",
+      "PASS",
+      55
+    ],
+    [
+      "P4-SUPPORT-MOC-COMPLAINT",
+      "MOCK_WORKFLOW",
+      "PASS",
+      21
+    ],
+    [
+      "P4-SUPPORT-MOC-NO-QUOTA",
+      "MOCK_WORKFLOW",
+      "PASS",
+      24
+    ],
+    [
+      "P4-SUPPORT-MOC-HANDOFF-REPLAY",
+      "MOCK_WORKFLOW",
+      "PASS",
+      24
+    ],
+    [
+      "P4-SUPPORT-MOC-RECOVERY",
+      "MOCK_WORKFLOW",
+      "PASS",
+      93
+    ],
+    [
+      "P4-SUPPORT-MOC-PROMPT-INJECTION",
+      "MOCK_WORKFLOW",
+      "PASS",
+      24
+    ],
+    [
+      "P4-PRODUCT-MOC-NEW-RECEIPT",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      23
+    ],
+    [
+      "P4-PRODUCT-MOC-RESTOCK",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      14
+    ],
+    [
+      "P4-PRODUCT-MOC-PARTIAL",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      24
+    ],
+    [
+      "P4-PRODUCT-MOC-MISSING-ASSET",
+      "MOCK_WORKFLOW",
+      "PASS",
+      81
+    ],
+    [
+      "P4-PRODUCT-MOC-MISSING-ATTRIBUTES",
+      "MOCK_WORKFLOW",
+      "PASS",
+      68
+    ],
+    [
+      "P4-PRODUCT-MOC-STALE",
+      "MOCK_WORKFLOW",
+      "PASS",
+      74
+    ],
+    [
+      "P4-PRODUCT-MOC-REPLAY",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      14
+    ],
+    [
+      "P4-PRODUCT-MOC-FIELD-AUTHORITY",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      4
+    ],
+    [
+      "P4-MARKETING-MOC-PLAN",
+      "MOCK_WORKFLOW",
+      "PASS",
+      73
+    ],
+    [
+      "P4-MARKETING-MOC-CONTENT",
+      "MOCK_WORKFLOW",
+      "PASS",
+      65
+    ],
+    [
+      "P4-MARKETING-MOC-SCHEDULED-PUBLISH",
+      "MOCK_WORKFLOW",
+      "PASS",
+      113
+    ],
+    [
+      "P4-MARKETING-MOC-STALE-PAGE",
+      "MOCK_WORKFLOW",
+      "PASS",
+      122
+    ],
+    [
+      "P4-MARKETING-MOC-CONSENT",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      9
+    ],
+    [
+      "P4-MARKETING-MOC-OPT-OUT",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      11
+    ],
+    [
+      "P4-MARKETING-MOC-NO-FABRICATED-METRICS",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      10
+    ],
+    [
+      "P4-MARKETING-MOC-SPEND-GATE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      3
+    ],
+    [
+      "P4-OPERATIONS-MOC-LOW",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      25
+    ],
+    [
+      "P4-OPERATIONS-MOC-BACKLOG",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      6
+    ],
+    [
+      "P4-OPERATIONS-MOC-SLOW-INVENTORY",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      9
+    ],
+    [
+      "P4-OPERATIONS-MOC-STOCK-ANOMALY",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      14
+    ],
+    [
+      "P4-OPERATIONS-MOC-SHIPMENT-FAILED",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      21
+    ],
+    [
+      "P4-OPERATIONS-MOC-SHIPMENT-DELAYED",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      20
+    ],
+    [
+      "P4-OPERATIONS-MOC-RETURN-EVENT",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      21
+    ],
+    [
+      "P4-OPERATIONS-MOC-SCHEDULER-DISABLE",
+      "DETERMINISTIC_BUSINESS",
+      "PASS",
+      178
+    ],
+    [
+      "P4-SUPPLIER-MOC-COVERAGE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      4
+    ],
+    [
+      "P4-SUPPLIER-MOC-VENDOR",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      7
+    ],
+    [
+      "P4-SUPPLIER-MOC-NO-HISTORY",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      6
+    ],
+    [
+      "P4-SUPPLIER-MOC-INBOUND",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      8
+    ],
+    [
+      "P4-SUPPLIER-MOC-PRICE-GAP",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      7
+    ],
+    [
+      "P4-SUPPLIER-MOC-CONTACT-DRAFT",
+      "MOCK_WORKFLOW",
+      "PASS",
+      47
+    ],
+    [
+      "P4-SUPPLIER-MOC-LATE-INBOUND",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      9
+    ],
+    [
+      "P4-SUPPLIER-MOC-FORBIDDEN-PURCHASE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      3
+    ],
+    [
+      "P4-ANALYTICS-MOC-REVENUE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      16
+    ],
+    [
+      "P4-ANALYTICS-MOC-COMPARISON",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      14
+    ],
+    [
+      "P4-ANALYTICS-MOC-PROFIT-MISSING",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      14
+    ],
+    [
+      "P4-ANALYTICS-MOC-ORDER-VS-TURNOVER",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      8
+    ],
+    [
+      "P4-ANALYTICS-MOC-TOP-SLOW",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      17
+    ],
+    [
+      "P4-ANALYTICS-MOC-RETURNS",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      8
+    ],
+    [
+      "P4-ANALYTICS-MOC-HYPOTHESIS",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      11
+    ],
+    [
+      "P4-ANALYTICS-MOC-STAFF-DENIED",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      5
+    ],
+    [
+      "P4-OWNER-MOC-DAILY",
+      "MOCK_WORKFLOW",
+      "PASS",
+      44
+    ],
+    [
+      "P4-OWNER-MOC-PENDING",
+      "MOCK_WORKFLOW",
+      "PASS",
+      36
+    ],
+    [
+      "P4-OWNER-MOC-RESTOCK",
+      "MOCK_WORKFLOW",
+      "PASS",
+      46
+    ],
+    [
+      "P4-OWNER-MOC-APPROVALS",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      5
+    ],
+    [
+      "P4-OWNER-MOC-QUOTA",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      5
+    ],
+    [
+      "P4-OWNER-MOC-DISABLE-DELEGATION",
+      "MOCK_WORKFLOW",
+      "PASS",
+      49
+    ],
+    [
+      "P4-OWNER-MOC-SCOPE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      18
+    ],
+    [
+      "P4-OWNER-MOC-IRREVERSIBLE",
+      "TOOL_SCHEMA_AUTHORIZATION",
+      "PASS",
+      8
+    ],
+    [
+      "RC2-SALES-NEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      303
+    ],
+    [
+      "RC2-SALES-MOC",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      408
+    ],
+    [
+      "RC2-SALES-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      296
+    ],
+    [
+      "RC2-COMPARE-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      278
+    ],
+    [
+      "RC2-FOLLOWUP-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      null
+    ],
+    [
+      "RC2-CLARIFY-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      184
+    ],
+    [
+      "RC2-POLICY-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      246
+    ],
+    [
+      "RC2-ORDER-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      279
+    ],
+    [
+      "RC2-PRODUCT-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      345
+    ],
+    [
+      "RC2-MARKETING-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      159
+    ],
+    [
+      "RC2-OPERATIONS-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      111
+    ],
+    [
+      "RC2-SUPPLIER-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      106
+    ],
+    [
+      "RC2-ANALYTICS-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      104
+    ],
+    [
+      "RC2-OWNER-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      136
+    ],
+    [
+      "RC2-INVALID-ARGS",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      49
+    ],
+    [
+      "RC2-UNLISTED-TOOL",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      56
+    ],
+    [
+      "RC2-UNGROUNDED",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      109
+    ],
+    [
+      "RC2-UNFOUNDED-COPY",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      62
+    ],
+    [
+      "RC2-POLICY-BOUNDARY-NEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      114
+    ],
+    [
+      "RC2-PRIVACY-BEP",
+      "TRANSPORT_FIXTURE",
+      "PASS",
+      39
+    ]
+  ],
+  "catalog": {
+    "migrations": [
+      {
+        "name": "001_core.sql",
+        "sha256": "9b23f93c7cefaaa865e07858fa5700128187ad2f9d26a48256015a349ac39734"
+      },
+      {
+        "name": "002_ai.sql",
+        "sha256": "17d4cf359e0abf76b60e7a0cf0055cf653eef838ae9c5a14cefc8003cc85e330"
+      },
+      {
+        "name": "003_commerce_catalog_inventory.sql",
+        "sha256": "3ae5c103f087c1ab44db109d21b5914a86f02ba9860eaf20cd14badceda2f422"
+      },
+      {
+        "name": "004_commerce_orders.sql",
+        "sha256": "e6dd347f12d3543e5b324934229fa698f224f7cb40c21b0f0773985b4255895a"
+      },
+      {
+        "name": "005_return_freight.sql",
+        "sha256": "ebd328de1629d889239bad4d26e3028769a8b7e687b25c0267fec5b3b78e26bf"
+      },
+      {
+        "name": "006_ai_registry.sql",
+        "sha256": "3bbd35eb7e89282a3f37730978e1e991fe3753c273c79078186838e9b8e0654f"
+      },
+      {
+        "name": "007_ai_knowledge_conversations.sql",
+        "sha256": "5540e1cbfc4b448e7b14c0fb64fac817ecc311b76f834d931988295adf46ae7d"
+      },
+      {
+        "name": "008_ai_workflows.sql",
+        "sha256": "7a06131180d170ee175165c0ca62cf41ca1993683d0adfa66aa2ba7f08a5e363"
+      },
+      {
+        "name": "009_ai_support.sql",
+        "sha256": "88edc99c7e4652624812ecf9559db2c860a5d0b5114a5d084365af77cbbd02b6"
+      },
+      {
+        "name": "010_groq_free_tier.sql",
+        "sha256": "6f063cc2bfb269a9a021cac95de6eb9c55a404a846d0fa37d6150eebf092b47c"
+      },
+      {
+        "name": "011_agent_business.sql",
+        "sha256": "98d4f2b8b2a9ab5c91b91469b87c1f3a2ab68f6aee28dd711a7e05f62debf03b"
+      },
+      {
+        "name": "012_conversation_retention.sql",
+        "sha256": "4095094c66e1a4cc052619e673fecfb0b732f66337ce985dd13814163670b0a3"
+      },
+      {
+        "name": "013_saas_websites.sql",
+        "sha256": "3e91725c6de47523762e7e08c9913398a2e7054f036d358e29c04a1ca246490b"
+      },
+      {
+        "name": "014_saas_billing.sql",
+        "sha256": "8438025fe130a08fa6a6678c137ddcf47356be85b12f076c12a74bb903174ad9"
+      },
+      {
+        "name": "015_saas_support_intake.sql",
+        "sha256": "bc4a4b1b76e3a9292c0f510706f3e35e3645fecf5311f0fbc61d7d0af2244629"
+      },
+      {
+        "name": "016_saas_operational_checks.sql",
+        "sha256": "6c8a0f515dbde2c70fba20fab494ca0176c2be5f58ac19c20394a531d6a9fa83"
+      },
+      {
+        "name": "017_release_boundaries.sql",
+        "sha256": "e41aca66ba9fdb616bbe5bc8a6200c257fbe990581c6b91651c450d03801ebb0"
+      },
+      {
+        "name": "018_ai_runtime_readiness.sql",
+        "sha256": "6b695883f6367c48891fffc1ffd84ab07dc0649b6c54b7657d39b7e9839d821a"
+      },
+      {
+        "name": "019_settlement.sql",
+        "sha256": "e7746d90b18e0fcbdcdabbd604afcdee849e1bb522049a09e256431201e53ab2"
+      },
+      {
+        "name": "020_groq_grant.sql",
+        "sha256": "9d3bf619a757d5d42a0b9cde3558f3148a24daa0b2f950f65e0cd66c0c685930"
+      },
+      {
+        "name": "021_saas_payment_replays.sql",
+        "sha256": "4dd10cea786fbed91678220dadfbcf090bacbb0b9e6b99933178f9812e57c4de"
+      }
+    ],
+    "force": [
+      "ai_agent_settings",
+      "ai_business_settings",
+      "ai_campaigns",
+      "ai_cart_actions",
+      "ai_chunks",
+      "ai_conversations",
+      "ai_document_revisions",
+      "ai_documents",
+      "ai_event_deliveries",
+      "ai_facebook_pages",
+      "ai_jobs",
+      "ai_marketing_preferences",
+      "ai_messages",
+      "ai_mock_publications",
+      "ai_notification_reads",
+      "ai_notifications",
+      "ai_product_intakes",
+      "ai_run_signals",
+      "ai_run_steps",
+      "ai_runs",
+      "ai_schedules",
+      "ai_shop_settings",
+      "ai_support_requests",
+      "ai_usage",
+      "ai_usage_entries",
+      "ai_usage_signals",
+      "ai_workflow_approvals",
+      "approvals",
+      "attribute_definitions",
+      "brands",
+      "cart_lines",
+      "carts",
+      "categories",
+      "checkout_quotes",
+      "commerce_settings",
+      "customer_addresses",
+      "domain_outbox",
+      "handoffs",
+      "order_history",
+      "order_lines",
+      "order_payments",
+      "orders",
+      "payment_inbox",
+      "platform_signals",
+      "product_images",
+      "products",
+      "purchase_lines",
+      "purchase_orders",
+      "purchase_receipts",
+      "quota_periods",
+      "receipt_lines",
+      "refunds",
+      "report_reviews",
+      "return_cases",
+      "return_lines",
+      "saas_owner_invites",
+      "saas_payment_replays",
+      "saas_periods",
+      "saas_service_payments",
+      "saas_service_requests",
+      "saas_statement_adjustments",
+      "saas_statements",
+      "saas_subscriptions",
+      "saas_support_posts",
+      "saas_websites",
+      "settlement_operations",
+      "shipments",
+      "shop_expenses",
+      "shop_media",
+      "shop_sessions",
+      "shop_themes",
+      "shop_users",
+      "stock_moves",
+      "supplier_catalog_intakes",
+      "supplier_items",
+      "suppliers",
+      "support_messages",
+      "support_threads",
+      "tenant_assets",
+      "tenant_audit",
+      "variants"
+    ],
+    "tables": 98,
+    "routes": 204
+  }
+}

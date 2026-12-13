@@ -1,4 +1,5 @@
 import { access, readFile, readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 
 const root = new URL('../',import.meta.url);
 const docs = new URL('docs/',root);
@@ -92,7 +93,7 @@ if(candidateVersion==='0.6.0-rc.3'||releaseCheck) {
   for(const row of work) for(const field of [row[6],row[7],row[8]]) {
     for(const path of field.split(' | ').filter(Boolean)) await access(new URL(path,root));
   }
-  const requiredIds='A1:4 A2:4 A3:2 A4:1 B1:4 B2:4 B3:3 C1:3 C2:1 C3:3 D1:3 D2:3 D3:3 D4:3 E1:2 E2:2 E3:1 F1:1 F2:1 F3:1 F4:1 F5:3';
+  const requiredIds='A1:4 A2:4 A3:2 A4:2 B1:5 B2:5 B3:4 C1:3 C2:1 C3:4 D1:3 D2:3 D3:4 D4:4 E1:2 E2:3 E3:1 F1:1 F2:1 F3:2 F4:1 F5:3';
   for(const group of requiredIds.split(' ')) {
     const [prefix,count]=group.split(':');
     for(let i=1;i<=Number(count);i++) {
@@ -102,6 +103,44 @@ if(candidateVersion==='0.6.0-rc.3'||releaseCheck) {
     }
   }
   console.log(JSON.stringify({tasks:work.length,status:Object.fromEntries(statuses.map(s=>[s,work.filter(row=>row[4]===s).length]))}));
+  const report=new TextDecoder('utf-8',{fatal:true}).decode(await readFile(new URL('ATELIER_MASTER_REPORT.md',root)));
+  const chapters=[...report.matchAll(/^## Chương (\d{2})\. /gm)];
+  if(chapters.length!==30||chapters.some((match,i)=>Number(match[1])!==i+1)||report.includes('\uFFFD')||
+    !report.includes('**CHỜ CHỦ NỀN TẢNG TRẢI NGHIỆM, CHỈNH SỬA VÀ RA LỆNH PHÁT HÀNH.**'))
+    throw new Error('Kiểm tra 30 chương, UTF-8 và trạng thái chờ trong hồ sơ tổng hợp.');
+  const chapter=report.slice(chapters[21].index,chapters[22].index);
+  const published=chapter.split(/\r?\n/).filter(line=>/^\| [A-F]\d+-\d+ \|/.test(line));
+  if(published.length!==work.length) throw new Error('Số công việc chương 22 khác CSV.');
+  for(const task of work) {
+    const cells=[0,1,2,4,3,5,10,8,11].map(index=>task[index].replaceAll('|','&#124;'));
+    if(!published.includes('| '+cells.join(' | ')+' |')) throw new Error('Hồ sơ chưa đồng bộ '+task[0]);
+  }
+  for(const status of statuses) {
+    if(!chapter.includes('| '+status+' | '+work.filter(row=>row[4]===status).length+' |'))
+      throw new Error('Kiểm tra số liệu chương 22 cho '+status);
+  }
+  const proof=JSON.parse(await readFile(new URL('evidence/local-021.json',directory),'utf8'));
+  const series=proof.load.sustainedSse.flatMap(round=>round.streams);
+  const http=proof.load.stages.reduce((sum,stage)=>sum+stage.requests,0);
+  const rate=(100*work.filter(row=>row[4]==='PASS').length/work.length).toFixed(2).replace('.',',')+'%';
+  if(!chapter.includes(work.length+' ID duy nhất')||!chapter.includes('Tỷ lệ đạt '+rate)||
+    !report.includes(proof.ref)||!report.includes(proof.version)||!report.includes(http.toLocaleString('vi-VN')+' HTTP')||
+    !report.includes(series.length+' kết nối theo '+proof.load.sustainedSse.length+' vòng')||
+    series.some(stream=>!stream.heartbeats)||proof.load.liveRequests!==0||
+    proof.vitest.some(row=>row[2]!=='passed')||proof.ai.some(row=>row[2]!=='PASS')||
+    !report.includes(proof.vitest.length+' ca Vitest')||!report.includes(proof.edge.length+' ca trình duyệt')||
+    !report.includes(proof.ai.length+' tình huống đánh giá AI'))
+    throw new Error('Kiểm tra số liệu CSV và hồ sơ kiểm thử schema 021.');
+  for(const {name,sha256} of proof.catalog.migrations) {
+    const sql=await readFile(new URL('db/migrations/'+name,root),'utf8');
+    if(createHash('sha256').update(sql.replaceAll('\r\n','\n')).digest('hex')!==sha256||!report.includes(sha256))
+      throw new Error('Sai checksum migration '+name);
+  }
+  for(const [,link] of report.matchAll(/\]\(([^)]+)\)/g)) {
+    if(link.startsWith('#')) {
+      if(!report.includes('id="'+link.slice(1)+'"')) throw new Error('Thiếu mục '+link);
+    } else if(!link.startsWith('https://')&&!link.startsWith('http://')) await access(new URL(link,root));
+  }
   if(releaseCheck) {
     const open=work.filter(row=>row[4]!=='PASS'&&!(row[0]==='F5-03'&&row[4]==='NOT APPLICABLE'));
     console.log(JSON.stringify({scope:'checklist',open:open.map(row=>row[0]),ready:open.length===0}));

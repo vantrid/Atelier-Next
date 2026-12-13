@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Layers3, ExternalLink, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import type { Account, AuditEvent } from '@atelier/contracts';
 import { time } from '@/lib/browser';
@@ -12,6 +12,7 @@ export function Workspace({ name, user, tabs, active, change, children }: {
   name: string; user: Account; tabs: Tab[]; active: string; change: (id: string) => void; children: ReactNode;
 }) {
   const [showProfile,setProfile] = useState(false);
+  const profile=useRef<HTMLButtonElement>(null);
   const [compact,setCompact] = useState(false);
   const scope = user.role === 'PLATFORM_ADMIN' ? 'Nền tảng' : name;
   return <div className={'workspace workspace-'+user.role.toLowerCase()+(compact?' is-compact':'')}>
@@ -34,9 +35,19 @@ export function Workspace({ name, user, tabs, active, change, children }: {
           <span>{scope}</span><span aria-hidden="true">/</span><strong>{tabs.find(tab=>tab.id===active)?.label}</strong></div>
         <div className="row-wrap">
           {user.role !== 'PLATFORM_ADMIN' && <a className="top-store" href="/" aria-label="Xem cửa hàng">Xem cửa hàng <ExternalLink size={14}/></a>}
-          <div className="profile-wrap"><button className="profile-button" onClick={() => setProfile(!showProfile)} aria-expanded={showProfile}>
+          <div className="profile-wrap" onBlur={event=>{
+            if(!event.currentTarget.contains(event.relatedTarget)) setProfile(false);
+          }} onKeyDown={event=>{
+            if(showProfile&&event.key==='Escape') {
+              event.preventDefault();
+              setProfile(false);
+              profile.current?.focus();
+            }
+          }}><button ref={profile} type="button" className="profile-button"
+            aria-label={'Tài khoản '+user.name+' · '+roles[user.role]} onClick={() => setProfile(!showProfile)}
+            aria-controls={showProfile?'profile-panel':undefined} aria-expanded={showProfile}>
             <span className="avatar">{user.name.charAt(0).toUpperCase()}</span><span className="profile-label"><strong>{user.name}</strong><small>{roles[user.role]}</small></span>
-          </button>{showProfile && <div className="profile-pop panel"><p>{user.email}</p><SignOut/></div>}</div>
+          </button>{showProfile && <div id="profile-panel" className="profile-pop panel"><p>{user.email}</p><SignOut/></div>}</div>
         </div>
       </header>
       <main className="workspace-content" id="noi-dung" tabIndex={-1}>{children}</main>

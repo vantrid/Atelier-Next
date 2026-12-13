@@ -39,6 +39,15 @@ test('C10-C03 · ba nhãn hàng, bốn khu vực, bàn phím và reduced motion'
       await expect(page.getByRole('link',{name:screen.skip,exact:true})).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(page.getByRole('main')).toBeFocused();
+      if(screen.role) {
+        const profile=page.getByRole('button',{name:/^Tài khoản /}).first();
+        await profile.press('Enter');
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('button',{name:'Đăng xuất'})).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(profile).toBeFocused();
+        await expect(profile).toHaveAttribute('aria-expanded','false');
+      }
       const reduced=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&
         getComputedStyle(document.documentElement).scrollBehavior==='auto');
       expect(reduced).toBe(true);
@@ -56,4 +65,16 @@ test('C10-C03 · ba nhãn hàng, bốn khu vực, bàn phím và reduced motion'
     } finally {await page.close();}
   }
   if(output) await writeFile(join(output,'ui.json'),JSON.stringify(observations,null,2)+'\n');
+});
+
+test('C3-04 · đổi giữa đăng ký và đăng nhập không giữ lại mật khẩu',async({page})=>{
+  await page.goto('http://bep.localhost:'+port+'/login');
+  const field=page.getByLabel('Mật khẩu',{exact:true});
+  await field.fill('placeholder');
+  await page.getByRole('button',{name:'Tạo tài khoản khách hàng'}).click();
+  await expect(field).toHaveValue('');
+  await expect(field).toHaveAccessibleDescription('Dùng từ 12 đến 128 ký tự.');
+  await field.fill('placeholder');
+  await page.getByRole('button',{name:/Đã có tài khoản/}).click();
+  await expect(field).toHaveValue('');
 });

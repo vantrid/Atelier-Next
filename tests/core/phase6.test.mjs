@@ -26,7 +26,7 @@ import {saveAddress,createQuote,checkout} from '../../apps/api/dist/commerce/che
 import {adjust,createPurchase,receive} from '../../apps/api/dist/commerce/inventory.js';
 import {order,transition} from '../../apps/api/dist/commerce/orders.js';
 import {actReturn,requestReturn} from '../../apps/api/dist/commerce/returns.js';
-import {decideWorkflow,workflowApprovals} from '../../apps/api/dist/ai-platform/approvals.js';
+import {approvalView,decideWorkflow,workflowApprovals} from '../../apps/api/dist/ai-platform/approvals.js';
 import {scheduleTick,saveSchedule} from '../../apps/api/dist/ai-platform/triggers.js';
 import {saveAutomation,saveFacebookPage,createCampaign} from '../../apps/api/dist/ai-platform/business.js';
 import {shopPolicy,writePolicy} from '../../apps/api/dist/ai-platform/registry.js';
@@ -472,6 +472,13 @@ test.each([
     });
     marketingRun=campaign.runId;
     await until(async db=>(await workDetail(db,marketingRun)).state==='WAITING_APPROVAL');
+    const plan=(await scope(db=>workflowApprovals(db,owner))).find(row=>row.runId===marketingRun);
+    expect(plan.snapshot.prepared).toContain('Trang diễn tập');
+    expect(plan.snapshot.source.audiencePlan).toContain('đồng ý');
+    expect(plan.snapshot.source.followUp).toContain('số đơn');
+    const limited=approvalView({role:'STAFF',grants:['FINANCE']},plan).snapshot.source;
+    expect(limited).not.toHaveProperty('optedIn');
+    expect(limited).not.toHaveProperty('audiencePlan');
     await approveOne(marketingRun);
     workflows.add(marketingRun);
     expect((await scope(db=>db.query('SELECT channel FROM ai_mock_publications WHERE run_id=$1',[marketingRun]))).rows)
@@ -510,7 +517,17 @@ test.each([
   if(fresh) await stage('Đối soát SaaS, tồn và audit cùng tenant',async()=>{
     const statement=await scope(async db=>(await db.query('SELECT id FROM saas_statements')).rows[0]);
     const before=await scope(db=>order(db,orderId,buyer.id));
+    const attempt={statementId:statement.id,key:randomUUID()};
+    const failed=await post(host,'saas/payments',attempt,ownerToken);
+    const secondKey={...attempt,key:randomUUID()};
+    expect((await post(host,'saas/payments',secondKey,ownerToken)).id).toBe(failed.id);
+    await post(platform,'platform/saas/payments/'+tenant+'/'+failed.id+'/reconcile',
+      {eventId:randomUUID(),result:'FAILED',amountVnd:failed.amountVnd},adminToken);
+    expect(await post(host,'saas/payments',secondKey,ownerToken)).toMatchObject({id:failed.id,state:'FAILED'});
+    expect((await scope(db=>db.query('SELECT id FROM saas_service_payments'))).rowCount).toBe(1);
+    expect((await database.inShop(shops.nep,db=>db.query('SELECT payment_id FROM saas_payment_replays WHERE request_key=$1',[secondKey.key]))).rowCount).toBe(0);
     const bill=await post(host,'saas/payments',{statementId:statement.id,key:randomUUID()},ownerToken);
+    expect(bill.id).not.toBe(failed.id);
     const path='platform/saas/payments/'+tenant+'/'+bill.id+'/reconcile';
     const input={eventId:randomUUID(),result:'SUCCEEDED',amountVnd:bill.amountVnd};
     expect((await api(platform,path,{method:'POST',token:adminToken,data:{...input,amountVnd:bill.amountVnd+1}})).status).toBe(409);
@@ -520,7 +537,7 @@ test.each([
       const stock=(await db.query('SELECT on_hand,reserved FROM variants WHERE id=$1',[item.variant])).rows[0];
       expect(stock).toMatchObject({on_hand:2,reserved:0});
       expect((await db.query("SELECT event FROM tenant_audit WHERE event IN ('brand.updated','staff.created','product.draft_created','saas.mock_payment_opened')")).rows
-        .map(row=>row.event).sort()).toEqual(['brand.updated','product.draft_created','saas.mock_payment_opened','staff.created']);
+        .map(row=>row.event).sort()).toEqual(['brand.updated','product.draft_created','saas.mock_payment_opened','saas.mock_payment_opened','staff.created']);
     });
     expect((await migrator.query("SELECT id FROM platform_audit WHERE event='saas.mock_payment_reconciled' AND entity_id=$1",[bill.id])).rowCount).toBe(1);
   });
@@ -548,7 +565,15 @@ async function settlementFixture(payment,delivery,wire) {
   const scope=fn=>database.inShop(tenant,fn);
   const merchant={code:'TEST1234',secret:randomBytes(24).toString('hex'),returnUrl:'https://bep.invalid/result'};
   const shop={id:812,token:randomBytes(24).toString('hex')};
-  const ledger=sandboxLedger(database,{tenant,merchant,shop,transport:sandboxTransport(wire,()=>true)});
+  const route={tenant,host:'bep.invalid',merchantCode:merchant.code,shopId:shop.id,credentialRef:'fixture'};
+  const bind=(routes,entry)=>sandboxLedger(database,tenant,route.host,routes,()=>entry,sandboxTransport(wire,()=>true));
+  const entry={tenant,merchant,shop};
+  expect(()=>bind([route,route],entry)).toThrow();
+  expect(()=>bind([route],{...entry,tenant:shops.nep})).toThrow();
+  expect(()=>bind([{...route,shopId:999}],entry)).toThrow();
+  expect(()=>bind([{...route,merchantCode:'TEST1235'}],entry)).toThrow();
+  expect(()=>bind([route],{...entry,merchant:{...merchant,returnUrl:'https://nep.invalid/result'}})).toThrow();
+  const ledger=bind([route],entry);
   const placed=await scope(async db=>{
     const address=await saveAddress(db,buyer,{recipient:'Khách kiểm thử',phone:'0900000000',street:'12 Đường Mẫu',
       ward:'Phường Mẫu',city:'TP. Hồ Chí Minh'});
@@ -571,10 +596,14 @@ test('B1-04 · IPN ký đúng, giữ hạn mức, mất phản hồi hoàn và �
   const {placed,ledger,merchant,scope,advance,owner,buyer}=await settlementFixture('VNPAY_MOCK','MANUAL',async()=>{
     sends++;throw new Error('Lost reply');
   });
-  const pay={key:randomUUID(),kind:'PAY',orderId:placed.id,actor:owner.id,amountVnd:placed.total,transactionDate:'20261210090000'};
+  const pay={key:randomUUID(),kind:'PAY',orderId:placed.id,actor:owner.id,amountVnd:placed.total,transactionDate:'20261210090000',
+    ip:'127.0.0.1',expiresAt:'20261210091500',orderType:'other'};
   await expect(ledger.approve({...pay,actor:buyer})).rejects.toMatchObject({status:403});
   await ledger.approve(pay);
-  await ledger.dispatch(pay);
+  const link=new URL((await ledger.dispatch(pay)).paymentUrl);
+  expect(link.searchParams.get('vnp_TxnRef')).toBe(placed.payment.reference);
+  expect(link.searchParams.get('vnp_ReturnUrl')).toBe(merchant.returnUrl);
+  expect(await ledger.dispatch(pay)).not.toHaveProperty('paymentUrl');
   expect((await scope(db=>order(db,placed.id))).pendingOperation).toBe('PAY');
   const packet=new URLSearchParams({vnp_TmnCode:merchant.code,vnp_TxnRef:placed.payment.reference,
     vnp_Amount:String(placed.total*100),vnp_ResponseCode:'00',vnp_TransactionStatus:'00',vnp_TransactionNo:'123456'});
@@ -605,6 +634,7 @@ test('B1-04 · IPN ký đúng, giữ hạn mức, mất phản hồi hoàn và �
   await expect(ledger.review(refund.key,owner.id,{...proof,amountVnd:1})).rejects.toMatchObject({status:409});
   await expect(ledger.review(refund.key,buyer,proof)).rejects.toMatchObject({status:403});
   await Promise.all([ledger.review(refund.key,owner.id,proof),ledger.review(refund.key,owner.id,proof)]);
+  await expect(ledger.review(refund.key,buyer,proof)).rejects.toMatchObject({status:403});
   expect((await scope(db=>order(db,placed.id))).payment.refunded).toBe(10000);
   expect((await scope(db=>order(db,placed.id))).pendingOperation).toBeNull();
   expect((await ledger.dispatch(refund)).state).toBe('CONFIRMED');
@@ -633,6 +663,9 @@ test('B2-04 · GHN không tạo lại vận đơn, thu COD, chuyển tiền và 
   expect((await ledger.dispatch(ship)).state).toBe('PENDING_RECONCILIATION');
   await expect(ledger.findShipment(ship.key,'WRONG')).rejects.toMatchObject({status:400});
   await ledger.findShipment(ship.key,'WAY123');
+  await expect(ledger.shipmentHint({shopId:813,orderCode:'WAY123'})).rejects.toMatchObject({status:409});
+  await expect(ledger.shipmentHint({shopId:812,orderCode:'OTHER'})).rejects.toMatchObject({status:404});
+  await expect(ledger.shipmentHint({shopId:812,orderCode:'WAY123',transferred:true})).resolves.toMatchObject({transferred:false});
   await advance('DELIVER');
   const input={action:'RECONCILE',reconcileAmount:placed.total,tracking:'WAY123',reference:'STMT-1',
     settlementDay:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date())};

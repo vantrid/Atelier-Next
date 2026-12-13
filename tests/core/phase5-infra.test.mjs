@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {performance} from 'node:perf_hooks';
 import {Client} from 'pg';
 import {stagingCertificate,createStagingIngress} from '../../scripts/staging-ingress.mjs';
-import {backupDatabase,makeRestoreTarget,restoreDatabase} from '../../scripts/backup.mjs';
+import {backupDatabase,backupJob,makeRestoreTarget,restoreDatabase} from '../../scripts/backup.mjs';
 import {localBase,startLocalDb,removeTestDirectory} from '../../scripts/local-db.mjs';
 import {migrate} from '../../scripts/migrate.mjs';
 import {seed} from '../../scripts/fixtures.mjs';
@@ -148,6 +148,13 @@ test('S5-07 · full restore, tenant import tránh ghi đè, media và dọn hộ
     const start=performance.now();
     const backup=await backupDatabase(db,{file:full,key});
     const backupMs=Math.round(performance.now()-start);
+    expect(backup.readBack).toBe(true);
+    await expect(backupDatabase(db,{file:full,key})).rejects.toMatchObject({code:'EEXIST'});
+    const job=await backupJob(db,{directory:sourceDir,key,tenant:nep});
+    const saved=join(sourceDir,job.name);
+    expect(JSON.parse(await readFile(saved+'.json','utf8'))).toMatchObject({
+      readBack:true,fileSha256:createHash('sha256').update(await readFile(saved)).digest('hex')});
+    await expect(backupJob(db,{directory:localBase,key})).rejects.toThrow();
     await backupDatabase(db,{file:first,key,tenant:nep});
     await backupDatabase(db,{file:second,key,tenant:moc});
     expect(backup.encrypted).toBe(true);
@@ -157,6 +164,11 @@ test('S5-07 · full restore, tenant import tránh ghi đè, media và dọn hộ
     await migrate(name);
     restored=await connect(name);
     await expect(restoreDatabase(restored,{file:full,key:randomBytes(32).toString('base64url')})).rejects.toThrow();
+    const corrupted=JSON.parse(await readFile(saved,'utf8'));
+    corrupted.sha256='0'.repeat(64);
+    const bad=join(sourceDir,'bad.atbackup');
+    await writeFile(bad,JSON.stringify(corrupted),{flag:'wx'});
+    await expect(restoreDatabase(restored,{file:bad,key})).rejects.toThrow('Checksum');
     expect((await restored.query('SELECT count(*)::int AS count FROM shops')).rows[0].count).toBe(0);
     const restoreStart=performance.now();
     const fullResult=await restoreDatabase(restored,{file:full,key});

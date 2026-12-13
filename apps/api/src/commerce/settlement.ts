@@ -8,7 +8,7 @@ import {conflict,denied,missing,parse} from '../errors.js';
 import {history,lockOrder,transition} from './orders.js';
 import {actReturn,refundLimit} from './returns.js';
 import {event} from './policy.js';
-import {ghnSandboxShipment,vnPaySandboxNotice,vnPaySandboxRefund} from './sandbox-contracts.js';
+import {ghnSandboxShipment,vnPaySandboxNotice,vnPaySandboxPayment,vnPaySandboxRefund} from './sandbox-contracts.js';
 import {sandboxTransport} from './sandbox-transport.js';
 
 // Server-only fixture integration. No default fetch, credentials, HTTP route or automatic dispatch.
@@ -17,7 +17,7 @@ type Shop=Parameters<typeof ghnSandboxShipment>[0];
 type Binding={tenant:string;merchant:Merchant;shop:Shop;transport:ReturnType<typeof sandboxTransport>};
 type Common={key:string;orderId:string;amountVnd:number;actor:string};
 type Instruction=Common&(
-  |{kind:'PAY';transactionDate:string}
+  |{kind:'PAY';transactionDate:string;expiresAt:string;ip:string;orderType:string}
   |{kind:'SHIP';parcel:Record<string,unknown>}
   |{kind:'REFUND';returnId:string;transactionDate:string;createdAt:string;ip:string}
 );
@@ -49,7 +49,27 @@ async function record(db:Tx,key:string,state:State,actor:string|null,ref?:string
   return result!;
 }
 
-export function sandboxLedger(database:Database,binding:Binding) {
+type Route={tenant:string;host:string;merchantCode:string;shopId:number;credentialRef:string};
+// Host, configuration and credential resolver are supplied by the server, never a callback.
+export function sandboxLedger(database:Database,tenantId:string,verifiedHost:string,routes:readonly Route[],
+  resolve:(ref:string)=>Omit<Binding,'transport'>|undefined,transport:Binding['transport']) {
+  localOnly();
+  for(const field of ['tenant','host','merchantCode','shopId','credentialRef'] as const) {
+    if(new Set(routes.map(route=>route[field])).size!==routes.length) throw denied();
+  }
+  const route=routes.find(row=>row.tenant===tenantId&&row.host===verifiedHost);
+  if(!route||!route.credentialRef||!z.uuid().safeParse(tenantId).success) throw denied();
+  const entry=resolve(route.credentialRef);
+  if(!entry||entry.tenant!==tenantId||entry.merchant.code!==route.merchantCode||entry.shop.id!==route.shopId||
+    !/^[A-Z0-9]{8}$/.test(route.merchantCode)||!Number.isSafeInteger(route.shopId)||route.shopId<=0||
+    entry.merchant.secret.length<16||!/^[A-Za-z0-9_-]{16,200}$/.test(entry.shop.token)) throw denied();
+  let url:URL;
+  try {url=new URL(entry.merchant.returnUrl);} catch {throw denied();}
+  if(url.protocol!=='https:'||url.host!==verifiedHost||url.username||url.password||url.hash||url.search) throw denied();
+  return boundLedger(database,{tenant:tenantId,merchant:{...entry.merchant},shop:{...entry.shop},transport});
+}
+
+function boundLedger(database:Database,binding:Binding) {
   const {tenant,merchant,shop,transport}=binding;
   const scope=<T>(fn:(db:Tx)=>Promise<T>)=>{localOnly();return database.inShop(tenant,fn);};
   const account=(kind:Row['kind'])=>kind==='SHIP'?String(shop.id):merchant.code;
@@ -70,6 +90,7 @@ export function sandboxLedger(database:Database,binding:Binding) {
     const requestId=key.replaceAll('-','');
     const amount=Number(target.amount);
     let send:()=>Promise<string|null>;
+    let paymentUrl:string|undefined;
     if(kind==='SHIP') {
       if(target.delivery!=='GHN_MOCK'||target.status!=='PACKED'||amountVnd!==(target.provider==='COD'?amount:0)) throw changed();
       const payload={...input.parcel,clientCode:orderId,codVnd:amountVnd};
@@ -97,9 +118,11 @@ export function sandboxLedger(database:Database,binding:Binding) {
       if(target.provider!=='VNPAY_MOCK'||target.status!=='NEW'||target.paymentStatus!=='AWAITING'||
         target.expired||amountVnd!==amount||!/^\d{14}$/.test(input.transactionDate)) throw changed();
       // Pay is confirmed only by an authenticated IPN or a read-only query.
+      paymentUrl=vnPaySandboxPayment(merchant,{reference,amountVnd,createdAt:input.transactionDate,
+        expiresAt:input.expiresAt,ip:input.ip,orderType:input.orderType});
       send=async()=>null;
     }
-    if(prior) return {row:await record(db,key,'SENDING',actor),send};
+    if(prior) return {row:await record(db,key,'SENDING',actor),send,paymentUrl};
     const row=(await one<Row>(db,`INSERT INTO settlement_operations
       (tenant_id,request_key,order_id,return_id,kind,account_code,amount_vnd,snapshot_hash,approved_by,transaction_date)
       VALUES(current_tenant(),$1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
@@ -115,13 +138,13 @@ export function sandboxLedger(database:Database,binding:Binding) {
     return scope(async db=>{
       const {row,target}=await locked(db,key);
       check(row);
+      if(review) await authorized(db,review.by,'FINANCE','APPROVE',permission[row.kind]);
       if(row.state==='CONFIRMED'||row.state==='NOT_EXECUTED') {
         if((ref&&row.provider_ref!==ref)||(review&&(row.evidence_ref!==review.evidence||
           review.failed!==(row.state==='NOT_EXECUTED')))) throw changed();
         return row;
       }
       if(review) {
-        await authorized(db,review.by,'FINANCE','APPROVE',permission[row.kind]);
         if(row.state!=='PENDING_RECONCILIATION'&&row.state!=='APPROVED') throw changed();
         if(review.failed) return record(db,key,'NOT_EXECUTED',review.by,undefined,review.evidence);
       }
@@ -157,12 +180,13 @@ export function sandboxLedger(database:Database,binding:Binding) {
   return {
     approve:(input:Instruction)=>scope(async db=>(await prepare(db,input,false)).row),
     async dispatch(input:Instruction) {
-      const {row,send}=await scope(db=>prepare(db,input,true));
+      const {row,send,paymentUrl}=await scope(db=>prepare(db,input,true));
       if(!send) return row;
       // The transaction owning SENDING is already committed. Never repeat a write on timeout.
       let result:string|null=null;
       try {result=await send();} catch { /* retain reservation until independent verification */ }
-      return finish(input.key,result);
+      const finished=await finish(input.key,result);
+      return paymentUrl&&finished.state==='PENDING_RECONCILIATION'?{...finished,paymentUrl}:finished;
     },
     async notice(key:string,query:URLSearchParams) {
       const {reference,amountVnd}=await lookup(key,'PAY');
@@ -178,6 +202,14 @@ export function sandboxLedger(database:Database,binding:Binding) {
     async findShipment(key:string,code:string) {
       const {row,amountVnd}=await lookup(key,'SHIP');
       return finish(key,await verifyShipment(row.order_id,amountVnd,code));
+    },
+    // A callback requests a fresh read of a known shipment. It cannot post a payment.
+    async shipmentHint(hint:{shopId:number;orderCode:string}) {
+      if(hint.shopId!==shop.id||!compact.safeParse(hint.orderCode).success) throw changed();
+      const row=await scope(db=>one<Row>(db,`SELECT * FROM settlement_operations WHERE kind='SHIP'
+        AND state='CONFIRMED' AND account_code=$1 AND provider_ref=$2`,[String(shop.id),hint.orderCode]));
+      if(!row) throw missing();
+      return transport.track(shop,{orderCode:row.provider_ref!,clientCode:row.order_id,codVnd:Number(row.amount_vnd)});
     },
     async verifyTransfer(key:string) {
       const {row,amountVnd}=await lookup(key,'SHIP');

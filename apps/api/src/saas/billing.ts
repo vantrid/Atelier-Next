@@ -129,14 +129,20 @@ async function lockStatement(db:Tx,id:string) {
 export async function openPayment(db:Tx,id:string,key:string,actor:string,trace:string) {
   allowMockPayment();
   await lockStatement(db,id);
+  // Different statements can race for one key. Serialize both primary and replay lookups.
+  await db.query('SELECT pg_advisory_xact_lock(hashtextextended(current_tenant()::text || $1::uuid::text,91507))',[key]);
   const prior=await one<ServicePayment&{statementId:string}>(db,'SELECT '+PAYMENT_FIELDS+
-    ',statement_id AS "statementId" FROM saas_service_payments WHERE request_key=$1',[key]);
+    ',statement_id AS "statementId" FROM saas_service_payments WHERE request_key=$1 OR id='+
+    '(SELECT payment_id FROM saas_payment_replays WHERE request_key=$1)',[key]);
   if(prior) {
     if(prior.statementId!==id) throw conflict('Mã thanh toán đã dùng cho chứng từ khác.');
     return prior;
   }
   const open=await one<ServicePayment>(db,'SELECT '+PAYMENT_FIELDS+" FROM saas_service_payments WHERE statement_id=$1 AND state='PENDING'",[id]);
-  if(open) return open;
+  if(open) {
+    await db.query('INSERT INTO saas_payment_replays(tenant_id,request_key,payment_id) VALUES(current_tenant(),$1,$2)',[key,open.id]);
+    return open;
+  }
   const {balanceVnd}=await statement(db,id);
   if(balanceVnd<=0) throw conflict('Chứng từ đã được tất toán.');
   const payment=(await one<ServicePayment>(db,`INSERT INTO saas_service_payments(tenant_id,statement_id,request_key,amount_vnd,adapter)

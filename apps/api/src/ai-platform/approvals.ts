@@ -14,9 +14,12 @@ import {actorForRun,lockRun,setRun,type Run} from './runs.js';
 const FIELDS=`id,run_id AS "runId",kind,state,entity_id AS "entityId",requested_by AS "requestedBy",
   decided_by AS "decidedBy",digest,snapshot,expires_at AS "expiresAt",reason`;
 export function approvalView(actor:Account,item:WorkflowApproval) {
-  if(item.kind!=='MARKETING'||can(actor,'FINANCE')) return item;
-  const source=item.snapshot.source as {goal?:unknown;imageBrief?:unknown}|null;
-  return {...item,snapshot:{...item.snapshot,source:source?{goal:source.goal,imageBrief:source.imageBrief}:null}};
+  if(item.kind!=='MARKETING'||actor.role==='OWNER') return item;
+  const source=item.snapshot.source as Record<string,unknown>|null;
+  if(!source) return item;
+  const visible={goal:source.goal,imageBrief:source.imageBrief,followUp:source.followUp,
+    ...(can(actor,'FINANCE')?{date:source.date,orders:source.orders,revenue:source.revenue}:{})};
+  return {...item,snapshot:{...item.snapshot,source:visible}};
 }
 export async function workflowApprovals(db:Tx,actor:Account) {
   const rows=(await db.query<WorkflowApproval>('SELECT '+FIELDS+' FROM ai_workflow_approvals ORDER BY created_at DESC LIMIT 60')).rows;

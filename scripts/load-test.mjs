@@ -101,6 +101,8 @@ async function sseWindow(shop,cookie,room,hold=false) {
 }
 let db;
 const profiling=process.env.ATELIER_LOAD_PROFILE==='1'&&process.platform==='win32';
+const sseRounds=Number(process.env.ATELIER_SSE_ROUNDS??5);
+if(!Number.isInteger(sseRounds)||sseRounds<1||sseRounds>60) throw new Error('Chọn từ 1 đến 60 vòng SSE.');
 if(profiling) await mkdir(localBase,{recursive:true});
 const profileDir=profiling?await mkdtemp(join(localBase,'load-memory-')):null;
 const nodeOptions=[process.env.NODE_OPTIONS,profileDir?'--import='+new URL('./load-memory-sample.mjs',import.meta.url).href:null]
@@ -183,7 +185,7 @@ try {
   const sustainedSse=[];
   if(profiling) {
     memorySamples.push(await memory('idle-before'));
-    for(let round=0;round<5&&!lowMemory();round++) {
+    for(let round=0;round<sseRounds&&!lowMemory();round++) {
       const six=await Promise.all(rooms.flatMap(({shop,cookie,room})=>[sseWindow(shop,cookie,room,true),sseWindow(shop,cookie,room,true)]));
       sustainedSse.push({round,streams:six});
       memorySamples.push(await memory('sse-round-'+round));
@@ -287,14 +289,14 @@ try {
   const result={host:{cpu:cpus()[0].model,logicalCpus:cpus().length,ramMiB:mib(totalmem()),os:release(),node:process.version},
     footprint,method:'Closed-loop HTTP trên 127.0.0.1, think time 85 ms, cửa sổ 8,5 giây, warmup mỗi route',
     mockDelayMs:35,liveRequests,sse,stages,abortedByHostMemory:memoryGuardChecks>0,
-    ...(profiling?{memorySamples,sustainedSse,ramFloorMiB:700}:{})};
+    ...(profiling?{memorySamples,sustainedSse,sseRounds,ramFloorMiB:700}:{})};
   if(collect) {
     const folder='docs/ui-ux/evidence/phase-06';
     await mkdir(folder,{recursive:true});
     await writeFile(join(folder,'load.json'),JSON.stringify(result,null,2)+'\n');
   }
   console.log(JSON.stringify(result));
-  if(!stages.length) process.exitCode=1;
+  if(!stages.length||memoryGuardChecks||(profiling&&sustainedSse.length!==sseRounds)) process.exitCode=1;
 } catch(error) {
   console.error('Kiểm tải thất bại. '+error.message);
   process.exitCode=1;

@@ -1,5 +1,5 @@
 import {createCipheriv,createDecipheriv,createHash,randomBytes} from 'node:crypto';
-import {readFile,realpath,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,realpath,writeFile} from 'node:fs/promises';
 import {dirname,join,relative,resolve} from 'node:path';
 import {Client} from 'pg';
 import {localBase,projectRoot} from './local-db.mjs';
@@ -86,11 +86,28 @@ export async function backupDatabase(db,{file,key,tenant=null}) {
     await db.query('COMMIT');
   } catch(error) {await db.query('ROLLBACK');throw error;}
   const envelope=encrypt(snapshot,key);
-  await writeFile(file,JSON.stringify(envelope),{mode:0o600,flag:'wx'});
+  await writeFile(file,JSON.stringify(envelope),{mode:0o600,flag:'wx',flush:true});
+  const verified=await readSnapshot(file,key);
+  if(sha(verified)!==sha(snapshot)) throw new Error('Nội dung đọc lại khác bản chụp.');
   await db.query(`INSERT INTO saas_backup_checks(scope,action,tables,digest) VALUES($1,'BACKUP',$2,$3)`,
     [tenant?'TENANT':'FULL',Object.keys(snapshot.data).length,envelope.sha256]);
   return {sha256:envelope.sha256,capturedAt:snapshot.capturedAt,tables:Object.keys(snapshot.data).length,
-    fixtures:Object.keys(snapshot.fixtures).length,encrypted:true};
+    fixtures:Object.keys(snapshot.fixtures).length,encrypted:true,readBack:true};
+}
+
+// One invocation per scheduled job. Retention and offsite replication require separate approval.
+export async function backupJob(db,{directory,key,tenant=null}) {
+  keyBytes(key);
+  if(dirname(resolve(directory))!==localBase) throw new Error('Cần thư mục backup riêng dưới .atelier.');
+  await mkdir(directory,{mode:0o700,recursive:true});
+  if(await realpath(directory)!==join(await realpath(localBase),relative(localBase,directory)))
+    throw new Error('Thư mục backup bị chuyển hướng.');
+  const name=(tenant?'tenant-':'full-')+new Date().toISOString().replaceAll(':','-')+'-'+randomBytes(6).toString('hex')+'.atbackup';
+  const file=join(directory,name);
+  const info=await backupDatabase(db,{file,key,tenant});
+  const manifest={name,...info,fileSha256:checksum(await readFile(file))};
+  await writeFile(file+'.json',JSON.stringify(manifest)+'\n',{flag:'wx',mode:0o600,flush:true});
+  return manifest;
 }
 
 async function assertIsolated(db) {
@@ -209,11 +226,13 @@ if(process.argv[1]&&resolve(process.argv[1])===resolve(projectRoot,'scripts','ba
   const target=resolve(process.argv[2]??'');
   const db=new Client({connectionString:process.env.ATELIER_MIGRATION_URL,connectionTimeoutMillis:5000});
   try {
-    if(!process.env.ATELIER_MIGRATION_URL||!target.endsWith('.atbackup')||
-      dirname(await realpath(dirname(target)))!==await realpath(localBase))
+    const job=process.argv[2]==='--job';
+    if(!process.env.ATELIER_MIGRATION_URL||(!job&&(!target.endsWith('.atbackup')||
+      dirname(await realpath(dirname(target)))!==await realpath(localBase))))
       throw new Error('Dùng tệp .atbackup trong thư mục con đã tạo dưới .atelier.');
     await db.connect();
-    const summary=await backupDatabase(db,{file:target,key:process.env.ATELIER_BACKUP_KEY,tenant:process.argv[3]??null});
+    const input={key:process.env.ATELIER_BACKUP_KEY,tenant:process.argv[3]??null};
+    const summary=job?await backupJob(db,{...input,directory:join(localBase,'backups')}):await backupDatabase(db,{...input,file:target});
     console.log(JSON.stringify(summary));
   } catch(error) {
     console.error('Sao lưu thất bại. Kiểm tra cấu hình, quyền và đường dẫn. Mã '+(error.code??'BACKUP_FAILED'));

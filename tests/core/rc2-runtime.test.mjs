@@ -56,7 +56,7 @@ beforeAll(async()=>{
   tenants=Object.fromEntries((await sql.query('SELECT slug,id FROM shops')).rows.map(row=>[row.slug,row.id]));
   admin=(await first(sql,'SELECT id FROM platform_users')).id;
   await sql.query("UPDATE ai_groq_control SET fixture_tenant_id=$1,fixture_agent='SHOPPING'",[tenants.nep]);
-  expect(await migrate(cluster.migrationUrl)).toEqual(['018_ai_runtime_readiness.sql','019_settlement.sql','020_groq_grant.sql']);
+  expect(await migrate(cluster.migrationUrl)).toEqual(['018_ai_runtime_readiness.sql','019_settlement.sql','020_groq_grant.sql','021_saas_payment_replays.sql']);
   expect(await migrate(cluster.migrationUrl)).toEqual([]);
   vi.stubEnv('ATELIER_DATABASE_URL',cluster.appUrl);
   database=new Database();

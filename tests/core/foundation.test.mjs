@@ -1312,11 +1312,14 @@ describe('Giai đoạn 5 · website độc lập và chứng từ SaaS trên Pos
     expect(review.data.reviewStartedAt).toBeTruthy();
     expect((await post(platform,reconciliation,tokens.admin,unknown)).data.reviewStartedAt).toBe(review.data.reviewStartedAt);
     expect((await post(platform,reconciliation,tokens.admin,{...unknown,result:'FAILED'})).status).toBe(409);
-    expect((await post(managedHost,'saas/payments',ownerToken,{...pay,key:randomUUID()})).data.id).toBe(waiting.data.id);
+    const replay={...pay,key:randomUUID()};
+    for(const response of await Promise.all([1,2].map(()=>post(managedHost,'saas/payments',ownerToken,replay))))
+      expect(response.data.id).toBe(waiting.data.id);
     expect((await post(platform,reconciliation,tokens.admin,{...event,amountVnd:1})).status).toBe(409);
     expect((await post(platform,reconciliation,tokens.admin,event)).data.state).toBe('SUCCEEDED');
     expect((await post(platform,reconciliation,tokens.admin,event)).data.state).toBe('SUCCEEDED');
     expect((await post(platform,reconciliation,tokens.admin,{...event,eventId:randomUUID()})).status).toBe(409);
+    expect((await post(managedHost,'saas/payments',ownerToken,replay)).data).toMatchObject({id:waiting.data.id,state:'SUCCEEDED'});
     const adjust=saas+'/statements/'+site.id+'/'+statementId+'/adjust';
     const refund={key:randomUUID(),kind:'REFUND',paymentId:waiting.data.id,amountVnd:20000,reason:'Hoàn thử một phần'};
     expect((await post(platform,adjust,tokens.admin,{...refund,amountVnd:480001})).status).toBe(409);

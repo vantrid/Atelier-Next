@@ -33,15 +33,17 @@ export function LoginForm({ registration,onward }: { registration: boolean;onwar
     finally { setBusy(false); }
   }
   return <>
-    <form className="form-stack" onSubmit={submit}>
+    <form className="form-stack" onSubmit={submit} aria-busy={busy}>
       {register && <label>Họ và tên<input name="name" maxLength={80} autoComplete="name" required /></label>}
       <label>Email<input aria-label="Email" name="email" type="email" placeholder="email@vidu.vn" autoComplete="username" maxLength={254} required /></label>
-      <label>Mật khẩu<input aria-label="Mật khẩu" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 12 : 1} maxLength={128} required /></label>
+      <label>Mật khẩu<input aria-label="Mật khẩu" name="password" type="password" key={register?'new':'existing'}
+        aria-describedby={register?'password-length':undefined} autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 12 : 1} maxLength={128} required /></label>
+      {register&&<small id="password-length">Dùng từ 12 đến 128 ký tự.</small>}
       {notice && <p className="notice" role="status">{notice}</p>}
       {error && <p className="notice danger" role="alert">{error}</p>}
       <button type="submit" className="button" disabled={busy}>{busy ? 'Đang xử lý…' : register ? 'Tạo tài khoản khách' : 'Đăng nhập'}</button>
     </form>
-    {registration && <button className="text-button login-toggle" type="button" onClick={() => {setRegister(!register);setError('');setNotice('');}}>{register ? 'Đã có tài khoản? Đăng nhập' : 'Tạo tài khoản khách hàng'}</button>}
+    {registration && <button className="text-button login-toggle" disabled={busy} type="button" onClick={() => {setRegister(!register);setError('');setNotice('');}}>{register ? 'Đã có tài khoản? Đăng nhập' : 'Tạo tài khoản khách hàng'}</button>}
   </>;
 }
 

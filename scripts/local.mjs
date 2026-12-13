@@ -10,10 +10,18 @@ import { seed } from './fixtures.mjs';
 import {createStagingIngress,stagingCertificate} from './staging-ingress.mjs';
 
 const mode = process.argv[2];
-if (!['dev','start','e2e','staging','pilot','load'].includes(mode)) throw new Error('Chọn dev, start, staging, pilot, load hoặc e2e.');
+if (!['dev','start','e2e','staging','pilot','load','trial'].includes(mode)) throw new Error('Chọn dev, start, staging, pilot, trial, load hoặc e2e.');
+const trial=mode==='trial';
+if(trial) {
+  for(const key of Object.keys(process.env)) {
+    if(/^(ATELIER_|GROQ_|OPENAI_|GHN_|VNPAY_|PG|DATABASE_URL$)/i.test(key)) delete process.env[key];
+  }
+  Object.assign(process.env,{ATELIER_AI_EGRESS:'disabled',ATELIER_DOMAIN_DNS:'disabled',
+    ATELIER_WEB_PORT:'3700',ATELIER_API_PORT:'4370',ATELIER_DB_PORT:'55470'});
+}
 const testMode = mode === 'e2e'||mode==='load';
 const staging=mode==='staging';
-const pilot=mode==='pilot';
+const pilot=mode==='pilot'||trial;
 const egress=testMode||staging?'disabled':process.env.ATELIER_AI_EGRESS??'disabled';
 const runtimeFixtures=pilot&&['groq-fixtures','groq-runtime-fixtures'].includes(egress);
 const includeHomeware=pilot||testMode;
@@ -29,7 +37,7 @@ const dbPort = getPort('ATELIER_DB_PORT', testMode ? 55481 : staging?55444:pilot
 const tlsPort = staging?getPort('ATELIER_STAGING_TLS_PORT',3443):0;
 const platform = process.env.ATELIER_PLATFORM_HOST || 'atelier.localhost';
 const directory = join(localBase, testMode ? 'test-'+mode+'-' + webPort : stagingDrill?'test-staging-'+webPort:staging?'staging':
-  runtimeFixtures?'pilot-ai-fixtures':pilot?'pilot':'dev');
+  trial?'trial':runtimeFixtures?'pilot-ai-fixtures':pilot?'pilot':'dev');
 const killTree = promisify(execFile);
 const children = [];
 let database;
@@ -141,7 +149,8 @@ try {
     console.log('Mộc Dịu  http://moc.localhost:' + webPort + '/');
     if(pilot) console.log('Bếp An  http://bep.localhost:' + webPort + '/');
   }
-  if (!testMode) console.log('Tài khoản thử nghiệm nằm dưới '+(staging?'.atelier/staging':runtimeFixtures?'.atelier/pilot-ai-fixtures':pilot?'.atelier/pilot':'.atelier/dev'));
+  if (!testMode) console.log('Tài khoản thử nghiệm nằm trong '+join(directory,'demo-accounts.json'));
+  if(trial) console.log('Dữ liệu mẫu riêng · AI cục bộ · Không nhập dữ liệu thật · Ctrl+C để dừng.');
 } catch (error) {
   console.error(error.message ?? 'Local startup failed.');
   if (error.cause?.message) console.error(error.cause.message);

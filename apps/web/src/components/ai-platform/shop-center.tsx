@@ -240,7 +240,8 @@ function ApprovalDetail({item,updated}:{item:WorkflowApproval;updated:()=>void})
   const action=useAction();
   const proof=item.snapshot.product as {name:string;version:number;variants?:{sku:string;price:number}[]};
   const campaign=item.snapshot.campaign as {title:string;publishAt:string;page:{label:string}}|undefined;
-  const source=item.snapshot.source as {receiptId?:string;accepted?:number;goal?:string;imageBrief?:string}|undefined;
+  const source=item.snapshot.source as {receiptId?:string;accepted?:number;goal?:string;imageBrief?:string;
+    audiencePlan?:string;optedIn?:number;followUp?:string}|undefined;
   const runtime=item.snapshot.runtime as AiRuntimeReceipt|undefined;
   const draft=item.snapshot.draftProposal as {category:string;attributes:{label:string;value:string}[]}|undefined;
   const [decision,setDecision]=useState('APPROVE');
@@ -261,6 +262,9 @@ function ApprovalDetail({item,updated}:{item:WorkflowApproval;updated:()=>void})
     {campaign&&<p>{campaign.page.label} · {campaign.title} · Dự kiến {time(campaign.publishAt)}</p>}
     {source?.receiptId&&<p>Phiếu nhận <code>{source.receiptId}</code> · {source.accepted} đơn vị đạt kiểm nhận</p>}
     {source?.goal&&<p>{source.goal}</p>}{source?.imageBrief&&<p>{source.imageBrief}</p>}
+    {source?.audiencePlan&&<div><strong>Đề xuất cho chủ shop · {source.optedIn} lượt đồng ý tại lúc lập kế hoạch</strong>
+      <p>{source.audiencePlan}</p></div>}
+    {source?.followUp&&<p>{source.followUp}</p>}
     <p>Quyền duyệt nội dung · Chi phí dự kiến {usd(Number(item.snapshot.estimatedCostMicros??0))}</p>
     <p className="muted">Dấu vân tay bản duyệt <code>{item.digest.slice(0,12)}</code></p>
     {proof?.variants&&<ul className="plain-list">{proof.variants.map(item=><li key={item.sku}>{item.sku} · {money(item.price)}</li>)}</ul>}

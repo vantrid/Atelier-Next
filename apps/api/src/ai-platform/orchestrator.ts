@@ -260,6 +260,9 @@ async function gather(db:Tx,work:Valid) {
   const receipt=input.receiptId&&input.variantId?await receiptFacts(db,input.receiptId,input.variantId):null;
   if(input.receiptId&&!receipt) return stopRun(db,run,'SOURCE_UNAVAILABLE');
   const campaign=run.kind==='MARKETING'?await campaignProof(db,run.id):null;
+  // Internal planning only. Do not add consent records to the prompt or public copy.
+  const audience=campaign?await one<{optedIn:number}>(db,
+    'SELECT count(*)::int AS "optedIn" FROM ai_marketing_preferences WHERE opted_in'):null;
   const proposedDescription=receipt?draft.description.trim().replace(/\s+/g,' '):undefined;
   const missing=receipt?[
     ...(!draft.description.trim()?['Mô tả đã xác minh']:[]),
@@ -267,14 +270,19 @@ async function gather(db:Tx,work:Valid) {
     ...(!data.assetKey&&!data.images.length?['Ảnh đã được phép sử dụng']:[]),
   ]:[];
   const base=run.kind==='PRODUCT'?draft.name+'\n'+draft.description:
-    (campaign?campaign.title+'\n':'')+'Gợi ý từ cửa hàng · '+draft.name+'\n'+draft.description+
+    (campaign?campaign.title+'\n':'')+'Gợi ý từ '+(campaign?.page?.label??'cửa hàng')+' · '+draft.name+'\n'+draft.description+
     '\nXem thông tin và chọn biến thể trên website của cửa hàng.';
   const brief=receipt?draft.name+'\n'+(proposedDescription||'Bổ sung mô tả từ hồ sơ sản phẩm.')+
     '\nTiêu đề tìm kiếm đề xuất: '+draft.name+(missing.length?'\nThiếu: '+missing.join(', '):''):base;
   return queueEvidence(db,work,{entityId:draft.id,proof:contentDigest(data),
     brief:brief.slice(0,2200),proposedDescription,missing,source:receipt??(report?{
       date:day,orders:report.orders,revenue:report.revenue,
-      ...(campaign?{goal:'Giới thiệu sản phẩm đã công khai',imageBrief:'Sử dụng ảnh đã được duyệt của sản phẩm, đúng bao bì và biến thể.'}:{}),
+      ...(campaign?{goal:'Giới thiệu sản phẩm đã công khai',imageBrief:'Sử dụng ảnh đã được duyệt của sản phẩm, đúng bao bì và biến thể.',
+        optedIn:audience?.optedIn??0,
+        audiencePlan:audience?.optedIn
+          ?'Đã có người đồng ý nhận tin. Thử nội dung giải thích cách chọn biến thể cho người đang cân nhắc. Không gửi tin trực tiếp.'
+          :'Chưa có người đồng ý nhận tin. Chỉ mô phỏng bài giới thiệu công khai cho người mới tìm hiểu sản phẩm.',
+        followUp:'Sau lịch đăng, so sánh số đơn với cùng thứ trong tuần trước. Chưa thể quy doanh số cho bài đăng.'}:{}),
     }:null)});
 }
 async function finishWork(db:Tx,work:Valid) {

@@ -18,6 +18,7 @@
     "staging": "node --env-file-if-exists=.env scripts/local.mjs staging",
     "staging:smoke": "node scripts/staging-smoke.mjs",
     "pilot": "npm run build && node --env-file-if-exists=.env scripts/local.mjs pilot",
+    "trial": "node scripts/local.mjs trial",
     "test:core": "npm run build:api && vitest run",
     "test:e2e": "playwright test",
     "evaluate:ai": "npm run build:api && node scripts/evaluate-agents.mjs",

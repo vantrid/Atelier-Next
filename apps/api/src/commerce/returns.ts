@@ -1,5 +1,6 @@
 import type { Account, Input, ReturnView, returnInput, returnActionInput } from '@atelier/contracts';
 import { can } from '../auth.js';
+import { contentDigest } from '../ai.js';
 import { one,type Tx } from '../db.js';
 import { conflict,denied,missing } from '../errors.js';
 import { lockStock,move } from './inventory.js';
@@ -11,8 +12,10 @@ const JOIN=' FROM return_cases r JOIN orders o ON o.tenant_id=r.tenant_id AND o.
 export async function returns(db:Tx) {
   return (await db.query<ReturnView>('SELECT '+CASE+JOIN+' ORDER BY r.created_at DESC LIMIT 60')).rows;
 }
-async function refundLimit(db:Tx,id:string) {
-  const result=await one<{maximum:string}>(db,`SELECT LEAST(p.captured-p.refunded,
+export async function refundLimit(db:Tx,id:string) {
+  const result=await one<{maximum:string}>(db,`SELECT LEAST(p.captured-p.refunded-
+    coalesce((SELECT sum(amount_vnd) FROM settlement_operations WHERE order_id=o.id AND kind='REFUND'
+      AND state IN ('APPROVED','SENDING','PENDING_RECONCILIATION')),0),
     coalesce((SELECT sum(r.received::bigint*l.unit_price) FROM return_lines r
       JOIN order_lines l ON l.tenant_id=r.tenant_id AND l.order_id=r.order_id AND l.variant_id=r.variant_id
       WHERE r.return_id=c.id),0)
@@ -30,7 +33,9 @@ export async function returnCase(db:Tx,id:string,buyer?:string) {
     `SELECT l.variant_id AS "variantId",l.quantity,l.received,l.restocked,o.snapshot->>'name' AS name,o.unit_price AS price
      FROM return_lines l JOIN order_lines o ON o.tenant_id=l.tenant_id AND o.order_id=l.order_id AND o.variant_id=l.variant_id
      WHERE l.return_id=$1 ORDER BY l.variant_id`,[id])).rows;
-  return {...row,lines,refundMaximum:await refundLimit(db,id)};
+  const pendingRefund=!!await one(db,`SELECT 1 FROM settlement_operations WHERE return_id=$1
+    AND state IN ('APPROVED','SENDING','PENDING_RECONCILIATION')`,[id]);
+  return {...row,lines,pendingRefund,refundMaximum:await refundLimit(db,id)};
 }
 export async function requestReturn(db:Tx,buyer:string,input:Input<typeof returnInput>) {
   const target=await lockOrder(db,input.orderId);
@@ -71,8 +76,19 @@ export async function actReturn(db:Tx,id:string,input:Input<typeof returnActionI
   const locked=await one<{state:string}>(db,'SELECT state FROM return_cases WHERE id=$1 FOR UPDATE',[id]);
   const action=input.action;
   const next=rules[action];
-  if(locked?.state!==next.from) throw conflict('Yêu cầu đổi trả đã đổi trạng thái.');
   if(!can(actor,action==='REFUND'?'REFUNDS':'RETURNS')) throw denied();
+  const hash=input.key?contentDigest({id,input,actor:actor.id}):null;
+  if(action==='REFUND'&&input.key) {
+    const previous=await one(db,'SELECT request_hash FROM refunds WHERE request_key=$1',[input.key]);
+    if(previous) {
+      if(previous.request_hash!==hash) throw conflict('Mã hoàn đã dùng cho yêu cầu khác.');
+      return returnCase(db,id);
+    }
+  }
+  if(locked?.state!==next.from) throw conflict('Yêu cầu đổi trả đã đổi trạng thái.');
+  if(['REFUND','CLOSE'].includes(action)&&await one(db,`SELECT 1 FROM settlement_operations
+    WHERE return_id=$1 AND state IN ('APPROVED','SENDING','PENDING_RECONCILIATION')`,[id]))
+    throw conflict('Khoản hoàn đang chờ xác minh. Không hoàn lại hoặc đóng phiếu.');
   if(action==='RECEIVE') {
     const actual=new Map(input.lines?.map(line=>[line.variantId,line]));
     const items=(await db.query<{variantId:string;allowed:number;ordered:number;cogs:string|null}>(
@@ -91,9 +107,13 @@ export async function actReturn(db:Tx,id:string,input:Input<typeof returnActionI
     }
   }
   if(action==='REFUND') {
+    if(await one(db,`SELECT 1 FROM settlement_operations WHERE order_id=$1 AND kind='PAY' AND state='CONFIRMED'`,[order.id])
+      &&!await one(db,`SELECT 1 FROM settlement_operations WHERE return_id=$1 AND request_key=$2 AND state='CONFIRMED'
+        AND amount_vnd=$3 AND 'VNP-'||provider_ref=$4`,[id,input.key,input.amount,input.reference]))
+      throw conflict('Cần xác nhận hoàn tiền từ nhà cung cấp.');
     const cap=await refundLimit(db,id);
     if(!input.amount||input.amount>cap||!input.reference) throw conflict('Nhập chứng từ và số hoàn trong giới hạn hàng thực nhận.');
-    await addRefund(db,order.id,id,input.amount,input.reference,actor.id,input.note);
+    await addRefund(db,order.id,id,input.amount,input.reference,actor.id,input.note,input.key,hash);
   }
   await db.query(`UPDATE return_cases SET state=$1,decision_note=$2,
     approved_by=CASE WHEN $1='APPROVED' THEN $3 ELSE approved_by END,

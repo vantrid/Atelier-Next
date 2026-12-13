@@ -133,6 +133,16 @@ test('S5-07 · full restore, tenant import tránh ghi đè, media và dọn hộ
     const period=await startSubscription(db,version,randomUUID(),0);
     const admin=(await db.query('SELECT id FROM platform_users LIMIT 1')).rows[0].id;
     const charge=await issueStatement(db,{periodId:period.id,dueDays:7,items:[]},admin,randomUUID());
+    const buyer=(await db.query("SELECT id FROM shop_users WHERE tenant_id=$1 AND role='CUSTOMER' LIMIT 1",[nep])).rows[0].id;
+    await db.query('INSERT INTO carts(tenant_id,buyer_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[nep,buyer]);
+    const quote=(await db.query(`INSERT INTO checkout_quotes(tenant_id,buyer_id,cart_revision,payload,expires_at)
+      VALUES($1,$2,0,'{}',now()) RETURNING id`,[nep,buyer])).rows[0].id;
+    const order=(await db.query(`INSERT INTO orders(tenant_id,number,buyer_id,quote_id,request_key,address,subtotal,delivery_fee,total,delivery_method)
+      VALUES($1,'DR-01',$2,$3,'recovery','{}',7000,0,7000,'MANUAL') RETURNING id`,[nep,buyer,quote])).rows[0].id;
+    await db.query(`INSERT INTO order_payments(tenant_id,order_id,provider,status,amount) VALUES($1,$2,'VNPAY_MOCK','AWAITING',7000)`,[nep,order]);
+    await db.query(`INSERT INTO settlement_operations(tenant_id,request_key,order_id,kind,account_code,amount_vnd,snapshot_hash,
+      approved_by,state,transaction_date) SELECT tenant_id,gen_random_uuid(),$2,'PAY','DRTEST01',7000,repeat('a',64),id,
+      'SENDING','20261210090000' FROM shop_users WHERE tenant_id=$1 AND role='OWNER' LIMIT 1`,[nep,order]);
     await db.query('COMMIT');
     const full=join(sourceDir,'full.atbackup'),first=join(sourceDir,'first.atbackup'),second=join(sourceDir,'second.atbackup');
     const start=performance.now();
@@ -166,6 +176,9 @@ test('S5-07 · full restore, tenant import tránh ghi đè, media và dọn hộ
     const before=(await tenantTarget.query(view,[moc])).rows;
     const tenantStart=performance.now();
     const tenantResult=await restoreDatabase(tenantTarget,{file:first,key});
+    for(const connection of [tenantTarget,restored])
+      expect((await connection.query('SELECT state FROM settlement_operations WHERE order_id=$1',[order])).rows)
+        .toEqual([{state:'PENDING_RECONCILIATION'}]);
     const tenantRestoreMs=Math.round(performance.now()-tenantStart);
     expect(tenantResult.scope).toBe('tenant');
     expect((await tenantTarget.query(view,[moc])).rows).toEqual(before);

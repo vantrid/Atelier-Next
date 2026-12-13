@@ -1,5 +1,7 @@
 # Nghiệm thu ATELIER 0.6.0-rc.3
 
+Báo cáo này mô tả artifact RC.3. Mã phát triển sau checkpoint gốc được theo dõi riêng tại [bàn giao](../handover/README.md) và [kiểm thử sau RC.3](../handover/VERIFICATION.md). Phiên bản 1.0.0 chưa được duyệt.
+
 RC.3 là bản nguồn để đánh giá và triển khai staging. Bằng chứng local bao gồm AI Mock/fixture, hợp đồng VNPAY/GHN offline, nghiệp vụ ba tenant, trình duyệt Edge, HTTPS loopback, tải Mock và phục hồi cô lập. ZIP, manifest, checksum và biên bản build từ gói phát hành đi cùng thư mục bàn giao.
 
 | Môi trường | Kết luận |

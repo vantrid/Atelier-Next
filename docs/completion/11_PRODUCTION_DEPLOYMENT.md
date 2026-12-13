@@ -1,5 +1,7 @@
 # Phương án production
 
+Sau khi build API, chạy `node scripts/preflight-production.mjs <thư-mục-riêng>` trên máy được cấp quyền. Công cụ chỉ đọc sáu file api.env, worker.env, web.env, caddy.env, migrate.env và backup.env. Kết quả chỉ ghi tên nhóm lỗi. Không đưa thư mục đó vào Git. API và worker cần cấu hình runtime đồng nhất. Web chỉ nhận mode production, NODE_ENV production, egress disabled, mocks 0, hai secret proxy, host đã xác nhận và URL API loopback. Caddy nhận danh sách host và ingress secret. Migration và backup dùng kết nối ATELIER_MIGRATION_URL khác role runtime, chỉ backup nhận khóa mã hóa. Chạy `node --test tests/ops/preflight.test.mjs` với cấu hình giả lập. Kiểm này không kết nối máy chủ, kiểm DNS hay xác nhận quyền PostgreSQL thực tế.
+
 Caddy làm ingress HTTPS, giữ host đã duyệt, loại forwarded headers từ client và gắn ingress secret server-side. Next.js, NestJS và worker chạy bằng tài khoản dịch vụ. PostgreSQL và queue cổng riêng. Media hiện lưu theo tenant trong PostgreSQL, backup đồng nhất; object storage dưới đây là phương án lưu backup offsite. Secrets đặt ngoài Git, phân quyền đọc riêng. Log có che secret, theo dõi health, queue, latency, TLS, dung lượng, WAL và lần restore gần nhất. [Caddy mẫu](../../deploy/Caddyfile.production.example) · [Biến production](../../deploy/production.env.example) · [Quy trình triển khai](../release/15_PRODUCTION_DEPLOYMENT.md)
 
 | Mức | Phương án tham khảo | Chi phí minh họa USD/tháng |

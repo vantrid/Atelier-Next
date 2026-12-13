@@ -1,0 +1,199 @@
+{
+  "date": "2026-12-13",
+  "scope": "local, isolated PostgreSQL, synthetic data",
+  "vitest": {
+    "regression": {
+      "passed": {
+        "phase5-infra.test.mjs": 3,
+        "foundation.test.mjs": 46,
+        "windows-storage.test.mjs": 3,
+        "groq.test.mjs": 10,
+        "ai-gateway.test.mjs": 5,
+        "phase6-contracts.test.mjs": 5,
+        "phase4-evaluation.test.mjs": 2
+      },
+      "sha256": "11dd7ee9d734a86e3fe021d99fd57b65f9d63de1419d4b1ecce9bea44b0574cb",
+      "note": "Two older-schema setups failed before test execution. See affected rerun."
+    },
+    "affected": {
+      "passed": {
+        "phase6.test.mjs": 7,
+        "rc2-runtime.test.mjs": 146
+      },
+      "sha256": "f2b07b703383653fae940a0d7e689e8a94e8776c355fed0d651fd87c9fc71c0a",
+      "note": "Both older-schema suites rebuilt and rerun after the checkout fix."
+    }
+  },
+  "restore": {
+    "engine": "PostgreSQL 18 portable",
+    "backupMs": 140,
+    "restoreMs": 685,
+    "tenantRestoreMs": 62,
+    "snapshotAgeAtFullRestoreMs": 1754,
+    "fullTables": 93,
+    "tenantTables": 81,
+    "fixtureFiles": 8,
+    "checksumVerified": true,
+    "mediaChecksumMatches": true,
+    "invoicePreserved": true,
+    "otherTenantUnchanged": true,
+    "expiredConversationRemoved": true,
+    "rls": true
+  },
+  "tenant": {
+    "mode": "MOCK",
+    "fresh": true,
+    "stages": [
+      {
+        "name": "Tạo tenant sạch, kích hoạt owner, cấp quyền nhân viên và đăng ký khách",
+        "ms": 650,
+        "status": "PASS"
+      },
+      {
+        "name": "Chủ cửa hàng cập nhật thương hiệu đã bàn giao",
+        "ms": 16,
+        "status": "PASS"
+      },
+      {
+        "name": "Nhập hàng, tạo bản chuẩn bị và duyệt đăng",
+        "ms": 230,
+        "status": "PASS"
+      },
+      {
+        "name": "Tư vấn, người mua chọn SKU và xác nhận COD",
+        "ms": 157,
+        "status": "PASS"
+      },
+      {
+        "name": "Tồn thấp, đề xuất nhập và đơn tồn đọng theo lịch",
+        "ms": 583,
+        "status": "PASS"
+      },
+      {
+        "name": "Nhân viên giao hàng, AI đọc trạng thái và bàn giao ngoại lệ",
+        "ms": 235,
+        "status": "PASS"
+      },
+      {
+        "name": "Đổi trả và hoàn một phần trên cùng đơn COD",
+        "ms": 37,
+        "status": "PASS"
+      },
+      {
+        "name": "Lập nội dung, phê duyệt và ghi nhận Facebook mock",
+        "ms": 273,
+        "status": "PASS"
+      },
+      {
+        "name": "Cuối ngày tổng hợp và đề xuất bước tiếp theo",
+        "ms": 158,
+        "status": "PASS"
+      },
+      {
+        "name": "Nền tảng lập chứng từ SaaS riêng với tiền bán hàng",
+        "ms": 13,
+        "status": "PASS"
+      },
+      {
+        "name": "Đối soát SaaS, tồn và audit cùng tenant",
+        "ms": 98,
+        "status": "PASS"
+      }
+    ],
+    "total": 10,
+    "completed": 10,
+    "approvals": 2,
+    "handoffs": 1,
+    "measuredMs": 2450
+  },
+  "ai": {
+    "agent-local-final": {
+      "liveRequests": 0,
+      "passedByAgent": {
+        "ANALYTICS": 16,
+        "MARKETING": 16,
+        "OPERATIONS": 16,
+        "OWNER": 16,
+        "PRODUCT": 16,
+        "SHOPPING": 16,
+        "SUPPLIER": 16,
+        "SUPPORT": 16
+      }
+    },
+    "agent-transport-final": {
+      "liveRequests": 0,
+      "dispatches": 58,
+      "passedByAgent": {
+        "ANALYTICS": 1,
+        "MARKETING": 1,
+        "OPERATIONS": 1,
+        "OWNER": 1,
+        "PRODUCT": 1,
+        "SHOPPING": 11,
+        "SUPPLIER": 1,
+        "SUPPORT": 3
+      }
+    }
+  },
+  "playwright": {
+    "browser": "msedge",
+    "passed": 34
+  },
+  "https": {
+    "runtime": "Next.js, NestJS và PostgreSQL staging",
+    "tls": "trusted fixture certificate",
+    "webBind": "127.0.0.1",
+    "storefront": 200,
+    "hostMismatch": 421,
+    "directBypass": 404,
+    "wrongOrigin": 403,
+    "secureHostCookie": true,
+    "readyMs": 36000
+  },
+  "load": {
+    "method": "Closed-loop HTTP trên 127.0.0.1, think time 85 ms, cửa sổ 8,5 giây, warmup mỗi route",
+    "liveRequests": 0,
+    "ramFloorMiB": 700,
+    "abortedByHostMemory": false,
+    "sseStreams": 30,
+    "withHeartbeats": 30,
+    "stages": [
+      {
+        "concurrency": 10,
+        "elapsedMs": 8632,
+        "requests": 609,
+        "errorRatePercent": 0,
+        "p50": 49,
+        "p95": 106,
+        "p99": 129,
+        "queueAtEnd": 0,
+        "queueReportsAccepted": 6,
+        "queueReportsCompleted": 6
+      },
+      {
+        "concurrency": 25,
+        "elapsedMs": 8613,
+        "requests": 1348,
+        "errorRatePercent": 0,
+        "p50": 52,
+        "p95": 205,
+        "p99": 335,
+        "queueAtEnd": 0,
+        "queueReportsAccepted": 6,
+        "queueReportsCompleted": 6
+      },
+      {
+        "concurrency": 50,
+        "elapsedMs": 8673,
+        "requests": 1778,
+        "errorRatePercent": 0,
+        "p50": 133,
+        "p95": 308,
+        "p99": 391,
+        "queueAtEnd": 0,
+        "queueReportsAccepted": 6,
+        "queueReportsCompleted": 6
+      }
+    ]
+  }
+}

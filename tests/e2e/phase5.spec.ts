@@ -185,6 +185,9 @@ test('UX5-02 · chứng từ, thanh toán và đối soát nội bộ qua hai va
     await expect(customerDoc.getByText('Chờ xác nhận',{exact:true})).toBeVisible();
     await page.keyboard.press('Escape');
     await page.getByRole('button',{name:/Xem chứng từ/}).first().click();
+    await staffDoc.getByRole('button',{name:'Chưa rõ kết quả'}).press('Enter');
+    await expect(staffDoc.getByRole('status').filter({hasText:'Không thanh toán lại'})).toBeVisible();
+    await expect(staffDoc.getByRole('button',{name:'Chưa rõ kết quả'})).toHaveCount(0);
     await staffDoc.getByRole('button',{name:'Xác nhận thành công'}).click();
     await expect(staffDoc.getByText('Thành công',{exact:true})).toBeVisible();
     await expect(page.locator('.metric').filter({hasText:'Đã đối soát mock'})).toContainText('490.000');

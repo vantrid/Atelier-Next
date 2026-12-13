@@ -48,9 +48,10 @@ function ReturnDetails({id,user}:{id:string;user:Account}) {
     const mayReturn=user.role==='OWNER'||user.grants.includes('RETURNS');
     const mayRefund=user.role==='OWNER'||user.grants.includes('REFUNDS');
     const commands=record.state==='REQUESTED'&&mayReturn?['APPROVE','REJECT']:record.state==='APPROVED'&&mayReturn?['RECEIVE']:
-      record.state==='RECEIVED'?[...(mayRefund?['REFUND']:[]),...(mayReturn?['CLOSE']:[])]:[];
+      record.state==='RECEIVED'&&!record.pendingRefund?[...(mayRefund?['REFUND']:[]),...(mayReturn?['CLOSE']:[])]:[];
     return <section className="panel form-stack"><div className="panel-heading"><h2>Đổi trả đơn {record.number}</h2><Badge state={record.state}/></div>
       <p>{record.reason}</p>{record.decisionNote&&<p className="muted">{record.decisionNote}</p>}
+      {record.pendingRefund&&<p role="status" className="notice">Khoản hoàn đang chờ xác minh. Chưa thể đóng phiếu hoặc hoàn thêm.</p>}
       <div className="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Yêu cầu</th><th>Thực nhận</th><th>Nhập lại</th><th>Đơn giá</th></tr></thead>
         <tbody>{record.lines.map(line=><tr key={line.variantId}><td>{line.name}</td><td>{line.quantity}</td>
           <td>{line.received}</td><td>{line.restocked}</td><td>{money(line.price)}</td></tr>)}</tbody></table></div>
@@ -61,20 +62,21 @@ function ReturnDetails({id,user}:{id:string;user:Account}) {
 }
 function ReturnAction({type,record,path,refresh}:{type:string;record:ReturnDetail;path:string;refresh:()=>void}) {
   const action=useAction();
+  const [key]=useState(()=>crypto.randomUUID());
   const amount=record.refundMaximum;
   return <form className="form-stack" onSubmit={event=>{
     event.preventDefault();const data=new FormData(event.currentTarget);
     const body={action:type,note:data.get('note'),
       ...(type==='RECEIVE'?{lines:record.lines.map(line=>({variantId:line.variantId,
         received:Number(data.get('recv'+line.variantId)),restocked:Number(data.get('ok'+line.variantId))}))}:{}),
-      ...(type==='REFUND'?{amount:Number(data.get('amount')),reference:data.get('reference')}:{})};
+      ...(type==='REFUND'?{key,amount:Number(data.get('amount')),reference:data.get('reference')}:{})};
     void action.run(async()=>{await call(path+'/action','POST',body);refresh();},'Đã cập nhật yêu cầu đổi trả.');
   }}>
     {type==='RECEIVE'&&record.lines.map(line=><fieldset key={line.variantId}><legend>{line.name} · tối đa {line.quantity}</legend>
       <div className="form-grid"><label>Thực nhận<input name={'recv'+line.variantId} type="number" min={0} max={line.quantity} required defaultValue={0}/></label>
         <label>Đủ chất lượng để nhập lại<input name={'ok'+line.variantId} type="number" min={0} max={line.quantity} required defaultValue={0}/></label></div></fieldset>)}
     {type==='REFUND'&&<><p>Số tiền tối đa được hoàn theo hàng thực nhận và điều kiện đơn của shop là {money(amount)}.</p>
-      <label>Số tiền hoàn<input name="amount" type="number" min={1} defaultValue={amount||undefined} required/></label>
+      <label>Số tiền hoàn<input name="amount" type="number" min={1} max={amount} defaultValue={amount||undefined} required/></label>
       <label>Mã chứng từ hoàn<input name="reference" maxLength={80} required/></label></>}
     <label>Lý do thao tác<textarea name="note" maxLength={300} required/></label><Feedback notice={action.notice}/>
     <button className="button" disabled={action.pending}>Xác nhận</button>

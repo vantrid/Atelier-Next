@@ -474,7 +474,10 @@ describe('Giai đoạn 2 · thương mại trên PostgreSQL',()=>{
     expect((await post(nep,path,tokens.nepowner,{action:'REFUND',note:'Sớm',amount:180000,reference:'HOAN-001'})).status).toBe(409);
     expect((await post(nep,path,tokens.nepowner,{action:'RECEIVE',note:'Đã kiểm hàng',lines:[{variantId:variant,received:1,restocked:1}]})).data.state).toBe('RECEIVED');
     expect((await post(nep,path,tokens.nepowner,{action:'REFUND',note:'Vượt',amount:180001,reference:'HOAN-001'})).status).toBe(409);
-    expect((await post(nep,path,tokens.nepowner,{action:'REFUND',note:'Hoàn một phần',amount:180000,reference:'HOAN-001'})).data.state).toBe('REFUNDED');
+    const approvedRefund={action:'REFUND',key:randomUUID(),note:'Hoàn một phần',amount:180000,reference:'HOAN-001'};
+    for(const attempt of await Promise.all([1,2].map(()=>post(nep,path,tokens.nepowner,approvedRefund))))
+      expect(attempt.data.state).toBe('REFUNDED');
+    expect((await post(nep,path,tokens.nepowner,{...approvedRefund,amount:1})).status).toBe(409);
     const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     const reportPath='commerce/manage/finance?from='+day+'&to='+day+'&bucket=day';
     const report=await api(nep,reportPath,{token:tokens.nepowner});
@@ -1303,6 +1306,13 @@ describe('Giai đoạn 5 · website độc lập và chứng từ SaaS trên Pos
     expect((await post(managedHost,'saas/payments',ownerToken,pay)).data.id).toBe(waiting.data.id);
     const reconciliation=saas+'/payments/'+site.id+'/'+waiting.data.id+'/reconcile';
     const event={eventId:randomUUID(),result:'SUCCEEDED',amountVnd:480000};
+    const unknown={...event,eventId:randomUUID(),result:'UNCERTAIN'};
+    const review=await post(platform,reconciliation,tokens.admin,unknown);
+    expect(review.data.state).toBe('PENDING');
+    expect(review.data.reviewStartedAt).toBeTruthy();
+    expect((await post(platform,reconciliation,tokens.admin,unknown)).data.reviewStartedAt).toBe(review.data.reviewStartedAt);
+    expect((await post(platform,reconciliation,tokens.admin,{...unknown,result:'FAILED'})).status).toBe(409);
+    expect((await post(managedHost,'saas/payments',ownerToken,{...pay,key:randomUUID()})).data.id).toBe(waiting.data.id);
     expect((await post(platform,reconciliation,tokens.admin,{...event,amountVnd:1})).status).toBe(409);
     expect((await post(platform,reconciliation,tokens.admin,event)).data.state).toBe('SUCCEEDED');
     expect((await post(platform,reconciliation,tokens.admin,event)).data.state).toBe('SUCCEEDED');

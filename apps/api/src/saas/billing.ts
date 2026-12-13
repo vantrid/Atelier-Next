@@ -62,7 +62,8 @@ export async function statements(db:Tx) {
   const rows=(await db.query<StatementRow>(STATEMENT_QUERY+'ORDER BY i.issued_at DESC,i.id LIMIT 100')).rows;
   return rows.map(statementView);
 }
-const PAYMENT_FIELDS=`id,state,amount_vnd::float8 AS "amountVnd",adapter,recorded_at AS "recordedAt",settled_at AS "settledAt"`;
+const PAYMENT_FIELDS=`id,state,amount_vnd::float8 AS "amountVnd",adapter,recorded_at AS "recordedAt",
+  settled_at AS "settledAt",review_started_at AS "reviewStartedAt"`;
 const ADJUSTMENT_FIELDS=`id,kind,amount_vnd::float8 AS "amountVnd",reason,created_at AS "createdAt"`;
 export async function statement(db:Tx,id:string):Promise<StatementDetail> {
   const row=await one<StatementRow>(db,STATEMENT_QUERY+'WHERE i.id=$1',[id]);
@@ -109,7 +110,7 @@ export async function issueStatement(db:Tx,input:Input<typeof statementInput>,ac
 
 export interface ServicePaymentAdapter {
   readonly key:'SERVICE_MOCK';
-  verify(input:Input<typeof reconcilePaymentInput>,expectedVnd:number):'SUCCEEDED'|'FAILED';
+  verify(input:Input<typeof reconcilePaymentInput>,expectedVnd:number):Input<typeof reconcilePaymentInput>['result'];
 }
 export const servicePayments:ServicePaymentAdapter={
   key:'SERVICE_MOCK',
@@ -151,6 +152,19 @@ export async function reconcilePayment(db:Tx,id:string,input:Input<typeof reconc
   const prior=(await one<ServicePayment&{eventId:string|null}>(db,'SELECT '+PAYMENT_FIELDS+
     ',event_key AS "eventId" FROM saas_service_payments WHERE id=$1 FOR UPDATE',[id]))!;
   const result=servicePayments.verify(input,prior.amountVnd);
+  await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,91506))',[input.eventId]);
+  const used=await one(db,`SELECT id,review_event FROM saas_service_payments
+    WHERE review_event=$1 OR event_key=$1`,[input.eventId]);
+  if(used&&(used.id!==id||(used.review_event===input.eventId)!==(result==='UNCERTAIN')))
+    throw conflict('Mã sự kiện đã gắn với kết quả khác.');
+  if(result==='UNCERTAIN') {
+    if(used) return prior;
+    if(prior.state!=='PENDING'||prior.reviewStartedAt) throw conflict('Giao dịch đã được xử lý hoặc đang đối soát.');
+    const review=(await one<ServicePayment>(db,`UPDATE saas_service_payments SET review_event=$2,review_started_at=now()
+      WHERE id=$1 RETURNING `+PAYMENT_FIELDS,[id,input.eventId]))!;
+    await audit(db,actor,id,'saas.mock_payment_review',trace,'platform');
+    return review;
+  }
   if(prior.state!=='PENDING') {
     if(prior.eventId===input.eventId&&prior.state===result) return prior;
     throw conflict('Giao dịch mô phỏng đã được xử lý.');

@@ -71,7 +71,8 @@ const needsRc2=['0.6.0-rc.2','0.6.0-rc.3'].includes(candidateVersion);
 if(needsRc2) for(const name of rc2) {
   if(!releaseFiles.includes('RC2_'+name+'.md')) throw new Error('Thiếu hồ sơ RC.2 '+name);
 }
-if(candidateVersion==='0.6.0-rc.3') {
+const releaseCheck=process.argv.includes('--release')||candidateVersion==='1.0.0';
+if(candidateVersion==='0.6.0-rc.3'||releaseCheck) {
   const directory=new URL('completion/',docs);
   const completion=await readdir(directory);
   for(let number=0;number<=18;number++) {
@@ -90,6 +91,21 @@ if(candidateVersion==='0.6.0-rc.3') {
     !['A','B','C','D','E','F'].every(stage=>work.some(row=>row[1]===stage))) throw new Error('Checklist hoàn thiện không hợp lệ.');
   for(const row of work) for(const field of [row[6],row[7],row[8]]) {
     for(const path of field.split(' | ').filter(Boolean)) await access(new URL(path,root));
+  }
+  const requiredIds='A1:4 A2:4 A3:2 A4:1 B1:4 B2:4 B3:3 C1:3 C2:1 C3:3 D1:3 D2:3 D3:3 D4:3 E1:2 E2:2 E3:1 F1:1 F2:1 F3:1 F4:1 F5:3';
+  for(const group of requiredIds.split(' ')) {
+    const [prefix,count]=group.split(':');
+    for(let i=1;i<=Number(count);i++) {
+      const id=prefix+'-'+String(i).padStart(2,'0');
+      const row=work.find(item=>item[0]===id);
+      if(!row||row[1]!==prefix[0]||!row[8]||!row[9]||!row[10]||!row[11]) throw new Error('Thiếu ID hoặc bằng chứng '+id);
+    }
+  }
+  console.log(JSON.stringify({tasks:work.length,status:Object.fromEntries(statuses.map(s=>[s,work.filter(row=>row[4]===s).length]))}));
+  if(releaseCheck) {
+    const open=work.filter(row=>row[4]!=='PASS'&&!(row[0]==='F5-03'&&row[4]==='NOT APPLICABLE'));
+    console.log(JSON.stringify({scope:'checklist',open:open.map(row=>row[0]),ready:open.length===0}));
+    if(open.length) process.exitCode=1;
   }
 }
 for(let number=0;number<=22;number++) {

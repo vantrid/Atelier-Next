@@ -56,7 +56,7 @@ beforeAll(async()=>{
   tenants=Object.fromEntries((await sql.query('SELECT slug,id FROM shops')).rows.map(row=>[row.slug,row.id]));
   admin=(await first(sql,'SELECT id FROM platform_users')).id;
   await sql.query("UPDATE ai_groq_control SET fixture_tenant_id=$1,fixture_agent='SHOPPING'",[tenants.nep]);
-  expect(await migrate(cluster.migrationUrl)).toEqual(['018_ai_runtime_readiness.sql']);
+  expect(await migrate(cluster.migrationUrl)).toEqual(['018_ai_runtime_readiness.sql','019_settlement.sql','020_groq_grant.sql']);
   expect(await migrate(cluster.migrationUrl)).toEqual([]);
   vi.stubEnv('ATELIER_DATABASE_URL',cluster.appUrl);
   database=new Database();
@@ -105,7 +105,7 @@ async function arm(slug,agent,patch={}) {
     health=NULL,blocked_until=NULL,remaining_requests=NULL,remaining_tokens=NULL,consecutive_errors=0`,[proof]);
   await sql.query('UPDATE ai_model_health SET open_until=NULL,last_error=NULL,consecutive_errors=0,requests=0');
   await sql.query("UPDATE ai_groq_calls SET created_at=now()-interval '90 seconds' WHERE created_at>now()-interval '1 minute'");
-  const gate=await approve({...approval,workflowAgent:agent,...patch});
+  const gate=await approve({...approval,workflowAgent:agent,approvedCalls:3,...patch});
   expect(gate).toMatchObject({workflowAvailable:true,fixtureMode:'RUNTIME',admittedBudgetVnd:0,canProbe:false});
   return gate;
 }
@@ -175,9 +175,14 @@ async function result(scenario,slug,agent,input,expected,channel,measured,actual
 test('R2-01 · nâng schema từ 017, smoke mô phỏng không cấp quyền runtime',async()=>{
   expect(await first(sql,'SELECT workflow_mode,smoke_key_digest FROM ai_groq_control')).toEqual({workflow_mode:'EVIDENCE',smoke_key_digest:null});
   environment('bep');
-  await expect(approve({...approval,workflowAgent:'SHOPPING'})).rejects.toMatchObject({status:409});
+  await expect(approve({...approval,approvedCalls:3,workflowAgent:'SHOPPING'})).rejects.toMatchObject({status:409});
   environment('bep','groq-fixtures');
+  await expect(approve({...approval,dataControls:undefined})).rejects.toMatchObject({status:409});
   await approve(approval);
+  expect((await database.transaction(groqStatus)).canProbe).toBe(true);
+  vi.stubEnv('GROQ_API_KEY',['gsk','Q'.repeat(35)].join('_'));
+  expect((await database.transaction(groqStatus)).canProbe).toBe(false);
+  environment('bep','groq-fixtures');
   const auth=callback=>database.transaction(db=>callback(db,{id:admin}));
   await expect(runGroqSmoke(auth,fn=>database.transaction(fn),id(),'TEXT',undefined,
     async()=>wire({content:'Xin chào cửa hàng mẫu.',reasoning:'Không được trả trường này'})))
@@ -186,9 +191,10 @@ test('R2-01 · nâng schema từ 017, smoke mô phỏng không cấp quyền run
   expect(await database.transaction(groqStatus)).toMatchObject({smokeVerified:false,liveResponses:0,transportResponses:1,verifiedSpendVnd:null});
   environment('bep');
   await sql.query("UPDATE ai_groq_control SET smoke_key_digest=$1,smoke_fixtures=ARRAY['TEXT','TOOLS','STRUCTURED','STREAM']",[proof]);
-  await expect(approve({...approval,evaluationApproved:undefined,workflowAgent:'SHOPPING'})).rejects.toMatchObject({status:409});
+  await expect(approve({...approval,approvedCalls:4,workflowAgent:'SHOPPING'})).rejects.toMatchObject({status:409});
+  await expect(approve({...approval,approvedCalls:3,evaluationApproved:undefined,workflowAgent:'SHOPPING'})).rejects.toMatchObject({status:409});
   vi.stubEnv('GROQ_API_KEY',['gsk','Q'.repeat(35)].join('_'));
-  await expect(approve({...approval,workflowAgent:'SHOPPING'})).rejects.toMatchObject({status:409});
+  await expect(approve({...approval,approvedCalls:3,workflowAgent:'SHOPPING'})).rejects.toMatchObject({status:409});
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -227,6 +233,7 @@ test('R2-CHAT · giữ ngữ cảnh, so sánh, hỏi lại và đối chiếu gi
   expect(comparison.response.messages.at(-1).resources.products).toHaveLength(2);
   await result('RC2-COMPARE-BEP','bep','SHOPPING',questions.bep.compare,'Chọn hai biến thể có giá từ backend.',firstChannel,
     comparison,{products:2});
+  await arm('bep','SHOPPING');
   const followJob=await chat('bep',common.followup,{room:firstJob.room});
   const target=comparison.response.messages.at(-1).resources.products[0];
   const next=transport([call('check_stock',{reference:'PREVIOUS'}),done,final(reply('STOCK',['P1']))],request=>{
@@ -244,6 +251,7 @@ test('R2-CHAT · giữ ngữ cảnh, so sánh, hỏi lại và đối chiếu gi
     await result('RC2-FOLLOWUP-BEP','bep','SHOPPING',common.followup,'Cùng SKU và giá cập nhật trước khi trả lời.',next,
       {flow,tools:flow.timeline.filter(row=>row.tool).map(row=>row.tool),latencyMs:null},{recheckedPriceVnd:target.price+1000});
   } finally {await sql.query('UPDATE variants SET price=$2 WHERE id=$1',[target.variantId,target.price]);}
+  await arm('bep','SHOPPING');
   const question=await chat('bep',common.clarify);
   const clarify=transport([done,final(reply('ASK_NEED',[],{action:'CLARIFY'}))]);
   const answer=await work('bep',question,clarify);
@@ -258,6 +266,7 @@ test('R2-SUPPORT · nguồn chính sách, tra đơn chính chủ và từ chối
   const firstRead=await work('bep',policyJob,policy);
   expect(firstRead.response.messages.at(-1).resources.citations.map(row=>row.title)).toEqual(['Chính sách đổi trả Bếp An']);
   await result('RC2-POLICY-BEP','bep','SUPPORT',common.policy,'Chỉ cited chính sách đúng tenant.',policy,firstRead,{citations:1});
+  await arm('bep','SUPPORT');
   const realOrder=await shop('bep',db=>first(db,'SELECT id,number,status FROM orders ORDER BY placed_at LIMIT 1'));
   const foreignOrder=await shop('nep',db=>first(db,'SELECT id FROM orders'));
   await expect(chat('bep',common.order,{orderId:foreignOrder.id})).rejects.toMatchObject({status:404});

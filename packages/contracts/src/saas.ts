@@ -93,7 +93,7 @@ export type PricingVersion=z.infer<typeof pricingInput>&{id:string;version:numbe
 export const statementInput=z.strictObject({periodId:id,dueDays:z.number().int().min(0).max(60),
   items:z.array(z.strictObject({kind:z.enum(['SURCHARGE','DISCOUNT','TAX']),amountVnd:money.min(1),reason:text(150)})).max(8)});
 export const startPaymentInput=z.strictObject({statementId:id,key:id});
-export const reconcilePaymentInput=z.strictObject({eventId:id,result:z.enum(['SUCCEEDED','FAILED']),amountVnd:money.min(1)});
+export const reconcilePaymentInput=z.strictObject({eventId:id,result:z.enum(['SUCCEEDED','FAILED','UNCERTAIN']),amountVnd:money.min(1)});
 export const adjustmentInput=z.discriminatedUnion('kind',[
   z.strictObject({kind:z.literal('CREDIT'),key:id,amountVnd:money.min(1),reason:z.string().trim().min(5).max(320)}),
   z.strictObject({kind:z.literal('REFUND'),paymentId:id,key:id,amountVnd:money.min(1),reason:z.string().trim().min(5).max(320)}),
@@ -106,7 +106,7 @@ export type ReadinessStatus='PASS'|'FAIL'|'BLOCKED'|'NOT TESTED'|'NOT APPLICABLE
 export type ReleaseObservations={mode:string;checkedAt:string;items:{id:string;label:string;status:ReadinessStatus;detail:string}[]};
 export type StatementLine={kind:'SUBSCRIPTION'|'AI'|'SURCHARGE'|'DISCOUNT'|'TAX';label:string;amountVnd:number;source:string};
 export type ServicePayment={id:string;state:'PENDING'|'SUCCEEDED'|'FAILED';amountVnd:number;adapter:'SERVICE_MOCK';
-  recordedAt:string;settledAt:string|null};
+  recordedAt:string;settledAt:string|null;reviewStartedAt:string|null};
 export type StatementAdjustment={id:string;kind:'CREDIT'|'REFUND';amountVnd:number;reason:string;createdAt:string};
 export type ServiceStatement={
   id:string;number:string;periodId:string;payerName:string;amountVnd:number;currency:'VND';issuedAt:string;dueAt:string;

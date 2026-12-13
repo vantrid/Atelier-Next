@@ -1,5 +1,7 @@
 # Sẵn sàng phát hành
 
+Xem [tiến độ chính thức](MASTER_CHECKLIST.csv) và [hồ sơ kiểm tra mới](../handover/VERIFICATION.md). Chạy `node scripts/verify-docs.mjs --release` để kiểm tra cổng 1.0.0. Mã thoát 1 cho biết còn ID chưa đạt hoặc hồ sơ không hợp lệ.
+
 | Cổng | Mức | Trạng thái | Điều kiện tiếp theo |
 | --- | --- | --- | --- |
 | Mã nguồn, migration, lockfile và ZIP | P0 | PASS | So checksum và biên bản build từ ZIP đi kèm release. |

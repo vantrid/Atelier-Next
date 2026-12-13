@@ -21,10 +21,15 @@ export async function listOrders(db:Tx,query:Input<typeof listFilters>,buyer?:st
     (sort==='oldest'?' ORDER BY o.placed_at,o.id':' ORDER BY o.placed_at DESC,o.id')+' LIMIT 15 OFFSET $4',[...args,(page-1)*15])).rows;
   return {rows:rows.map(row=>({...row,total:Number(row.total)})),total,page,pages:Math.max(1,Math.ceil(total/15))};
 }
-export async function order(db:Tx,id:string,buyer?:string,includeCost=false):Promise<OrderView> {
+export async function order(db:Tx,id:string,buyer?:string,includeCost=false,justCreated=false):Promise<OrderView> {
+  // The checkout transaction still owns the new order. Legacy migration fixtures also create orders before 019.
+  const pending=justCreated?'NULL::text':`(SELECT kind FROM settlement_operations x WHERE x.order_id=o.id
+    AND x.tenant_id=o.tenant_id AND x.state IN ('APPROVED','SENDING','PENDING_RECONCILIATION')
+    ORDER BY x.created_at LIMIT 1)`;
   const row=await one<Omit<OrderView,'lines'|'timeline'|'returns'>>(db,
     `SELECT ${SUMMARY},o.subtotal::text,o.delivery_fee AS fee,o.delivered_at AS "deliveredAt",o.stock_state AS "stockState",
      o.hold_until AS "holdUntil",o.address,
+     ${pending} AS "pendingOperation",
      jsonb_build_object('provider',p.provider,'status',p.status,'captured',p.captured,'refunded',p.refunded,
         'reconciledAt',p.reconciled_at,'reference',p.reference) AS payment,
      CASE WHEN s.order_id IS NULL THEN NULL ELSE jsonb_build_object('provider',s.provider,'tracking',s.tracking,
@@ -70,7 +75,8 @@ export async function releaseStock(db:Tx,target:OrderLock,actor?:string) {
 }
 async function dispatch(db:Tx,target:OrderLock,input:Input<typeof orderActionInput>,actor:string) {
   if(target.stockState!=='HELD') throw conflict('Tồn của đơn chưa được giữ.');
-  const tracking=SHIPPING_ADAPTERS[target.delivery].tracking(target.id,input.tracking);
+  const verified=await one(db,"SELECT provider_ref FROM settlement_operations WHERE order_id=$1 AND kind='SHIP' AND state='CONFIRMED'",[target.id]);
+  const tracking=verified?.provider_ref??SHIPPING_ADAPTERS[target.delivery].tracking(target.id,input.tracking);
   const lines=await stockLines(db,target.id);
   const locked=await lockStock(db,lines.map(l=>l.variantId));
   for(const line of lines) {
@@ -83,17 +89,20 @@ async function dispatch(db:Tx,target:OrderLock,input:Input<typeof orderActionInp
     VALUES(current_tenant(),$1,$2,$3,'DISPATCHED',now()+interval '3 days')`,[target.id,target.delivery,tracking]);
   await db.query("UPDATE orders SET stock_state='CONSUMED',hold_until=NULL WHERE id=$1",[target.id]);
 }
-export async function addRefund(db:Tx,id:string,returnId:string|null,amount:number,reference:string,actor:string,reason:string) {
+export async function addRefund(db:Tx,id:string,returnId:string|null,amount:number,reference:string,actor:string,reason:string,
+  key?:string,hash?:string|null) {
   const row=await one(db,`UPDATE order_payments SET refunded=refunded+$2,status=CASE WHEN refunded+$2=captured THEN 'REFUNDED'
     ELSE 'PARTIAL_REFUND' END WHERE order_id=$1 AND $2>0 AND refunded+$2<=captured RETURNING order_id`,[id,amount]);
   if(!row) throw conflict('Số tiền hoàn vượt phần có thể hoàn của đơn.');
-  await db.query(`INSERT INTO refunds(tenant_id,order_id,return_id,amount,approved_by,reason,reference)
-    VALUES(current_tenant(),$1,$2,$3,$4,$5,$6)`,[id,returnId,amount,actor,reason,reference]);
+  await db.query(`INSERT INTO refunds(tenant_id,order_id,return_id,amount,approved_by,reason,reference,request_key,request_hash)
+    VALUES(current_tenant(),$1,$2,$3,$4,$5,$6,$7,$8)`,[id,returnId,amount,actor,reason,reference,key,hash]);
 }
 async function cancelPayment(db:Tx,target:OrderLock,actor:Account,reason?:string) {
   const outstanding=Number(target.captured)-Number(target.refunded);
   if(outstanding>0) {
     if(!can(actor,'REFUNDS')) throw denied();
+    if(await one(db,"SELECT 1 FROM settlement_operations WHERE order_id=$1 AND kind='PAY' AND state='CONFIRMED'",[target.id]))
+      throw conflict('Cần chứng từ hoàn từ nhà cung cấp trước khi hủy đơn.');
     await addRefund(db,target.id,null,outstanding,'CANCEL-'+target.id,actor.id,reason||'Hủy đơn đã thanh toán');
   } else if(['AWAITING','COD_PENDING'].includes(target.paymentStatus)) {
     await db.query("UPDATE order_payments SET status='CANCELLED' WHERE order_id=$1",[target.id]);
@@ -127,15 +136,31 @@ export async function transition(db:Tx,id:string,input:Input<typeof orderActionI
   if(actor.role==='CUSTOMER' && (action!=='CANCEL'||target.status!=='NEW'||Number(target.captured)>0)) throw denied();
   if(action==='RECONCILE') {
     if(!can(actor,'FINANCE')) throw denied();
+    if(target.reconciled&&await one(db,`SELECT 1 FROM order_payments WHERE order_id=$1 AND reconciliation_ref=$2
+      AND captured=$3 AND settlement_day IS NOT DISTINCT FROM $4::date AND settlement_tracking IS NOT DISTINCT FROM $5`,
+      [id,input.reference,input.reconcileAmount,input.settlementDay??null,input.tracking??null])) return order(db,id);
     if(target.reconciled || !target.deliveredAt || !['PAID','PARTIAL_REFUND','REFUNDED'].includes(target.paymentStatus)
        || Number(target.captured)!==input.reconcileAmount || !input.reference)
       throw conflict('Cần đơn đã giao, mã đối soát và số tiền thu trùng chứng từ.');
-    await db.query('UPDATE order_payments SET reconciled_at=now(),reconciliation_ref=$2 WHERE order_id=$1',[id,input.reference]);
+    const ship=await one(db,`SELECT s.tracking,x.request_key,x.transferred_at FROM shipments s
+      LEFT JOIN settlement_operations x ON x.order_id=s.order_id AND x.kind='SHIP' AND x.state='CONFIRMED'
+      WHERE s.order_id=$1 AND s.status='DELIVERED'`,[id]);
+    if(!ship||(input.tracking&&ship.tracking!==input.tracking)||
+       (target.provider==='COD'&&ship.request_key&&(!ship.transferred_at||!input.settlementDay||!input.tracking)))
+      throw conflict('Kiểm tra mã vận đơn, xác nhận chuyển COD và ngày sao kê.');
+    if(input.settlementDay&&!await one(db,`SELECT 1 FROM orders WHERE id=$1 AND $2::date BETWEEN
+      (delivered_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`,[id,input.settlementDay]))
+      throw conflict('Ngày đối soát nằm ngoài thời gian từ khi giao đến hôm nay.');
+    await db.query(`UPDATE order_payments SET reconciled_at=now(),reconciliation_ref=$2,settlement_day=$3,settlement_tracking=$4
+      WHERE order_id=$1`,[id,input.reference,input.settlementDay,input.tracking]);
     await history(db,id,'payment.reconciled',target.status,actor.id);
     return order(db,id);
   }
   if(actor.role!=='CUSTOMER' && !can(actor,['DISPATCH','TRANSIT','DELIVER','FAIL','FAILED_RETURN'].includes(action)?'SHIPPING':'ORDERS')) throw denied();
   const step=transitions[action];
+  if(['DISPATCH','CANCEL'].includes(action)&&await one(db,`SELECT 1 FROM settlement_operations
+    WHERE order_id=$1 AND kind IN ('PAY','SHIP') AND state IN ('APPROVED','SENDING','PENDING_RECONCILIATION')`,[id]))
+    throw conflict('Cần đối soát giao dịch đang mở trước khi cập nhật đơn.');
   if(!step?.from.includes(target.status)) throw conflict('Thao tác không phù hợp trạng thái đơn hiện tại.');
   if(action!=='CANCEL'&&target.stockState==='HELD'&&target.expired)
     throw new Failure(409,'HOLD_EXPIRED','Hạn giữ hàng đã hết.');
@@ -171,11 +196,21 @@ export async function transition(db:Tx,id:string,input:Input<typeof orderActionI
   return order(db,id,actor.role==='CUSTOMER'?actor.id:undefined);
 }
 export async function commerceTick(db:Tx) {
+  // A lost acknowledgement is never permission to send again.
+  await db.query(`WITH stale AS (SELECT request_key FROM settlement_operations WHERE state='SENDING'
+    AND updated_at<clock_timestamp()-interval '2 minutes' LIMIT 25 FOR UPDATE SKIP LOCKED)
+    UPDATE settlement_operations SET state='PENDING_RECONCILIATION',updated_at=clock_timestamp()
+    WHERE request_key IN (SELECT request_key FROM stale)`);
   const item=await one<{id:string}>(db,`SELECT id FROM orders WHERE stock_state='HELD' AND hold_until<=now()
+     AND NOT EXISTS(SELECT 1 FROM settlement_operations x WHERE x.order_id=orders.id AND x.kind='PAY'
+       AND x.state IN ('SENDING','PENDING_RECONCILIATION'))
      ORDER BY hold_until LIMIT 1 FOR UPDATE SKIP LOCKED`);
   if(item) {
     const row=await lockOrder(db,item.id);
-    if(row.expired) {
+    if(row.expired&&!await one(db,`SELECT 1 FROM settlement_operations WHERE order_id=$1 AND kind='PAY'
+      AND state IN ('SENDING','PENDING_RECONCILIATION')`,[row.id])) {
+      await db.query(`UPDATE settlement_operations SET state='NOT_EXECUTED',evidence_ref='expired-'||request_key,
+        updated_at=clock_timestamp() WHERE order_id=$1 AND kind='PAY' AND state='APPROVED'`,[row.id]);
       await releaseStock(db,row);
       await db.query("UPDATE orders SET status='CANCELLED',stock_state='RELEASED',hold_until=NULL WHERE id=$1",[row.id]);
       await db.query("UPDATE order_payments SET status='EXPIRED' WHERE order_id=$1",[row.id]);

@@ -1,5 +1,7 @@
 # VNPAY và thanh toán đơn hàng
 
+**Bổ sung B1-04 sau RC.3** · [Sổ giao dịch](../../apps/api/src/commerce/settlement.ts) chạy nội bộ với fixture và PostgreSQL. Xác minh IPN hoặc QueryDr cho giao dịch gốc. Yêu cầu hoàn đã duyệt giữ hạn mức cho đến khi xác minh. Khi mất phản hồi cần dòng chứng từ riêng theo mã yêu cầu, tài khoản, đơn và số tiền. Chưa nối route hoặc cấp merchant. [Ca kiểm B1-04](../../tests/core/phase6.test.mjs)
+
 Checkout hiện dùng COD hoặc VNPAY Mock. Bộ hợp đồng tạo Pay URL 2.1.0, chuẩn hóa VND nhân 100, xác minh IPN theo merchant, tham chiếu, số tiền và trạng thái provider. ReturnUrl chỉ hiển thị kết quả. Refund phân biệt toàn phần 02 và một phần 03 theo số tiền còn có thể hoàn trong snapshot. Đợt bổ sung có transport HTTP với Fetch được cấp từ phía máy chủ và kiểm HMAC đầu ra QueryDr/Refund bằng fixture. Kết quả chưa xác nhận cần đối soát, transport không tự thử lại. Gắn merchant thực, ingress IPN, sổ idempotency và state machine hoàn tiền phía provider chờ Sandbox và chính sách merchant. [Transport và điều kiện gắn nghiệp vụ](RC3_INDEPENDENT_REVIEW.md#sandbox)
 
 | Việc chuẩn bị Sandbox | Dữ liệu cấu hình dành cho môi trường được cấp phép |

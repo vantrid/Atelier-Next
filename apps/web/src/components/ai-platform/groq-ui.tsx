@@ -60,7 +60,8 @@ function GroqApproval({data,saved}:{data:GroqLimitView;saved:()=>void}) {
       await call(path,'PUT',{enabled:true,version:data.version,freePlan:true,fixturesOnly:true,reference:form.get('reference'),
         ...counts,itpm:split('itpm'),otpm:split('otpm'),approvedCalls:Number(form.get('approvedCalls')),
         ...(data.fixtureTenant?{workflowAgent:form.get('workflowAgent')}:{}),
-        ...(data.fixtureMode==='RUNTIME'?{dataControls:true,processingRegion:true,evaluationApproved:form.has('evaluationApproved')}:{})});saved();
+        dataControls:form.has('controls'),processingRegion:form.has('controls'),
+        ...(data.fixtureMode==='RUNTIME'?{evaluationApproved:form.has('evaluationApproved')}:{})});saved();
     },'Đã lưu xác nhận trong một giờ.');
   }}>
     <p>Đối chiếu Free Plan và giới hạn trong Groq Console. Nhập mã xác nhận nội bộ.</p>
@@ -72,10 +73,11 @@ function GroqApproval({data,saved}:{data:GroqLimitView;saved:()=>void}) {
       <input name={item.key} type="number" min={1} max={{rpm:30,rpd:1000,tpm:8000,tpd:200000}[item.key]} required/></label>)}
       <label>ITPM theo Console<input name="itpm" type="number" min={1} max={8000}/></label>
       <label>OTPM theo Console<input name="otpm" type="number" min={1} max={8000}/></label>
-      <label>Số lượt được cấp<input name="approvedCalls" type="number" min={1} max={10} defaultValue={10} required/></label>
+      <label>Số lượt được cấp<input name="approvedCalls" type="number" min={1} max={data.fixtureMode==='RUNTIME'?3:10}
+        defaultValue={data.fixtureMode==='RUNTIME'?3:10} required/></label>
     </div>
     <label className="radio-row"><input type="checkbox" required/> Tôi đã xác minh tổ chức đang dùng Free Plan.</label>
-    <label className="radio-row"><input type="checkbox" required/> Tôi đã xác nhận Data Controls, vùng xử lý và số lượt thử với dữ liệu fixture.</label>
+    <label className="radio-row"><input type="checkbox" name="controls" required/> Tôi đã xác nhận Data Controls, vùng xử lý và số lượt thử với dữ liệu fixture.</label>
     {data.fixtureMode==='RUNTIME'&&<label className="radio-row"><input type="checkbox" name="evaluationApproved" required/>
       Tôi phê duyệt riêng đợt điều phối bằng dữ liệu mẫu.</label>}
     {data.fixtureMode==='RUNTIME'&&!data.smokeVerified&&<p role="status" className="notice">Hoàn tất smoke Groq thật ở đủ bốn kiểu trước khi cấp lượt cho điều phối.</p>}

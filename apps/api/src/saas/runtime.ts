@@ -35,7 +35,8 @@ export function assertProductionEnvironment(env:NodeJS.ProcessEnv=process.env) {
 export async function assertProductionDatabase(database:Database) {
   if(process.env.ATELIER_MODE!=='production') return;
   await database.transaction(async db=>{
-    const names=['orders','shop_users','ai_conversations','shop_media','saas_websites','saas_statements','saas_service_payments'];
+    const names=['orders','shop_users','ai_conversations','shop_media','saas_websites','saas_statements','saas_service_payments',
+      'order_payments','settlement_operations','refunds','shipments'];
     const status=await one<{safe:boolean}>(db,`SELECT count(*)=$2 AND bool_and(relrowsecurity AND relforcerowsecurity) AS safe
       FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1)`,[names,names.length]);
     if(!status?.safe) throw new Error('PRODUCTION_RLS_REQUIRED');

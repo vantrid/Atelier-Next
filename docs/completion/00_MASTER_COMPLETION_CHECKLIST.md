@@ -1,5 +1,7 @@
 # Checklist hoàn thiện ATELIER
 
+Sau RC.3 review, giữ đủ 47 ID và thêm A1-04, B1-04, B2-04, B3-03, D1-03, D4-03. Sáu ID mới theo dõi việc kiểm offline. [Bàn giao](../handover/README.md) · [18 nhóm lựa chọn](../handover/DECISIONS.md). Lệnh `node scripts/verify-docs.mjs --release` liệt kê các ID chưa đạt và trả mã 1 nếu còn điều kiện chưa đáp ứng. Việc phát hành cần chủ nền tảng phê duyệt.
+
 Đợt kiểm 08/12/2026 dùng mã từ RC.2 ACL fix, checkpoint phát hành `2b93de01`, phát triển thành **0.6.0-rc.3**. Các cổng A–F có trạng thái riêng. PASS yêu cầu bằng chứng đúng môi trường, FAIL ghi phép thử không đạt, BLOCKED ghi điều kiện còn thiếu, NOT TESTED ghi phạm vi chưa chạy và NOT APPLICABLE ghi phần ngoài phạm vi đã xác nhận.
 
 | Giai đoạn | Hồ sơ chính |

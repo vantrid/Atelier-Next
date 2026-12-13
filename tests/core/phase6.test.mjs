@@ -1,5 +1,9 @@
 import {afterAll,afterEach,beforeAll,expect,test,vi} from 'vitest';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes,createHmac} from 'node:crypto';
+import {sandboxLedger} from '../../apps/api/dist/commerce/settlement.js';
+import {sandboxTransport} from '../../apps/api/dist/commerce/sandbox-transport.js';
+import {commerceTick} from '../../apps/api/dist/commerce/orders.js';
+import {updateCart} from '../../apps/api/dist/commerce/checkout.js';
 import {once} from 'node:events';
 import {createServer} from 'node:net';
 import {spawn} from 'node:child_process';
@@ -537,3 +541,110 @@ test.each([
       measuredMs:stages.reduce((sum,row)=>sum+row.ms,0)},null,2)+'\n');
   }
 },50000);
+
+async function settlementFixture(payment,delivery,wire) {
+  vi.stubEnv('ATELIER_MODE','local');
+  const tenant=shops.bep, buyer=actors.CUSTOMER.id, owner=actors.OWNER;
+  const scope=fn=>database.inShop(tenant,fn);
+  const merchant={code:'TEST1234',secret:randomBytes(24).toString('hex'),returnUrl:'https://bep.invalid/result'};
+  const shop={id:812,token:randomBytes(24).toString('hex')};
+  const ledger=sandboxLedger(database,{tenant,merchant,shop,transport:sandboxTransport(wire,()=>true)});
+  const placed=await scope(async db=>{
+    const address=await saveAddress(db,buyer,{recipient:'Khách kiểm thử',phone:'0900000000',street:'12 Đường Mẫu',
+      ward:'Phường Mẫu',city:'TP. Hồ Chí Minh'});
+    const variantId=items.find(row=>row.status==='PUBLISHED').variant;
+    const stock=(await db.query('SELECT on_hand,reserved FROM variants WHERE id=$1',[variantId])).rows[0];
+    if(stock.on_hand===stock.reserved) await adjust(db,{variantId,physical:stock.reserved+1,
+      expectedPhysical:stock.on_hand,key:randomUUID(),reason:'Kiểm kê fixture đối soát'},owner.id);
+    await updateCart(db,buyer,{variantId,quantity:1});
+    const quote=await createQuote(db,buyer,{addressId:address.id,payment,delivery});
+    return checkout(db,buyer,{quoteId:quote.id,key:randomUUID()});
+  });
+  const advance=(...actions)=>scope(async db=>{
+    for(const action of actions) await transition(db,placed.id,{action,tracking:'QA-'+placed.id},owner);
+  });
+  return {placed,ledger,merchant,scope,advance,owner,buyer,tenant};
+}
+
+test('B1-04 · IPN ký đúng, giữ hạn mức, mất phản hồi hoàn và đối soát duy nhất',async()=>{
+  let sends=0;
+  const {placed,ledger,merchant,scope,advance,owner,buyer}=await settlementFixture('VNPAY_MOCK','MANUAL',async()=>{
+    sends++;throw new Error('Lost reply');
+  });
+  const pay={key:randomUUID(),kind:'PAY',orderId:placed.id,actor:owner.id,amountVnd:placed.total,transactionDate:'20261210090000'};
+  await expect(ledger.approve({...pay,actor:buyer})).rejects.toMatchObject({status:403});
+  await ledger.approve(pay);
+  await ledger.dispatch(pay);
+  expect((await scope(db=>order(db,placed.id))).pendingOperation).toBe('PAY');
+  const packet=new URLSearchParams({vnp_TmnCode:merchant.code,vnp_TxnRef:placed.payment.reference,
+    vnp_Amount:String(placed.total*100),vnp_ResponseCode:'00',vnp_TransactionStatus:'00',vnp_TransactionNo:'123456'});
+  packet.sort();
+  packet.set('vnp_SecureHash',createHmac('sha512',merchant.secret).update(packet.toString()).digest('hex'));
+  await expect(ledger.notice(pay.key,new URLSearchParams())).rejects.toMatchObject({status:400});
+  await Promise.all([ledger.notice(pay.key,packet),ledger.notice(pay.key,packet)]);
+  expect(await scope(db=>db.query("SELECT 1 FROM order_history WHERE order_id=$1 AND event='payment.paid'",[placed.id]))).toMatchObject({rowCount:1});
+  await advance('CONFIRM','PREPARE','PACK','DISPATCH','DELIVER');
+  const variantId=placed.lines[0].id;
+  const opened=await scope(db=>requestReturn(db,buyer,{orderId:placed.id,reason:'Đổi trả mẫu',lines:[{variantId,quantity:1}]}));
+  const act=input=>scope(db=>actReturn(db,opened.id,{note:'Đã kiểm chứng',...input},owner));
+  await act({action:'APPROVE'});
+  const receipt=await act({action:'RECEIVE',lines:[{variantId,received:1,restocked:0}]});
+  const refund={...pay,key:randomUUID(),kind:'REFUND',amountVnd:10000,returnId:opened.id,ip:'127.0.0.1',createdAt:'20261210100000'};
+  await expect(ledger.approve({...refund,amountVnd:receipt.refundMaximum+1})).rejects.toMatchObject({status:400});
+  await ledger.approve(refund);
+  await expect(ledger.dispatch({...refund,amountVnd:9999})).rejects.toMatchObject({status:409});
+  await expect(database.inShop(shops.nep,db=>db.query('SELECT 1 FROM settlement_operations'))).resolves.toMatchObject({rowCount:0});
+  await Promise.all([ledger.dispatch(refund),ledger.dispatch(refund)]);
+  expect((await ledger.dispatch(refund)).state).toBe('PENDING_RECONCILIATION');
+  expect(sends).toBe(1);
+  await expect(act({action:'CLOSE'})).rejects.toMatchObject({status:409});
+  await expect(act({action:'REFUND',amount:10000,reference:'OTHER'})).rejects.toMatchObject({status:409});
+  await expect(ledger.queryPayment(refund.key,{})).rejects.toMatchObject({status:409});
+  const proof={account:merchant.code,orderId:placed.id,requestId:refund.key.replaceAll('-',''),amountVnd:10000,
+    evidence:'REFUND-LINE-9',outcome:'REFUNDED',refundRef:'R9001'};
+  await expect(ledger.review(refund.key,owner.id,{...proof,amountVnd:1})).rejects.toMatchObject({status:409});
+  await expect(ledger.review(refund.key,buyer,proof)).rejects.toMatchObject({status:403});
+  await Promise.all([ledger.review(refund.key,owner.id,proof),ledger.review(refund.key,owner.id,proof)]);
+  expect((await scope(db=>order(db,placed.id))).payment.refunded).toBe(10000);
+  expect((await scope(db=>order(db,placed.id))).pendingOperation).toBeNull();
+  expect((await ledger.dispatch(refund)).state).toBe('CONFIRMED');
+  expect(sends).toBe(1);
+});
+
+test('B2-04 · GHN không tạo lại vận đơn, thu COD, chuyển tiền và sao kê tách biệt',async()=>{
+  let sends=0,transferred=false;
+  const {ledger,scope,advance,owner,placed}=await settlementFixture('COD','GHN_MOCK',async url=>{
+    if(url.endsWith('/create')) {sends++;throw new Error('Timeout');}
+    return Response.json({code:200,data:{shop_id:812,order_code:'WAY123',client_order_code:placed.id,status:'delivered',
+      cod_amount:placed.total,is_cod_collected:true,is_cod_transferred:transferred}});
+  });
+  await advance('CONFIRM','PREPARE','PACK');
+  const ship={orderId:placed.id,actor:owner.id,kind:'SHIP',key:randomUUID(),amountVnd:placed.total,
+    parcel:{recipient:'Khách mẫu',phone:'0900000000',address:'12 Đường Mẫu',ward:'Phường Mẫu',province:'TP. Hồ Chí Minh',
+      location:'TWO_LEVEL',contents:'Đồ dùng mẫu',payer:'SHOP',size:{weight:400,length:20,width:10,height:10}}};
+  await ledger.approve(ship);
+  await Promise.all([ledger.dispatch(ship),ledger.dispatch(ship)]);
+  expect(sends).toBe(1);
+  await expect(advance('DISPATCH')).rejects.toMatchObject({status:409});
+  await scope(async db=>{
+    await db.query("UPDATE settlement_operations SET state='SENDING',updated_at=now()-interval '3 minutes' WHERE request_key=$1",[ship.key]);
+    await commerceTick(db);
+  });
+  expect((await ledger.dispatch(ship)).state).toBe('PENDING_RECONCILIATION');
+  await expect(ledger.findShipment(ship.key,'WRONG')).rejects.toMatchObject({status:400});
+  await ledger.findShipment(ship.key,'WAY123');
+  await advance('DELIVER');
+  const input={action:'RECONCILE',reconcileAmount:placed.total,tracking:'WAY123',reference:'STMT-1',
+    settlementDay:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date())};
+  const reconcile=data=>scope(db=>transition(db,placed.id,data,owner));
+  await expect(ledger.verifyTransfer(ship.key)).rejects.toMatchObject({status:409});
+  await expect(reconcile(input)).rejects.toMatchObject({status:409});
+  transferred=true;
+  await ledger.verifyTransfer(ship.key);
+  for(const delta of [{tracking:'OTHER'},{settlementDay:'2000-01-01'},{reconcileAmount:1}])
+    await expect(reconcile({...input,...delta})).rejects.toMatchObject({status:409});
+  await Promise.all([reconcile(input),reconcile(input)]);
+  await expect(reconcile({...input,reference:'OTHER'})).rejects.toMatchObject({status:409});
+  expect((await scope(db=>order(db,placed.id))).timeline.filter(x=>x.event==='payment.reconciled')).toHaveLength(1);
+  expect(sends).toBe(1);
+});

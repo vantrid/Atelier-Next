@@ -177,6 +177,23 @@ test('UX2-02 · COD, portal nhân viên, đổi trả và hộp thư có phân c
     await orderAction(staff,'Bàn giao vận chuyển','Đã bàn giao','LOCAL-E2E-01');
     await orderAction(staff,'Cập nhật đang giao','Đang giao');
     await orderAction(staff,'Xác nhận giao thành công','Đã giao');
+    const finance=await browser.newPage({viewport:{width:390,height:844}});
+    try {
+      await login(finance,'nep','owner','/owner');
+      await area(finance,'Đơn hàng').click();
+      await finance.getByRole('button',{name:placed.number,exact:true}).click();
+      const open=finance.getByRole('button',{name:'Đối soát tiền',exact:true});
+      await open.press('Enter');
+      const dialog=finance.getByRole('dialog',{name:'Đối soát tiền'});
+      await dialog.getByLabel('Số tiền đã thu theo sao kê').fill('1');
+      await dialog.getByLabel('Ngày sao kê').fill(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date()));
+      await dialog.getByLabel('Mã vận đơn trên bảng kê COD').fill('LOCAL-E2E-01');
+      await dialog.getByLabel('Mã dòng chứng từ đối soát').fill('E2E-COD-1');
+      await dialog.getByRole('button',{name:'Xác nhận thao tác'}).press('Enter');
+      await expect(dialog.getByRole('alert')).toContainText('số tiền thu');
+      await finance.keyboard.press('Escape');
+      await expect(open).toBeFocused();
+    } finally {await finance.close();}
     await page.reload();
     await page.getByRole('button',{name:'Yêu cầu đổi trả'}).click();
     const ret=page.getByRole('dialog',{name:'Yêu cầu đổi trả'});

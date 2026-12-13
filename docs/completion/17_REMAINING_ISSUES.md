@@ -3,7 +3,7 @@
 | Ưu tiên | Mục | Chủ trì | Điều kiện mở |
 | --- | --- | --- | --- |
 | P0 | Production và pilot | Chủ nền tảng, vận hành và shop | Chốt một cửa hàng, máy chủ, domain, CAB bảo mật, vận hành, mở/rút lui và cách bàn giao production. |
-| P0 | Điều khoản và chính sách chính thức | Chủ nền tảng, pháp chế, kế toán | Duyệt 16 nhóm chính sách nghiệp vụ, dữ liệu, kế toán và thuế. |
+| P0 | Điều khoản và chính sách chính thức | Chủ nền tảng, pháp chế, kế toán | Duyệt [18 nhóm quyết định](../handover/DECISIONS.md) gồm chính sách nghiệp vụ, dữ liệu, kế toán, thuế, hạ tầng và pilot. |
 | P0 | Giao dịch chính thức | Chủ nền tảng và kế toán | Tách merchant tiền shop và SaaS, đối soát, hoàn phí và hóa đơn điện tử. |
 | P1 | Groq Live, chất lượng model | Chủ nền tảng và phụ trách dữ liệu | Thay khóa đã lộ, xác nhận Free Plan và cho phép synthetic smoke hoặc từng Agent. |
 | P1 | Sandbox | Chủ nền tảng và shop | Merchant VNPAY, IPN HTTPS, GHN ShopId/token staging và kịch bản được duyệt. |

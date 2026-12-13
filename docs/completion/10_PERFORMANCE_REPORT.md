@@ -1,5 +1,7 @@
 # Hiệu suất loopback
 
+Lần đo sau RC.3 review dùng schema 020 và được lưu riêng trong [bằng chứng ngày 13/12](../handover/LOCAL_CHECKS.json). Tổng 3.735 request, 30/30 luồng SSE ngắn có heartbeat và 0 yêu cầu AI thật. Các số đo bên dưới thuộc phiên trước.
+
 Kịch bản tải chạy HTTP trên 127.0.0.1, dùng dữ liệu synthetic và Mock. Cấu hình máy, mức đồng thời, thời gian mẫu, thông lượng, P50/P95/P99, lỗi, CPU toàn máy, RAM đỉnh, kết nối PostgreSQL và thời gian truy vấn probe nằm trong biên bản. Bài tải đo cả số job nhận, hoàn thành, backlog đỉnh/cuối, thông lượng worker, độ trễ job và token theo usage_kind. Null có nghĩa là sổ không có số liệu cho nhóm đó. [Kết quả tải](evidence/load.json) · [Chương trình đo](../../scripts/load-test.mjs)
 
 Bài đo dùng Windows, 8 logical CPU và 8.029 MiB RAM.

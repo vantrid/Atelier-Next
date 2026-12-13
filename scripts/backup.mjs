@@ -30,7 +30,7 @@ async function readData(db,tenant) {
   for(const entry of await inventory(db)) {
     if(ephemeral.has(entry.name)||tenant&&!entry.tenant&&entry.name!=='shops') continue;
     const selection=tenant?(entry.tenant?' WHERE tenant_id=$1':' WHERE id=$1'):'';
-    const columns=entry.columns.map(name=>entry.name==='ai_groq_control'&&name==='smoke_key_digest'?'NULL::text AS '+quote(name):
+    const columns=entry.columns.map(name=>entry.name==='ai_groq_control'&&['smoke_key_digest','grant_key_digest'].includes(name)?'NULL::text AS '+quote(name):
       entry.name==='ai_groq_control'&&name==='smoke_fixtures'?"'{}'::text[] AS "+quote(name):quote(name));
     const {rows:[row]}=await db.query('SELECT coalesce(json_agg(x),\'[]\'::json)::text AS data FROM (SELECT '+
       columns.join(',')+' FROM '+table(entry.name)+selection+') x',tenant?[tenant]:[]);
@@ -174,6 +174,10 @@ export async function restoreDatabase(db,{file,key,registryOnly=false}) {
         ' FROM json_populate_recordset(NULL::'+name+',$1::json)'+scoped,parameters);
     }
     if(order.some(row=>row.name==='products')) await db.query('ALTER TABLE products ENABLE TRIGGER products_default_variant');
+    // Another instance may have sent the request after this snapshot was taken.
+    if(order.some(row=>row.name==='settlement_operations')) await db.query(
+      `UPDATE settlement_operations SET state='PENDING_RECONCILIATION',updated_at=clock_timestamp()
+       WHERE state IN ('APPROVED','SENDING') AND ($1::uuid IS NULL OR tenant_id=$1)`,[snapshot.tenant]);
     if(!snapshot.tenant) {
       await db.query("UPDATE ai_providers SET enabled=false WHERE driver IN ('GROQ','OPENAI')");
       await db.query(`UPDATE ai_groq_control SET enabled=false,approved_until=NULL,approval_id=NULL,approval_reference_hash=NULL,

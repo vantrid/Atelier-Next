@@ -154,5 +154,5 @@ export async function checkout(db:Tx,buyer:string,input:Input<typeof checkoutInp
   await event(db,'OrderCreated',id,id,{orderId:id,total:latest.subtotal+fee,currency:'VND'});
   await db.query('DELETE FROM cart_lines WHERE buyer_id=$1',[buyer]);
   await db.query('UPDATE carts SET revision=revision+1 WHERE buyer_id=$1',[buyer]);
-  return order(db,id,buyer);
+  return order(db,id,buyer,false,true);
 }

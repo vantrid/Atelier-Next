@@ -11,3 +11,15 @@ playwright-report/
 test-results/
 coverage/
 *.log
+*.atbackup
+*.pem
+*.pfx
+*.p12
+*.key
+*.dump
+*.sqlite*
+pgdata/
+.cache/
+*.env
+*.env.local
+demo-accounts.json

@@ -24,7 +24,8 @@ export async function notice(db:Tx,input:Notice) {
     if(previous.hash!==hash) throw conflict('Mã sự kiện đã có nội dung khác.');
     return {outcome:previous.outcome,replayed:true};
   }
-  if(target.paymentStatus!=='AWAITING') throw conflict('Giao dịch không còn chờ thanh toán.');
+  if(target.paymentStatus!=='AWAITING'||await one(db,`SELECT 1 FROM settlement_operations WHERE order_id=$1 AND kind='PAY'
+    AND state<>'NOT_EXECUTED'`,[target.id])) throw conflict('Giao dịch không còn chờ thanh toán mô phỏng.');
   if(target.expired||target.status!=='NEW') throw new Failure(409,'PAYMENT_EXPIRED','Phiên thanh toán đã hết hạn.');
   await db.query('INSERT INTO payment_inbox(tenant_id,event_id,order_id,payload_hash,outcome) VALUES(current_tenant(),$1,$2,$3,$4)',
     [input.eventId,target.id,hash,input.outcome]);

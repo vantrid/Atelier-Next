@@ -26,7 +26,8 @@ export async function runGroqSmoke(authorize:Authorize,transaction:Transaction,t
   let lastCall:string|null=null;
   const turn=async(spec:Generation)=>{
     const hold=await authorize(async(db,actor)=>{
-      if(signal?.aborted||!groqEnvironment().egress) throw new GroqFault('AI_CANCELLED');
+      if(signal?.aborted||!groqEnvironment().egress||groqEnvironment().credential!==environment.credential)
+        throw new GroqFault('AI_CANCELLED');
       const id=await reserveGroq(db,trace,groqInputBound(spec),spec.maxOutput,undefined,transport?'TRANSPORT_FIXTURE':'LIVE_FIXTURE');
       await audit(db,actor.id,id,'ai_groq.fixture_dispatched',trace,'platform');
       return id;

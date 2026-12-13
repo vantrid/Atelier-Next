@@ -27,12 +27,14 @@ export const paymentChoice = z.strictObject({outcome:z.enum(['SUCCESS','FAILURE'
 export const paymentNotice = paymentChoice.extend({merchant:text(32),reference:id,amount:z.number().int().min(0).max(500_000_000_000_000),
   eventId:requestKey,signature:z.string().regex(/^[a-fA-F0-9]{128}$/)});
 export const orderActionInput = z.strictObject({action:z.enum(ORDER_ACTIONS),note:note(300).optional(),
-  tracking:text(45).regex(/^[a-zA-Z0-9_-]+$/).optional(),reconcileAmount:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  settlementDay:z.iso.date().optional(),
+  tracking:text(50).regex(/^[a-zA-Z0-9_-]+$/).optional(),reconcileAmount:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   reference:text(80).optional(), inspected:z.array(z.strictObject({variantId:id,restocked:quantity})).max(40).refine(uniqueVariants).optional(),
 });
 export const returnInput = z.strictObject({orderId:id,reason:text(300),
   lines:z.array(itemInput.extend({quantity:z.number().int().min(1).max(99)})).min(1).max(40).refine(uniqueVariants)});
 export const returnActionInput = z.strictObject({action:z.enum(RETURN_ACTIONS),note:text(300),
+  key:id.optional(),
   amount:z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),reference:text(80).optional(),
   lines:z.array(z.strictObject({variantId:id,received:quantity,restocked:quantity}).refine(x=>x.restocked<=x.received))
     .min(1).max(40).refine(uniqueVariants).optional(),
@@ -103,6 +105,7 @@ export type OrderListRow = {id:string;number:string;customer:string;status:Order
 export type OrderView = OrderListRow & {
   subtotal:number;fee:number;deliveredAt:string|null;holdUntil:string|null;stockState:string;address:AddressInput;
   payment:{provider:PaymentMethod;status:string;captured:number;refunded:number;reconciledAt:string|null;reference:string};
+  pendingOperation?:'PAY'|'SHIP'|'REFUND'|null;
   shipment:{provider:DeliveryMethod;tracking:string;status:string;dueAt:string}|null;
   lines:(CartLine & {cogs?:string|null})[];
   timeline:{id:string;event:string;status:string;note:string|null;createdAt:string}[];
@@ -117,6 +120,7 @@ export type Purchase = {id:string;supplierId:string;supplier:string;state:string
   lines:{variantId:string;sku:string;ordered:number;accepted:number;rejected:number;unitCost:number}[];
   receipts:{id:string;extraCost:number;note:string;receivedAt:string}[]};
 export type ReturnView = {id:string;orderId:string;number:string;state:string;reason:string;decisionNote:string|null;createdAt:string;refundMaximum:number;
+  pendingRefund?:boolean;
   lines:{variantId:string;name:string;quantity:number;received:number;restocked:number;price:number}[]};
 export type Thread = {id:string;subject:string;status:string;customer:string;orderId:string|null;assignedTo:string|null;updatedAt:string;
   messages?:{id:string;actor:string;text:string;createdAt:string}[]};

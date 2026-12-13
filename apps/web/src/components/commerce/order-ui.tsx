@@ -78,6 +78,7 @@ export function LiveOrder({id,user,management=false}:{id:string;user:Account;man
 function OrderDetails({order,user,management,path,refresh}:{order:OrderView;user:Account;management:boolean;path:string;refresh:()=>void}) {
   const action=useAction();
   const controls=(stateActions[order.status]??[]).filter(key=>{
+    if((order.pendingOperation==='PAY'||order.pendingOperation==='SHIP')&&(key==='CANCEL'||key==='DISPATCH')) return false;
     if(!management) return key==='CANCEL'&&order.status==='NEW'&&!order.payment.captured;
     if(key==='CONFIRM'&&order.payment.status==='AWAITING') return false;
     if(key==='RECONCILE') return !order.payment.reconciledAt&&['PAID','PARTIAL_REFUND','REFUNDED'].includes(order.payment.status)
@@ -109,9 +110,14 @@ function OrderDetails({order,user,management,path,refresh}:{order:OrderView;user
         {order.shipment&&<p><strong>{order.shipment.tracking}</strong><br/>{deliveryLabel[order.shipment.provider]} <Badge state={order.shipment.status}/></p>}
       </section>
       <section className="panel form-stack"><h2>Thanh toán</h2><p>{paymentLabel[order.payment.provider]}</p>
-        {order.holdUntil&&<p className="muted">Giữ hàng đến {time(order.holdUntil)}.</p>}
+        {order.pendingOperation&&<p role="status" className="notice">{{
+          PAY:'Đang xác minh thanh toán. Vui lòng không thanh toán lại.',
+          SHIP:'Đang xác minh vận đơn. Vui lòng không tạo lại vận đơn.',
+          REFUND:'Đang xác minh hoàn tiền. Vui lòng không gửi lại yêu cầu.',
+        }[order.pendingOperation]}</p>}
+        {order.holdUntil&&order.pendingOperation!=='PAY'&&<p className="muted">Giữ hàng đến {time(order.holdUntil)}.</p>}
         {order.payment.reconciledAt&&<p className="notice">Đối soát lúc {time(order.payment.reconciledAt)}.</p>}
-        {!management&&order.payment.provider==='VNPAY_MOCK'&&order.payment.status==='AWAITING'&&<Dialog
+        {!management&&order.pendingOperation!=='PAY'&&order.payment.provider==='VNPAY_MOCK'&&order.payment.status==='AWAITING'&&<Dialog
           label="Mở thanh toán mô phỏng" title="VNPAY mô phỏng cục bộ">
           <p>Chọn kết quả để ứng dụng ghi nhận callback thử nghiệm. Tổng {money(order.total)}.</p>
           <div className="row-wrap">{(['SUCCESS','FAILURE'] as const).map(outcome=><button className="button secondary" key={outcome}
@@ -142,15 +148,19 @@ function OrderActionForm({type,order,path,refresh}:{type:OrderAction;order:Order
     const body={
       action:type,note:String(data.get('note')??''),
       ...(type==='DISPATCH'&&data.get('tracking')?{tracking:data.get('tracking')}:{}),
-      ...(type==='RECONCILE'?{reference:data.get('reference'),reconcileAmount:Number(data.get('amount'))}:{}),
+      ...(type==='RECONCILE'?{reference:data.get('reference'),reconcileAmount:Number(data.get('amount')),
+        settlementDay:data.get('settlementDay'),...(data.get('shipment')?{tracking:data.get('shipment')}:{})}:{}),
       ...(type==='FAILED_RETURN'?{inspected:order.lines.map(line=>({variantId:line.id,restocked:Number(data.get(line.id))}))}:{}),
     };
     void action.run(async()=>{await call(path+'/action','POST',body);refresh();},'Đã cập nhật đơn hàng.');
   }
   return <form className="form-stack" onSubmit={submit}>
     {type==='DISPATCH'&&order.shipment===null&&<label>Mã vận đơn thủ công<input name="tracking" maxLength={45} placeholder="GHN mô phỏng tự sinh mã"/></label>}
-    {type==='RECONCILE'&&<><label>Số tiền đã thu<input name="amount" type="number" min={0} defaultValue={order.payment.captured} required/></label>
-      <label>Mã chứng từ đối soát<input name="reference" maxLength={80} required/></label></>}
+    {type==='RECONCILE'&&<><p>Đối chiếu với sao kê trước khi xác nhận. Khoản thu trên đơn là {money(order.payment.captured)}.</p>
+      <label>Số tiền đã thu theo sao kê<input name="amount" type="number" min={0} required/></label>
+      <label>Ngày sao kê<input name="settlementDay" type="date" required/></label>
+      {order.payment.provider==='COD'&&<label>Mã vận đơn trên bảng kê COD<input name="shipment" maxLength={50} required/></label>}
+      <label>Mã dòng chứng từ đối soát<input name="reference" maxLength={80} required/></label></>}
     {type==='FAILED_RETURN'&&order.lines.map(line=><label key={line.id}>Hàng đạt để nhập lại · {line.name}
       <input name={line.id} type="number" defaultValue={0} min={0} max={line.quantity} required/></label>)}
     <label>Ghi chú<textarea name="note" maxLength={300}/></label><Feedback notice={action.notice}/>

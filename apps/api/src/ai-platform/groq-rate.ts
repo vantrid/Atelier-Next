@@ -9,7 +9,7 @@ const leaseSeconds=18;
 type FixtureMode=NonNullable<GroqLimitView['fixtureMode']>;
 export type GroqObservation='TRANSPORT_FIXTURE'|'LIVE_FIXTURE';
 const smokeFixtures=['TEXT','TOOLS','STRUCTURED','STREAM'];
-type Control={version:number;enabled:boolean;providerEnabled:boolean;verified:boolean;approvalId:string|null;approvedUntil:Date|null;
+type Control={version:number;enabled:boolean;providerEnabled:boolean;verified:boolean;keyMatches:boolean;approvalId:string|null;approvedUntil:Date|null;
   fixtureTenant:string|null;fixtureAgent:AgentCode|null;workflowMode:FixtureMode|null;approvedCalls:number;smokeVerified:boolean;
   rpm:number|null;rpd:number|null;tpm:number|null;tpd:number|null;itpm:number|null;otpm:number|null;
   headerRpd:number|null;headerTpm:number|null;requestsLeft:number|null;tokensLeft:number|null;
@@ -21,6 +21,7 @@ async function control(db:Tx,lock=false) {
   const {credential}=groqEnvironment();
   return (await one<Control>(db,`SELECT g.version,g.enabled,p.enabled AND m.enabled AS "providerEnabled",
     coalesce(g.approved_until>clock_timestamp(),false) AS verified,g.approval_id AS "approvalId",
+    coalesce(g.grant_key_digest=$2,false) AS "keyMatches",
     g.approved_until AS "approvedUntil",g.fixture_tenant_id AS "fixtureTenant",g.fixture_agent AS "fixtureAgent",
     g.workflow_mode AS "workflowMode",coalesce(g.smoke_key_digest=$2 AND g.smoke_fixtures @> $3::text[],false) AS "smokeVerified",
     g.approved_calls AS "approvedCalls",g.rpm,g.rpd,g.tpm,g.tpd,g.itpm,g.otpm,g.header_rpd AS "headerRpd",g.header_tpm AS "headerTpm",
@@ -39,7 +40,8 @@ export function groqEnvironment() {
   const workflowMode:FixtureMode|null=mode==='groq-runtime-fixtures'?'RUNTIME':mode==='groq-workflow-fixtures'?'EVIDENCE':null;
   const workflowTenant=workflowMode&&process.env.ATELIER_MODE==='local'&&
     process.env.ATELIER_PILOT_FIXTURES==='1'&&tenant.success?tenant.data:null;
-  return {credential,egress:mode==='groq-fixtures',workflowTenant,workflowMode};
+  return {credential,egress:mode==='groq-fixtures'&&process.env.ATELIER_MODE==='local'&&
+    process.env.ATELIER_PILOT_FIXTURES==='1',workflowTenant,workflowMode};
 }
 function caps(gate:Control) {
   return {rpm:Math.min(GROQ_INTERNAL.rpm,gate.rpm??Infinity),
@@ -77,7 +79,7 @@ export async function groqStatus(db:Tx):Promise<GroqLimitView> {
   const workflow=environment.workflowTenant&&environment.workflowMode&&gate.fixtureAgent&&gate.approvalId?
     {tenant:environment.workflowTenant,agent:gate.fixtureAgent,approvalId:gate.approvalId,mode:environment.workflowMode}:null;
   return {model:GROQ_MODEL,credentialConfigured:!!environment.credential,configuredEgress:environment.egress||!!environment.workflowTenant,
-    canProbe:environment.egress&&!gate.fixtureTenant&&active&&allowance>0,
+    canProbe:environment.egress&&gate.keyMatches&&!gate.fixtureTenant&&active&&allowance>0,
     fixtureTenant:environment.workflowTenant,workflowAgent:gate.fixtureAgent,
     fixtureMode:environment.workflowTenant?environment.workflowMode:null,smokeVerified:gate.smokeVerified,liveResponses,transportResponses,
     workflowAvailable:!!workflow&&mayRunWorkflow(gate,workflow)&&active&&allowance>0,
@@ -97,16 +99,22 @@ export async function configureGroq(db:Tx,actor:string,trace:string,input:Input<
     throw conflict('Tác vụ Groq yêu cầu cụm pilot cục bộ đã chọn một shop fixture và cấu hình credential.');
   }
   const workflowMode=tenant?environment.workflowMode:null;
+  if(input.enabled&&environment.egress&&(!environment.credential||!input.dataControls||!input.processingRegion||
+    !input.fixturesOnly||!input.freePlan||!input.approvedCalls)) throw conflict('Xác nhận khóa mới, dữ liệu, vùng và hạn mức smoke.');
+  if(workflowMode==='RUNTIME'&&(!input.approvedCalls||input.approvedCalls>3))
+    throw conflict('Mỗi Agent được duyệt từ một đến ba lượt.');
+  const boundKey=input.enabled&&(environment.egress||workflowMode==='RUNTIME')&&environment.credential
+    ?credentialDigest(environment.credential):null;
   if(workflowMode==='RUNTIME'&&(!input.dataControls||!input.processingRegion||!input.evaluationApproved||!(await control(db)).smokeVerified))
     throw conflict('Runtime cần smoke Groq thật đủ bốn kiểu bằng cùng credential và phê duyệt riêng cho đợt đánh giá.');
   const result=await db.query(`UPDATE ai_groq_control SET enabled=$1,version=version+1,
     approval_id=CASE WHEN $1 THEN $3::uuid END,approval_reference_hash=CASE WHEN $1 THEN $4::text END,
-    approved_until=CASE WHEN $1 THEN now()+interval '1 hour' END,
+    approved_until=CASE WHEN $1 THEN now()+interval '1 hour' END,grant_key_digest=$15,
     rpm=$5,rpd=$6,tpm=$7,tpd=$8,itpm=$9,otpm=$10,fixture_tenant_id=$11,fixture_agent=$12,approved_calls=$13,workflow_mode=$14,
     health=CASE WHEN health='AI_AUTH' AND $1 THEN NULL ELSE health END
     WHERE singleton AND version=$2`,
   [input.enabled,input.version,approvalId,reference,input.rpm??null,input.rpd??null,input.tpm??null,input.tpd??null,
-    input.itpm??null,input.otpm??null,tenant,workflowAgent,input.approvedCalls??10,workflowMode]);
+    input.itpm??null,input.otpm??null,tenant,workflowAgent,input.approvedCalls??10,workflowMode,boundKey]);
   if(!result.rowCount) throw conflict('Đọc lại cấu hình Groq trước khi lưu.');
   await db.query("UPDATE ai_providers SET enabled=$1,version=version+1,updated_at=now() WHERE key='groq'",[input.enabled]);
   await audit(db,actor,approvalId,input.enabled?(workflowAgent?'ai_groq.approved_workflow_fixture':'ai_groq.approved_fixtures'):'ai_groq.disabled',trace,'platform');
@@ -117,7 +125,7 @@ function mayRunWorkflow(gate:Control,scope:GroqWorkflowScope) {
   const env=groqEnvironment();
   return gate.fixtureTenant===scope.tenant&&gate.fixtureAgent===scope.agent&&gate.approvalId===scope.approvalId&&
     env.workflowTenant===scope.tenant&&env.workflowMode===scope.mode&&gate.workflowMode===scope.mode&&!!env.credential&&
-    (scope.mode==='EVIDENCE'||gate.smokeVerified);
+    (scope.mode==='EVIDENCE'||gate.smokeVerified&&gate.keyMatches);
 }
 export async function activeGroqWorkflow(db:Tx,tenant:string,agent:AgentCode,expected?:string) {
   const env=groqEnvironment();
@@ -129,6 +137,8 @@ export async function activeGroqWorkflow(db:Tx,tenant:string,agent:AgentCode,exp
 }
 export async function reserveGroq(db:Tx,trace:string,input:number,output:number,workflow?:GroqWorkflowScope,observation?:GroqObservation) {
   const gate=await control(db,true);
+  if(observation==='LIVE_FIXTURE'&&(!gate.keyMatches||(workflow?workflow.mode!=='RUNTIME'||gate.approvedCalls>3:
+    !groqEnvironment().egress))) throw new GroqFault('AI_EGRESS_DISABLED');
   if(!gate.enabled||!gate.providerEnabled||!gate.verified||gate.health==='AI_AUTH') throw new GroqFault('AI_EGRESS_DISABLED');
   if(workflow?!mayRunWorkflow(gate,workflow):!!gate.fixtureTenant) throw new GroqFault('AI_EGRESS_DISABLED');
   if(!Number.isSafeInteger(input)||input<1||input>6000||!Number.isSafeInteger(output)||output<1||output>1024)

@@ -1,5 +1,7 @@
 # Cổng xác nhận Groq Live
 
+**Sau RC.3** · Chỉ sử dụng khóa thay thế chưa từng gửi qua chat. Migration 020 gắn phê duyệt thử với dấu vân tay khóa. Khi đổi khóa, cấp lại phê duyệt và kiểm lại đủ bốn probe. Giao diện và backend giới hạn mỗi đợt điều phối runtime ở 3 lượt cho một Agent. Backend kiểm xác nhận Data Controls và vùng khi mở smoke. Mọi lần chạy thật vẫn BLOCKED cho tới khi được phép. Không đưa khóa, dấu vân tay hoặc ảnh Console có dữ liệu riêng vào hồ sơ.
+
 Trạng thái bàn giao **BLOCKED**, với 0 request Groq Live và `ATELIER_AI_EGRESS=disabled`. Phạm vi xin phép là một cửa sổ smoke cục bộ tối đa một giờ, tối đa **10 request tính gộp**. Smoke dùng dữ liệu synthetic cố định. Đợt điều phối tám Agent có phê duyệt riêng sau khi smoke đạt. [Kế hoạch từng Agent](RC2_GROQ_AGENT_TRIAL_PLAN.md) · [Nghiệm thu offline](RC2_ACCEPTANCE_REPORT.md)
 
 ## Checklist chủ nền tảng

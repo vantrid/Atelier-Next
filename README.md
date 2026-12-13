@@ -1,5 +1,7 @@
 # Atelier AI Commerce Platform
 
+**Cập nhật 13/12/2026** · Nguồn phát triển tiếp từ RC.3 review `ad3a3fe` có migration 019 và 020. Gói RC.3 đã phát hành vẫn ở schema 018. Xem [bàn giao](docs/handover/README.md), [tiến độ chính thức](docs/completion/MASTER_CHECKLIST.csv) và [18 quyết định](docs/handover/DECISIONS.md). Kiểm điều kiện 1.0.0 bằng `node scripts/verify-docs.mjs --release`. Lệnh trả mã khác 0 khi còn việc chưa nghiệm thu.
+
 Nền tảng SaaS đa cửa hàng với storefront, khu vực nhân viên, khu vực chủ shop và quản trị nền tảng. Giai đoạn 4 triển khai tám nhóm Agent dùng công cụ nghiệp vụ, chiến dịch Facebook mock, kiểm soát Groq Free Plan và retention 30 ngày. Nếp Studio và Mộc Dịu dùng dữ liệu fixture. Mặc định AI, VNPAY và GHN chạy mô phỏng cục bộ.
 
 Giai đoạn 5 thêm cung cấp website theo gói, registry domain, billing SaaS, hỗ trợ theo ticket và staging TLS. Phiên bản 0.5.0 dùng schema 016. [Xác minh bản 0.5.0](docs/PHASE_06_BASELINE_VERIFICATION.md)

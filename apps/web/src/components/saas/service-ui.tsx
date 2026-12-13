@@ -210,10 +210,13 @@ function StatementPane({id,tenant,changed}:{id:string;tenant?:string;changed:()=
     <h3>Đối soát mô phỏng</h3>
     {row.payments.length?row.payments.map(item=><div className="saas-payment" key={item.id}>
       <div className="row-between"><strong>{money(item.amountVnd)}</strong><span>{paymentName[item.state]}</span></div>
-      {tenant&&item.state==='PENDING'&&<div className="row-wrap">{(['SUCCEEDED','FAILED'] as const).map(result=><button className="button secondary"
+      {item.state==='PENDING'&&item.reviewStartedAt&&<p role="status" className="notice">Chưa rõ kết quả. Đang đối soát từ {time(item.reviewStartedAt)}. Không thanh toán lại.</p>}
+      {tenant&&item.state==='PENDING'&&<div className="row-wrap">{(['SUCCEEDED','FAILED','UNCERTAIN'] as const).map(result=>
+        result==='UNCERTAIN'&&item.reviewStartedAt?null:<button className="button secondary"
         key={result} type="button" disabled={action.pending} onClick={()=>void action.run(async()=>{
           await call(admin+'payments/'+tenant+'/'+item.id+'/reconcile','POST',{eventId:key,result,amountVnd:item.amountVnd});refresh();
-        },'Đã đối soát giao dịch.')}>{result==='SUCCEEDED'?'Xác nhận thành công':'Ghi thất bại'}</button>)}</div>}
+        },result==='UNCERTAIN'?'Đã chuyển sang đối soát.':'Đã đối soát giao dịch.')}>{result==='SUCCEEDED'?'Xác nhận thành công':
+          result==='UNCERTAIN'?'Chưa rõ kết quả':'Ghi thất bại'}</button>)}</div>}
     </div>):<Empty>Chưa có giao dịch.</Empty>}
     {row.adjustments.map(item=><p className="saas-payment" key={item.id}>
       <strong>{item.kind==='CREDIT'?'Giảm trừ':'Hoàn mô phỏng'} · {money(item.amountVnd)}</strong><br/>{item.reason}</p>)}

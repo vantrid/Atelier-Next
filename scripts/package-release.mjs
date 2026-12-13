@@ -7,7 +7,7 @@ const git = (args, options = {}) => execFileSync('git', args, {maxBuffer: 96 * 1
 const hash = data => createHash('sha256').update(data).digest('hex');
 const json = data => JSON.stringify(data, null, 2) + '\n';
 const metadata = ['SOURCE_MANIFEST.json', 'RELEASE_MANIFEST.json', 'FILES.txt', 'SHA256SUMS.txt'];
-const rootFiles = new Set(['.env.example','.gitattributes','.gitignore','README.md','package.json','package-lock.json',
+const rootFiles = new Set(['.env.example','.gitattributes','.gitignore','README.md','AGENTS.md','package.json','package-lock.json',
   'playwright.config.ts','tsconfig.base.json','vitest.config.mts']);
 const sourceDirectories = new Set(['.github','apps','assets','db','deploy','docs','packages','scripts','tests']);
 
@@ -16,7 +16,7 @@ function assertPath(path) {
   if (!path || /[\\:\u0000-\u001f]/.test(path) || isAbsolute(path) ||
     components.some(part => !part || part === '.' || part === '..' ||
       /^(?:\.git|\.atelier|node_modules|\.next|dist|coverage|playwright-report|test-results|pgdata|__pycache__)$/i.test(part)) ||
-    /(?:^|\/)(?:\.env(?:$|\.(?!example$))|demo-accounts\.json$|[^/]+\.(?:atbackup|dump|log|pem|key|pfx|p12|sqlite|tsbuildinfo)$)/i.test(path)) {
+    /(?:^|\/)(?:\.env(?:$|\.(?!example$))|demo-accounts\.json$|[^/]+\.(?:env|env\.local|atbackup|dump|log|pem|key|pfx|p12|sqlite\d*|tsbuildinfo)$)/i.test(path)) {
     throw new Error('Đường dẫn ngoài phạm vi nguồn: ' + path);
   }
 }

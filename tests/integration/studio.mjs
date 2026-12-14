@@ -28,6 +28,32 @@ export async function exercise({owner,staff,admin,store,browser,catalog,mark,out
  for(const p of v().snapshot.items)if(p.sku.startsWith('M2-'))await run({op:'ARCHIVE',id:p.id});
  const source=await catalog(),initial=studio(),code=randomUUID().slice(0,6),sku='M2-'+code;
  const group='Vải '+code;
+ if(process.argv.includes('forms')){
+  const ui=owner.page;
+  await ui.reload();
+  const press=name=>ui.getByRole('button',{name,exact:true}).click();
+  await press('Tạo sản phẩm');
+  const title='Mẫu biểu '+code;
+  for(const [label,value] of [['Tên mẫu',title],['SKU sản phẩm',sku+'-UI'],['Mô tả mẫu','Bản nháp trên trình duyệt'],['Mã biến thể',sku+'-UI-M'],['Màu','Kem'],['Cỡ','M']]){
+   await ui.getByLabel(label,{exact:true}).fill(value);
+  }
+  await press('Thêm ảnh vào album');
+  await ui.getByLabel('Màu liên kết',{exact:true}).fill('Kem');
+  await press('Kiểm tra và lưu nháp');
+  const article=ui.getByRole('article').filter({hasText:title});
+  await expect(article).toBeVisible({timeout:15000});
+  await settled('ACTIVE');
+  const saved=studio().drafts.find(x=>x.design.name===title);
+  assert.equal(saved.design.variants[0].sku,sku+'-UI-M');
+  assert(!saved.offer);
+  assert.deepEqual(await catalog(),source);
+  ui.once('dialog',dialog=>dialog.accept());
+  await article.getByRole('button',{name:'Bỏ bản nháp'}).click();
+  await expect(article).toHaveCount(0,{timeout:15000});
+  await settled('ACTIVE');
+  assert(!studio().drafts.some(x=>x.design.id===saved.design.id));
+  mark('owner.ui.create+variant+album+draft+discard');
+ }
  const groups=[group,...initial.groups.filter(x=>x!==group)];
  await run({op:'GROUPS',groups:[...groups,group]},409);
  await run({op:'GROUPS',groups:[group]},409);
@@ -58,7 +84,18 @@ export async function exercise({owner,staff,admin,store,browser,catalog,mark,out
  assert.equal(offer.variants.length,4);
  const offerBody={id,version:offer.version,price:420000,lines:options.map((x,i)=>({id:x.id,stock:i+1}))};
  await request('manage/lab-offers',{...offerBody,version:randomUUID()},409);
- await request('manage/lab-offers',offerBody);
+ if(process.argv.includes('forms')){
+  await shop.route('**/*',r=>new URL(r.request().url()).origin===store?r.continue():r.abort());
+  await shop.goto('/app/settings');
+  await shop.getByRole('button',{name:'Tải lại bản nháp'}).click();
+  const form=shop.locator('form').filter({hasText:design.name});
+  await form.locator('input[name="price"]').fill('420000');
+  for(const line of offerBody.lines)await form.locator('input[name="'+line.id+'"]').fill(String(line.stock));
+  await form.getByRole('button',{name:'Xác nhận giá và tồn mẫu'}).click();
+  await expect(form.getByText('Đã có dữ liệu bán hàng.')).toBeVisible();
+  assert.equal((await (await request('manage/lab-offers')).json()).find(x=>x.id===id).ready,true);
+  mark('fashion.ui.offer+four-stocks');
+ }else await request('manage/lab-offers',offerBody);
  await request('manage/lab-offers',offerBody,409);
  await run({op:'PUBLISH',id},409);
  await control('sync');

@@ -2372,3 +2372,14 @@ Các bản ZIP lịch sử không chứa thay đổi sau thời điểm đóng g
 - [ ] Nhận lệnh phát hành rõ ràng của chủ nền tảng.
 
 Chương này chỉ theo dõi điều kiện. Không có quyết định nghiệm thu thương mại. Chưa bắt đầu quy trình phát hành ATELIER 1.0.0.
+
+
+### Thử kết nối Atelier-Fashion trên cụm cô lập ngày 14/12/2026
+
+Hồ sơ chi tiết ở [phần triển khai chương 31–45](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#lab31). Bằng chứng theo lần chạy ở [integration-lab.json](docs/completion/evidence/integration-lab.json). Mã Next 5720df5 và cd26e0a, Fashion 6534811 và 2d2ad18. Xem `git log -1` để nhận diện commit hồ sơ. Không thay đổi 62 ID ở chương 22.
+
+- Đã duyệt B+C trên dữ liệu synthetic. Existing Website Onboarding kiểm định danh cố định, duyệt chéo preview và kết nối chỉ đọc. Adapter phía Express, Gateway Nest và worker có biên nhận. Hai script SQL trong db/integration (022, 023) chỉ nạp vào lab, 107 bảng và 90 FORCE RLS. Schema thông thường vẫn 021. Bảy thao tác /v1/integration và một cổng máy F chỉ mở trong cấu hình thử.
+- M0 có bản sao và hồi quy web. M1 đọc 6 sản phẩm, 18 biến thể. M2 kiểm giới hạn tên thương hiệu và nội dung mẫu, sửa ngược và trả quyền. M3 chỉ thử nghiệp vụ Next trong transaction hoàn tác. M4 thử tám workflow Mock với gói đủ quyền, sáu hoàn tất, hai chờ duyệt. Chưa chuyển chat, tiền, đơn hoặc tồn kho khỏi Fashion.
+- 71 dòng riêng gồm 19 PASS FIXTURE, 47 IN PROGRESS, 4 BLOCKED, 1 NOT TESTED, 0 PASS toàn phạm vi, 0 FAIL chưa xử lý. IT đạt 3/32, DM 10/22, SEC 3/15 theo phạm vi fixture. Không coi là nghiệm thu thực. D09 chưa xác định, chờ xác minh shop, quyền, đích, hostname và phạm vi dữ liệu. Chưa được chuyển quyền từng miền.
+- Các lượt hồi quy trên bản sao trong phiên gồm Fashion 166/166 Node và 79/79 Chrome, Next 227/227 Vitest, 35/35 Edge, preflight 2/2. Bộ đầy đủ chạy tại các bước khác nhau. Xem chương 40 và 45 của hồ sơ tích hợp về lần lỗi, sửa bootstrap, phạm vi chạy lại và giới hạn của từng build. Đã diễn tập phục hồi DB mẫu trước liên kết và tách nội dung trên bản sao. Chưa kiểm reverse delta giao dịch đã commit, native, screen reader hay ngưỡng tải.
+- Cụm riêng đã build và dừng ở trạng thái liên kết chỉ đọc. Tại D:\Atelier-Next dùng `npm.cmd run integration:start`, kiểm `npm.cmd run integration:health`, dừng bằng `npm.cmd run integration:stop`. Xem [hướng dẫn và tài khoản thử](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#lab43). Launcher trial giữ nguyên. Chờ chủ nền tảng thử và phản hồi. Không phát hành.

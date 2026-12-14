@@ -1,0 +1,3548 @@
+# ATELIER · Phương án để Atelier-Next tiếp nhận Atelier-Fashion
+
+**14/12/2026 · Phân tích cục bộ · Chờ phê duyệt · Chưa kết nối**
+
+## Mục lục
+
+- [01. Tổng quan nhiệm vụ tích hợp](#c01)
+- [02. Hồ sơ và kiểm kê Atelier-Fashion](#c02)
+- [03. Kiến trúc Atelier-Fashion](#c03)
+- [04. Danh sách chức năng Atelier-Fashion](#c04)
+- [05. Cơ sở dữ liệu Atelier-Fashion](#c05)
+- [06. API Atelier-Fashion](#c06)
+- [07. Giao diện và trải nghiệm Atelier-Fashion](#c07)
+- [08. Hệ thống AI Atelier-Fashion](#c08)
+- [09. Hồ sơ và kiểm kê Atelier-Next](#c09)
+- [10. Khả năng quản lý hiện tại của Atelier-Next](#c10)
+- [11. So sánh công nghệ và kiến trúc](#c11)
+- [12. Ma trận đối chiếu toàn bộ chức năng](#c12)
+- [13. So sánh quy tắc nghiệp vụ](#c13)
+- [14. Ma trận ánh xạ API](#c14)
+- [15. Ma trận ánh xạ cơ sở dữ liệu](#c15)
+- [16. Các chức năng trùng lặp, thiếu và không tương thích](#c16)
+- [17. Phân tích và đánh giá các phương án tích hợp](#c17)
+- [18. Phương án kiến trúc được đề xuất](#c18)
+- [19. Thiết kế Existing Website Onboarding](#c19)
+- [20. Phân định quyền sở hữu dữ liệu](#c20)
+- [21. Kế hoạch Data Migration](#c21)
+- [22. Thiết kế API Adapter và đồng bộ](#c22)
+- [23. Thiết kế tích hợp tám AI Agent](#c23)
+- [24. Thiết kế xác thực và phân quyền](#c24)
+- [25. Phân tích bảo mật](#c25)
+- [26. Thiết kế giao diện quản lý website đã tiếp nhận](#c26)
+- [27. Kế hoạch kiểm thử tích hợp](#c27)
+- [28. Rủi ro, giới hạn, chi phí và rollback](#c28)
+- [29. Kế hoạch triển khai chi tiết](#c29)
+- [30. Checklist, quyết định cần phê duyệt và kết luận](#c30)
+
+<a id="c01"></a>
+
+## Chương 01. Tổng quan nhiệm vụ tích hợp
+
+**Khuyến nghị để chủ nền tảng xem xét** — B rồi C. Chọn đúng một shop Fashion, liên kết với một tenant riêng, so khớp danh mục ở chế độ chỉ đọc. Sau khi có bằng chứng ngang chức năng và phục hồi, lần lượt trao quyền ghi cho Next. Giữ URL, React SPA, ứng dụng di động, nhận diện và luồng mua đặc thù. Đơn mới, tồn khả dụng và thanh toán phải chuyển cùng một ranh giới giao dịch. Chưa duyệt thì Fashion tiếp tục vận hành độc lập.
+
+**Điểm chặn đầu tiên** — kho mã Fashion tự quản lý nhiều shop. Cần xác nhận shop mặc định hay slug cụ thể, chủ sở hữu và hostname. Việc có quyền với một tên miền chưa chứng minh quyền với mọi shop dưới /s/. Không tự nhận toàn bộ registry.
+
+### Phạm vi và độ tin cậy ngày 14/12/2026
+
+- F là D:/Atelier/fashion, N là D:/Atelier-Next. Tên tệp tương đối tính từ dự án trong từng phần. B là D:/Atelier/BaoCao_PhanTich khi dùng để chỉ tài liệu. Số A thuộc API F, FN thuộc danh mục N, CF là năng lực kinh doanh. Số trong cột API viết tắt tiền tố A.
+- Đọc tĩnh bản làm việc, Git cục bộ, cú pháp JS/TS, SQL, hồ sơ, bằng chứng lưu và metadata. Đã xử lý 88 tệp B, 37 Markdown trong F và 238 Markdown trong N, tổng 363 tệp tính cả bản lưu và định dạng trùng. CSV chính thức N và bằng chứng kỹ thuật ngoài tập này được đối chiếu riêng. Đọc toàn văn bằng công cụ, lập chỉ mục và xem kỹ các phần liên quan. Không tính mỗi bản chuyển định dạng là một nguồn xác nhận độc lập.
+- Tổng tệp là git ls-files. Mã tự viết được **ước lượng** theo dòng vật lý khác trắng có cả chú thích, test, CSS, SQL và cấu hình mã, từ tệp theo dõi có đuôi ts/tsx/mts/js/mjs/html/css/java/swift/sql/cmd/py. Loại thư viện, đầu ra build, cache, tài liệu, thiết kế, gói sinh native và ví dụ test native. Có thể còn khung sinh tự động. Không suy số dòng tác giả từ bundle hay số lượng bằng chứng.
+- Ghi nhận có mã, HTTP thành công trong fixture cũ, UI, mock, thiếu tương đương và chưa rõ riêng biệt. Tên cột, guard và chữ ký lấy từ metadata hoặc khai báo tĩnh. Chưa xác minh dữ liệu hàng, biến môi trường riêng, cấu hình thật, tình trạng DNS, thiết bị, lịch sử dịch vụ ngoài, phiên hoạt động, độ đúng nghiệp vụ hay hiệu năng sau tích hợp. Không gọi GitHub, API, build, test động, tạo tài khoản, chạy migration hoặc chạm trial. Các chương 17–30 mô tả phương án chờ duyệt.
+- Đọc nhanh quyết định ở [chương 30](#c30), các xung đột tại [chương 13](#c13), hợp đồng ở [chương 14](#c14) và [chương 15](#c15), tiêu chí tại [chương 27](#c27). Mở bảng thu gọn để truy vết chi tiết.
+
+<a id="c02"></a>
+
+## Chương 02. Hồ sơ và kiểm kê Atelier-Fashion
+
+**Ảnh chụp F** — main tại d480e1fd053387ec567cde4cd56376bfc50f0a93. Một commit quan sát được, không tag. origin trỏ repository Atelier-Fashion đã nêu, origin/main cục bộ cùng mốc. Chưa kiểm tra HEAD từ xa. Có một tên tệp lạ chưa theo dõi chứa đoạn “git branch -M main”, giữ nguyên. Không có diff tracked. package.json ghi 1.0.0 cho F, chưa chứng minh tình trạng phát hành.
+
+| Thước đo | F | N |
+| --- | --- | --- |
+| Tệp theo dõi | 970 | 672 |
+| Mã được phân tích | 232 | 185 |
+| Dòng khác trắng | 44141 | 23054 |
+| Trong đó số tệp tests/ | 60 | 22 |
+| Tài liệu Markdown trong kho thuộc tập đọc | 37 | 238 |
+
+F phục vụ shop thời trang từ tìm mẫu, chọn màu và cỡ, đặt COD đến vận hành kho, theo dõi đơn, chăm sóc và tiếp thị. Khách vãng lai cần mua được mà chưa có tài khoản. Owner cần theo dõi chi phí, staff cần quyền đúng nhiệm vụ. Quản trị nền tảng F có phạm vi liên shop riêng. Yêu cầu phi chức năng nổi bật là giữ ngữ cảnh shop qua đường dẫn, chống đặt lặp, truy nguyên thay đổi, giao diện di động, duy trì dữ liệu khi nâng cấp và giới hạn chi phí AI.
+
+| Nguồn trong B | Kết quả đối chiếu và giá trị sử dụng |
+| --- | --- |
+| 00–05, 09, 19 | BR và vai trò khớp các nhóm route, đặc biệt giỏ guest, quote, hủy và kiểm nhận. Quyền thực thi theo middleware và từng handler. |
+| 06–08, 10–11, 22–25 | Phân tầng và sơ đồ có ích để tìm điểm nối. So lại bằng khai báo động platform, bảng SQLite, component và danh mục ở dưới. |
+| 12–18, 21 | Fixture và hướng dẫn cài đặt giúp chọn hồi quy. Thông tin GitHub, thời gian đáp ứng và tình trạng môi trường chỉ đúng tại lần ghi nhận. |
+| 20 MD/DOCX/PDF, 35 | Cùng chủ đề tổng hợp. Không cộng thành nhiều nghiệm thu. Dùng số chi tiết từ 32–34. |
+| 26–31 | Giả thuyết thị trường, khách hàng và kinh doanh cần kiểm chứng. Không căn cứ vào đây để chốt nhu cầu, giá SaaS, chuyển consent hay quy mô hạ tầng. |
+| 32–34, MinhChung, SoDo | Chứng cứ API, giao diện 375/1440, kiến trúc và quy trình. HTTP 2xx chưa bao phủ mọi vai trò, lỗi, dữ liệu hay hợp đồng. |
+| SaoLuu_Truoc_NghiemThu_2026-12-03 | Bản trước nghiệm thu dùng nhận biết diễn biến. Khi lệch dùng mã hiện tại rồi mới đến bằng chứng đúng mốc. |
+
+**Bằng chứng lịch sử F** — B/32, 33, 34 và MinhChung/kiem_thu_2026-12-03.json ghi Node 164/164, Chrome 79/79, 19 tài nguyên precache, đồng bộ Capacitor. Gradle gặp mã 9009 thiếu Java, iOS chưa có kết quả thiết bị. Kiểm phụ thuộc thời điểm đó ghi 1 critical, 3 high, 2 moderate, bỏ dev còn 2 high. Cần đánh giá lại theo lockfile trước kết nối. Không dùng kết quả tải fixture để suy công suất production. Kho evidence và bản lưu có thể chứa dữ liệu riêng, không tái xuất log, trace hoặc ảnh thật.
+
+**Khác biệt cần lưu ý** — một commit cục bộ không tái hiện toàn bộ dòng thời gian kể trong B/30. Nhãn chatbot chung chưa diễn đạt quyền provider ở cấp nền tảng, khả năng đảo kết quả gửi hoặc giới hạn của Sandbox. Đọc thêm ch.08 về mốc tính quota. Bảng dưới gồm cả 42 tài liệu lưu trước và 46 tệp còn lại, theo quy ước phân loại thư mục.
+
+<details><summary>Bảng B01–B88 · tệp đã xử lý và dấu vết SHA-256 rút gọn</summary>
+
+| ID | Đường dẫn B | SHA đầu |
+| --- | --- | --- |
+| B01 | 00_README.md | 69c7e99bae84 |
+| B02 | 01_Tong_quan_du_an.md | dade43fc4f6d |
+| B03 | 02_Ban_chat_bai_toan_va_van_de_thuc_te.md | bc88486a683d |
+| B04 | 03_Phan_tich_nghiep_vu.md | 8e05a214b94f |
+| B05 | 04_Quy_tac_nghiep_vu.md | 769231d75e1e |
+| B06 | 05_Chuc_nang_va_phan_quyen.md | b3ac9e12b600 |
+| B07 | 06_Cong_nghe_va_kien_truc.md | f06e1b8e315b |
+| B08 | 07_Co_so_du_lieu.md | 95aa91744e87 |
+| B09 | 08_Phan_tich_chi_tiet_ma_nguon.md | f9684970d3db |
+| B10 | 09_Luong_xu_ly_he_thong.md | d253dc61065f |
+| B11 | 10_Phan_tich_AI.md | c423d2c2df21 |
+| B12 | 11_Phan_tich_UI_UX.md | 616442beaec7 |
+| B13 | 12_Kiem_thu.md | aee08e794559 |
+| B14 | 13_Bao_mat_va_hieu_suat.md | 026a087480d5 |
+| B15 | 14_Doi_chieu_GitHub_va_ma_nguon_local.md | 1451ba1b8586 |
+| B16 | 15_Danh_gia_muc_do_hoan_thien.md | 468acc5f589f |
+| B17 | 16_De_xuat_cai_tien.md | 1789b4495e62 |
+| B18 | 17_Huong_dan_cai_dat_va_su_dung.md | 8af473589fca |
+| B19 | 18_Lo_trinh_doc_hieu_du_an.md | 4132f0cf68e3 |
+| B20 | 19_Cau_hoi_va_tra_loi_bao_ve_du_an.md | 3235e478674f |
+| B21 | 20_Bao_cao_tong_hop.docx | fe4be329fa20 |
+| B22 | 20_Bao_cao_tong_hop.md | 743be43352d0 |
+| B23 | 20_Bao_cao_tong_hop.pdf | 80f5624159e2 |
+| B24 | 21_Nhat_ky_phan_tich.md | a1ad007cda3b |
+| B25 | 22_Ma_tran_truy_vet.md | 16fe6c3eda86 |
+| B26 | 23_Danh_muc_ma_nguon.csv | 65ec514109b7 |
+| B27 | 24_Danh_muc_tai_lieu.csv | 146632d3ffb1 |
+| B28 | 25_Phan_tich_tai_lieu_du_an.md | bc3c56910a31 |
+| B29 | 26_Phan_tich_thi_truong_va_khach_hang.md | 93093c455219 |
+| B30 | 27_Phan_tich_mo_hinh_kinh_doanh.md | 74cc1cd045e5 |
+| B31 | 28_Doi_chieu_tai_lieu_va_ma_nguon.md | 8d70e2935376 |
+| B32 | 29_Phan_tich_du_lieu_khao_sat.md | c7ce84836bd8 |
+| B33 | 30_Lich_su_phat_trien_du_an.md | 4ce060bd9f96 |
+| B34 | 31_Cac_van_de_can_xac_nhan.md | 0f57be90ffbd |
+| B35 | 32_Bao_cao_nghiem_thu_cuoi_cung.md | 6b085bae0f95 |
+| B36 | 33_Danh_sach_noi_dung_con_thieu.md | 2af6ef804f9c |
+| B37 | 34_Ma_tran_kiem_tra_do_bao_phu.csv | f52485a476da |
+| B38 | 35_Tom_tat_toan_bo_du_an.md | 3fd15967149f |
+| B39 | MinhChung/dashboard_1440px_fixture.png | 28222d06e0c6 |
+| B40 | MinhChung/hieu_suat_2026-12-03.json | 92c3e68b556f |
+| B41 | MinhChung/kiem_thu_2026-12-03.json | 10932328ce6b |
+| B42 | MinhChung/shop_375px_fixture.png | 25354ac6e332 |
+| B43 | SaoLuu_Truoc_NghiemThu_2026-12-03/00_README.md | 3c634d49e45b |
+| B44 | SaoLuu_Truoc_NghiemThu_2026-12-03/01_Tong_quan_du_an.md | dade43fc4f6d |
+| B45 | SaoLuu_Truoc_NghiemThu_2026-12-03/02_Ban_chat_bai_toan_va_van_de_thuc_te.md | bc88486a683d |
+| B46 | SaoLuu_Truoc_NghiemThu_2026-12-03/03_Phan_tich_nghiep_vu.md | cac808870eca |
+| B47 | SaoLuu_Truoc_NghiemThu_2026-12-03/04_Quy_tac_nghiep_vu.md | 8bae7543de0d |
+| B48 | SaoLuu_Truoc_NghiemThu_2026-12-03/05_Chuc_nang_va_phan_quyen.md | 720a888390f3 |
+| B49 | SaoLuu_Truoc_NghiemThu_2026-12-03/06_Cong_nghe_va_kien_truc.md | 04e6bf9985e8 |
+| B50 | SaoLuu_Truoc_NghiemThu_2026-12-03/07_Co_so_du_lieu.md | c1075b2db95d |
+| B51 | SaoLuu_Truoc_NghiemThu_2026-12-03/08_Phan_tich_chi_tiet_ma_nguon.md | f9684970d3db |
+| B52 | SaoLuu_Truoc_NghiemThu_2026-12-03/09_Luong_xu_ly_he_thong.md | b8c6c562984e |
+| B53 | SaoLuu_Truoc_NghiemThu_2026-12-03/10_Phan_tich_AI.md | 348ac1cd48a7 |
+| B54 | SaoLuu_Truoc_NghiemThu_2026-12-03/11_Phan_tich_UI_UX.md | 616442beaec7 |
+| B55 | SaoLuu_Truoc_NghiemThu_2026-12-03/12_Kiem_thu.md | 8e51080e02f1 |
+| B56 | SaoLuu_Truoc_NghiemThu_2026-12-03/13_Bao_mat_va_hieu_suat.md | cb8b5d44d0d4 |
+| B57 | SaoLuu_Truoc_NghiemThu_2026-12-03/14_Doi_chieu_GitHub_va_ma_nguon_local.md | 1451ba1b8586 |
+| B58 | SaoLuu_Truoc_NghiemThu_2026-12-03/15_Danh_gia_muc_do_hoan_thien.md | 468acc5f589f |
+| B59 | SaoLuu_Truoc_NghiemThu_2026-12-03/16_De_xuat_cai_tien.md | 1789b4495e62 |
+| B60 | SaoLuu_Truoc_NghiemThu_2026-12-03/17_Huong_dan_cai_dat_va_su_dung.md | 8af473589fca |
+| B61 | SaoLuu_Truoc_NghiemThu_2026-12-03/18_Lo_trinh_doc_hieu_du_an.md | 4132f0cf68e3 |
+| B62 | SaoLuu_Truoc_NghiemThu_2026-12-03/19_Cau_hoi_va_tra_loi_bao_ve_du_an.md | 43a280a82f01 |
+| B63 | SaoLuu_Truoc_NghiemThu_2026-12-03/20_Bao_cao_tong_hop.docx | 5ad4faeea5e4 |
+| B64 | SaoLuu_Truoc_NghiemThu_2026-12-03/20_Bao_cao_tong_hop.md | f8cd96317629 |
+| B65 | SaoLuu_Truoc_NghiemThu_2026-12-03/20_Bao_cao_tong_hop.pdf | b1d128e24865 |
+| B66 | SaoLuu_Truoc_NghiemThu_2026-12-03/21_Nhat_ky_phan_tich.md | a1ad007cda3b |
+| B67 | SaoLuu_Truoc_NghiemThu_2026-12-03/22_Ma_tran_truy_vet.md | 64bb0f13832a |
+| B68 | SaoLuu_Truoc_NghiemThu_2026-12-03/23_Danh_muc_ma_nguon.csv | 65ec514109b7 |
+| B69 | SaoLuu_Truoc_NghiemThu_2026-12-03/24_Danh_muc_tai_lieu.csv | 146632d3ffb1 |
+| B70 | SaoLuu_Truoc_NghiemThu_2026-12-03/25_Phan_tich_tai_lieu_du_an.md | bc3c56910a31 |
+| B71 | SaoLuu_Truoc_NghiemThu_2026-12-03/26_Phan_tich_thi_truong_va_khach_hang.md | 93093c455219 |
+| B72 | SaoLuu_Truoc_NghiemThu_2026-12-03/27_Phan_tich_mo_hinh_kinh_doanh.md | 74cc1cd045e5 |
+| B73 | SaoLuu_Truoc_NghiemThu_2026-12-03/28_Doi_chieu_tai_lieu_va_ma_nguon.md | 8d70e2935376 |
+| B74 | SaoLuu_Truoc_NghiemThu_2026-12-03/29_Phan_tich_du_lieu_khao_sat.md | c7ce84836bd8 |
+| B75 | SaoLuu_Truoc_NghiemThu_2026-12-03/30_Lich_su_phat_trien_du_an.md | 4ce060bd9f96 |
+| B76 | SaoLuu_Truoc_NghiemThu_2026-12-03/31_Cac_van_de_can_xac_nhan.md | 0f57be90ffbd |
+| B77 | SaoLuu_Truoc_NghiemThu_2026-12-03/MinhChung/dashboard_1440px_fixture.png | 28222d06e0c6 |
+| B78 | SaoLuu_Truoc_NghiemThu_2026-12-03/MinhChung/hieu_suat_2026-12-03.json | 92c3e68b556f |
+| B79 | SaoLuu_Truoc_NghiemThu_2026-12-03/MinhChung/kiem_thu_2026-12-03.json | 10932328ce6b |
+| B80 | SaoLuu_Truoc_NghiemThu_2026-12-03/MinhChung/shop_375px_fixture.png | 25354ac6e332 |
+| B81 | SaoLuu_Truoc_NghiemThu_2026-12-03/SoDo/01_nghiep_vu.png | 0da419b0856d |
+| B82 | SaoLuu_Truoc_NghiemThu_2026-12-03/SoDo/02_kien_truc.png | 2423478e68bb |
+| B83 | SaoLuu_Truoc_NghiemThu_2026-12-03/SoDo/03_co_so_du_lieu.png | 6aa43535681d |
+| B84 | SaoLuu_Truoc_NghiemThu_2026-12-03/SoDo/04_luong_xu_ly.png | b75a9fa4bf2f |
+| B85 | SoDo/01_nghiep_vu.png | 44dbd97f836d |
+| B86 | SoDo/02_kien_truc.png | 8f407877b7e2 |
+| B87 | SoDo/03_co_so_du_lieu.png | f4b6892319e8 |
+| B88 | SoDo/04_luong_xu_ly.png | edc8bad68c31 |
+
+</details>
+
+**Kiểm kê bổ sung** — B có 63 MD, 5 CSV, 4 JSON, 2 DOCX, 2 PDF (mỗi bản 7 trang) và 12 PNG gồm sơ đồ, ảnh fixture. Không thấy Excel, PPT, HTML hoặc SQL độc lập trong tập B. Đã trích văn bản, đối chiếu chỉ mục và xem ảnh thu nhỏ. Phần hình ảnh, bố cục và nội dung nhúng không được kiểm chứng từng pixel. F có src, server, public, android, ios, scripts, tests, docs, design-system và evidence. Kiểm kê evidence riêng ở mức metadata, không công bố dữ liệu thô.
+
+**Tải cũ có thể dùng làm mốc thử lại** — B/MinhChung/hieu_suat_2026-12-03.json dùng 1.000 mẫu sản phẩm và 10.000 đơn tổng hợp. Với 150 yêu cầu đọc ở mỗi mức đồng thời 1, 8, 24, p95 lần lượt khoảng 121,8 / 225,9 / 582,4 ms. Đợt đặt hàng 16 luồng ghi 1 đơn, 15 xung đột dự kiến, 4 replay và tồn cuối 0. Thiết kế IT11–12 và IT30 cần đo lại cả trước và sau nối trong cùng điều kiện.
+
+<a id="c03"></a>
+
+## Chương 03. Kiến trúc Atelier-Fashion
+
+**Đường xử lý F** — Vite phục vụ SPA khi phát triển. Khi chạy máy chủ, server/index.mjs gắn Express, chọn DB_PATH hoặc data/shop.sqlite, tạo context, đăng ký router và phục vụ tài nguyên. server/runtime/tenant-pool.mjs phân phối tới worker theo slug. Phân biệt dữ liệu platform ở gốc, DB và uploads của từng shop. server/middleware/access.mjs kết hợp cookie, quyền, khóa và giới hạn. Handler truyền DTO cho dịch vụ hoặc thực hiện SQL trực tiếp. Điều này buộc phải rà cả nhánh ghi ở router, job và tool khi chuyển quyền.
+
+### S01 · Kiến trúc F từ mã
+
+```mermaid
+flowchart LR
+ Web[SPA React] --> Scope[shop-scope]
+ Mobile[Capacitor] --> Web
+ Scope --> Express[server/index.mjs]
+ Express --> Default[Shop mặc định và platform]
+ Express --> Pool[tenant-pool]
+ Pool --> Worker[worker-context theo slug]
+ Default --> Root[(SQLite gốc)]
+ Worker --> Routes[access và routes]
+ Routes --> Service[services và AI]
+ Service --> Shop[(SQLite shop)]
+ Service --> Files[uploads]
+ Service -. hợp đồng .-> Drivers[integrations]
+```
+
+### Danh bạ thành phần F
+
+Mỗi dòng ghép tên mô-đun với trách nhiệm của tầng và khai báo có tên tìm qua cây cú pháp. Dấu ba chấm chỉ tham số phân rã hoặc chưa diễn giải. Số sau tên là dòng khai báo. Phụ thuộc là import tĩnh trực tiếp, cột dữ liệu ghi tên bảng khớp chuỗi SQL hoặc hàm truy cập nhận diện được. Tên trùng cần kiểm lại ngữ cảnh. Kết hợp bảng A ở ch.04–06 để biết hành vi. Ước lượng ảnh hưởng theo tầng, chưa truy vết đầy đủ callback vô danh, import động, kiểu trả về suy diễn, mã sinh hay từng nhánh nội hàm.
+
+<details><summary>F · 232 tệp theo đường dẫn, khai báo và luồng</summary>
+
+| Đường dẫn | Dòng | Thành phần / hàm(dữ liệu vào) và dòng | Vai trò và đầu ra theo tầng | Phụ thuộc | Bảng hoặc điểm gọi | Phụ thuộc F và xử lý |
+| --- | --- | --- | --- | --- | --- | --- |
+| START.cmd | 7 | START | Tham số/môi trường → thao tác quản trị | — | — | Theo công cụ, cách ly đường dẫn |
+| android/app/src/main/java/com/atelier/fashionshop/MainActivity.java | 3 | MainActivity | Cấu hình/sự kiện → vòng đời ứng dụng | — | — | Kiểm URL và build |
+| capacitor.config.ts | 18 | capacitor | Cấu hình/sự kiện → vòng đời ứng dụng | @capacitor/cli ./scripts/native-url.mjs | — | Kiểm URL và build |
+| index.html | 1 | index | Tài nguyên → hiển thị | — | — | Thấp, giữ |
+| ios/App/App/AppDelegate.swift | 35 | AppDelegate | Cấu hình/sự kiện → vòng đời ứng dụng | — | — | Kiểm URL và build |
+| ios/App/App/SceneDelegate.swift | 18 | SceneDelegate | Cấu hình/sự kiện → vòng đời ứng dụng | — | — | Kiểm URL và build |
+| playwright.config.ts | 18 | playwright | Cấu hình/sự kiện → vòng đời ứng dụng | @playwright/test | — | Kiểm URL và build |
+| public/offline.html | 102 | offline | Tài nguyên → hiển thị | — | — | Thấp, giữ |
+| public/sw.js | 62 | sw | Fetch → cache/offline | — | — | Đổi phiên bản cache |
+| scripts/backup-library.mjs | 144 | inventory(root):15 · walk(path):18 · checkDatabase(path):34 · backupShop(source,destination):43 · restoreShop(sourceDirectory,destination):100 | Tham số/môi trường → thao tác quản trị | node:sqlite node:crypto node:fs node:path | — | Theo công cụ, cách ly đường dẫn |
+| scripts/backup.mjs | 11 | backup | Tham số/môi trường → thao tác quản trị | node:path node:crypto ./backup-library.mjs | — | Theo công cụ, cách ly đường dẫn |
+| scripts/bootstrap-platform-admin.mjs | 64 | bootstrap-platform-admin | Tham số/môi trường → thao tác quản trị | ./interactive-secret.mjs node:sqlite node:fs node:path node:crypto node:readline/promises ../server/services/password-service.mjs zod ../server/runtime/data-lock.mjs | schema_migrations users platform_audit | Theo công cụ, cách ly đường dẫn |
+| scripts/cap-sync.mjs | 30 | cap-sync | Tham số/môi trường → thao tác quản trị | node:os node:module node:path | — | Theo công cụ, cách ly đường dẫn |
+| scripts/check-design.mjs | 60 | lum(hex):26 | Tham số/môi trường → thao tác quản trị | node:fs node:child_process node:crypto | — | Theo công cụ, cách ly đường dẫn |
+| scripts/concurrent-load.mjs | 231 | percentile(values,p):14 · reads(concurrency):31 | Tham số/môi trường → thao tác quản trị | node:assert/strict node:sqlite node:crypto node:fs node:path node:os ../tests/helpers.mjs ../tests/fixtures/management-lists.mjs | products orders ai_usage customer_chat_messages ai_telemetry | Theo công cụ, cách ly đường dẫn |
+| scripts/evaluate-ai-live.mjs | 105 | numberArg(name,fallback,max):11 | Tham số/môi trường → thao tác quản trị | node:fs node:perf_hooks ../server/ai/provider.mjs | — | Theo công cụ, cách ly đường dẫn |
+| scripts/finalize-pwa.mjs | 51 | walk(dir):10 | Tham số/môi trường → thao tác quản trị | node:crypto node:fs node:path | — | Theo công cụ, cách ly đường dẫn |
+| scripts/interactive-secret.mjs | 31 | readSecret(label):1 · onData(data):8 | Tham số/môi trường → thao tác quản trị | — | — | Theo công cụ, cách ly đường dẫn |
+| scripts/migrate-demo-images.mjs | 132 | planDemoImages(db):7 · applyDemoImages(db):51 | Tham số/môi trường → thao tác quản trị | node:sqlite node:path node:crypto node:fs ../server/database/demo-products.mjs ../server/runtime/data-lock.mjs | products inventory_ledger product_media_flags product_images schema_migrations | Theo công cụ, cách ly đường dẫn |
+| scripts/migration-library.mjs | 113 | quote(name):7 · encode(value):8 · rows(db,table,columns):12 · tables(db):17 · versions(db):24 · fingerprint(db):31 · verifyMigration(source,target):41 | SQLite → DDL/seed/version | node:sqlite node:fs node:path node:assert/strict ../server/database/migrations.mjs | schema_migrations | Cao, chỉ đọc cấu trúc |
+| scripts/native-url.d.mts | 1 | native-url | Tham số/môi trường → thao tác quản trị | — | — | Theo công cụ, cách ly đường dẫn |
+| scripts/native-url.mjs | 24 | nativeServerOrigin(value):1 | Tham số/môi trường → thao tác quản trị | — | — | Theo công cụ, cách ly đường dẫn |
+| scripts/platform-backup-library.mjs | 192 | hash(file):15 · privateFile(path):18 · safeTenantPath(root,id):23 · backupPlatform(source,destination):32 · restorePlatform(source,destination):108 | Tham số/môi trường → thao tác quản trị | node:sqlite node:fs node:path node:crypto ./backup-library.mjs ../server/runtime/data-lock.mjs | tenant_registry | Theo công cụ, cách ly đường dẫn |
+| scripts/platform-backup.mjs | 13 | platform-backup | Tham số/môi trường → thao tác quản trị | node:path node:crypto ./platform-backup-library.mjs | — | Theo công cụ, cách ly đường dẫn |
+| scripts/platform-restore.mjs | 7 | platform-restore | Tham số/môi trường → thao tác quản trị | ./platform-backup-library.mjs | — | Theo công cụ, cách ly đường dẫn |
+| scripts/prepare-native.mjs | 20 | prepare-native | Tham số/môi trường → thao tác quản trị | node:child_process ./native-url.mjs | — | Theo công cụ, cách ly đường dẫn |
+| scripts/recover-platform-admin.mjs | 69 | recover-platform-admin | Tham số/môi trường → thao tác quản trị | node:sqlite node:readline/promises node:path node:fs zod ../server/services/password-service.mjs ../server/runtime/data-lock.mjs ./interactive-secret.mjs | users account_access sessions password_reset_tokens platform_audit | Theo công cụ, cách ly đường dẫn |
+| scripts/render-icons.mjs | 65 | render-icons | Tham số/môi trường → thao tác quản trị | @playwright/test node:fs | — | Theo công cụ, cách ly đường dẫn |
+| scripts/restore.mjs | 11 | restore | Tham số/môi trường → thao tác quản trị | ./backup-library.mjs | — | Theo công cụ, cách ly đường dẫn |
+| scripts/source-package.mjs | 393 | checkSecrets(data,name,privateValues):112 · cleanName(name):130 · allowedSourcePath(input):131 · crc32(data):180 · inspectPackage(buffer,privateValues):185 · packageSource(root,destination):267 · walk(path):283 | Tham số/môi trường → thao tác quản trị | node:crypto node:zlib node:fs node:path node:url node:util | — | Theo công cụ, cách ly đường dẫn |
+| scripts/verify-source-package.py | 91 | verify-source-package | Tham số/môi trường → thao tác quản trị | — | — | Theo công cụ, cách ly đường dẫn |
+| scripts/verify-upgrade.mjs | 20 | verify-upgrade | Tham số/môi trường → thao tác quản trị | node:fs node:path node:crypto ./migration-library.mjs | — | Theo công cụ, cách ly đường dẫn |
+| server/ai/agent.mjs | 369 | tool(description,schema,execute):18 · runAgent(ctx,…):23 · guard():71 | Context/tool → quyết định hoặc usage | ./platform-quota.mjs node:crypto zod ./config.mjs ./provider.mjs ./input.mjs ./runtime.mjs | customer_chat_sessions ai_usage ai_tool_executions | Cao, thay gateway |
+| server/ai/business-tools.mjs | 81 | businessTools(ctx):8 | Context/tool → quyết định hoặc usage | zod ./agent.mjs ../services/analytics-service.mjs ../services/catalog-service.mjs | — | Cao, thay gateway |
+| server/ai/config.mjs | 69 | num(key,fallback,min,max):18 · aiConfig(ctx):20 · aiConfigured():47 · audit(ctx,actor,action,target,result,channel):52 | Context/tool → quyết định hoặc usage | zod | ai_settings ai_audit_logs | Cao, thay gateway |
+| server/ai/conversation-state.mjs | 45 | key(id):2 · readConversationState(ctx,id,actor):3 · writeConversationState(ctx,id,actor,state):13 · removeConversationState(ctx,id):28 · pruneConversationState(ctx):35 | Context/tool → quyết định hoặc usage | — | ai_settings customer_chat_sessions | Cao, thay gateway |
+| server/ai/event-stream.mjs | 18 | openEventStream(res):2 · cleanup():15 | Context/tool → quyết định hoặc usage | — | — | Cao, thay gateway |
+| server/ai/input.mjs | 422 | normalizeInput(value):2 · foldText(value):11 · moneyMatches(text):19 · privacyText(value):53 · normalizePhoneVN(value):90 · wantsHuman(folded,keywords):97 · choice(text,pattern,accept):130 · analyzeInput(value,…):159 · result(route,reply,error):168 · canonical(key,value):354 | Context/tool → quyết định hoặc usage | — | — | Cao, thay gateway |
+| server/ai/order-tools.mjs | 62 | orderTools(ctx,c,actor):6 · check():8 · change(a):16 | Context/tool → quyết định hoặc usage | zod ./agent.mjs ../services/checkout-service.mjs ../services/sales-order-service.mjs ./config.mjs | customer_chat_sessions | Cao, thay gateway |
+| server/ai/platform-quota.mjs | 170 | aiBudgetDay(value):2 · platformQuotaService(path,shopId,source,fail):6 · get(q,v):9 · run(q,v):10 · tx(fn):11 · importShop(id,local):27 · key(id):50 · reserve(id,day,amount):51 · settle(id,input,output,status):81 · summary(day):104 · shopActive():126 · release(id):135 · state():141 · save(dailyLimit,revision,actor):149 · close():168 | Context/tool → quyết định hoặc usage | node:sqlite | ai_usage platform_ai_reservations platform_ai_budget platform_shop tenant_registry platform_audit | Cao, thay gateway |
+| server/ai/provider.mjs | 194 | providerDescriptor():5 · client():45 · class OpenAIProvider:51 · turn(…):55 · chatMessages(input,instructions):92 · class ChatCompletionsProvider:124 · turn(…):128 · createProvider():183 | Context/tool → quyết định hoặc usage | openai node:crypto | — | Cao, thay gateway |
+| server/ai/runtime.mjs | 280 | state(ctx):3 · number(name,fallback,max):8 · errorInfo(error,signal):19 · retryDelay(error,attempt):96 · retryLimit():107 · delay(ms,signal):108 · cancel():111 · abortableTask(task,signal):122 · cancel():125 · abortableEvents(iterable,signal):136 · cancel():142 · circuitCheck(ctx,provider):167 · circuitResult(ctx,provider,error):175 · recordTelemetry(ctx,data):201 · telemetrySummary(ctx):239 · percentile(values,p):251 | Context/tool → quyết định hoặc usage | node:crypto | ai_telemetry | Cao, thay gateway |
+| server/ai/sales-tools.mjs | 68 | salesTools(ctx,conversation,actor):6 | Context/tool → quyết định hoặc usage | zod ./agent.mjs ../services/catalog-service.mjs ./config.mjs ../services/operations-service.mjs | customer_chat_sessions | Cao, thay gateway |
+| server/database/channel-binding-migration.mjs | 7 | channel-binding-migration | SQLite → DDL/seed/version | — | tenant_channel_bindings | Cao, chỉ đọc cấu trúc |
+| server/database/demo-products.mjs | 50 | demo-products | SQLite → DDL/seed/version | — | — | Cao, chỉ đọc cấu trúc |
+| server/database/direct-marketing-migration.mjs | 25 | direct-marketing-migration | SQLite → DDL/seed/version | — | marketing_identities marketing_identity_challenges marketing_channel_state marketing_channel_events marketing_dispatches marketing_deliveries marketing_delivery_events marketing_unsubscribe_tokens marketing_delivery_reviews | Cao, chỉ đọc cấu trúc |
+| server/database/facebook-migration.mjs | 12 | facebook-migration | SQLite → DDL/seed/version | — | marketing_jobs marketing_job_assets marketing_post_metrics | Cao, chỉ đọc cấu trúc |
+| server/database/initialize.mjs | 19 | initializeDatabase(dbPath):5 | SQLite → DDL/seed/version | node:sqlite node:fs node:path ./migrations.mjs | users sessions settings products orders conversations messages | Cao, chỉ đọc cấu trúc |
+| server/database/integration-migration.mjs | 28 | integration-migration | SQLite → DDL/seed/version | — | marketing_messages channel_events sandbox_payments sandbox_refunds sandbox_shipments sandbox_shipment_events marketing_campaigns marketing_jobs marketing_job_events marketing_consent_events | Cao, chỉ đọc cấu trúc |
+| server/database/media-migration.mjs | 6 | media-migration | SQLite → DDL/seed/version | — | media_assets product_images product_media_flags | Cao, chỉ đọc cấu trúc |
+| server/database/migrations.mjs | 164 | migrate(db):13 | SQLite → DDL/seed/version | ./operations-migration.mjs ./integration-migration.mjs ./facebook-migration.mjs ./direct-marketing-migration.mjs ./platform-migration.mjs ./tenancy-migration.mjs ./channel-binding-migration.mjs ./media-migration.mjs ./recovery-migration.mjs ./platform-ai-migration.mjs | schema_migrations ai_settings customer_chat_sessions customer_chat_messages ai_audit_logs ai_tool_executions ai_usage order_drafts order_metadata conversation_assignments marketing_messages channel_events channel_outbound shipments shipment_events orders checkout_quotes inventory_ledger products order_returns ai_telemetry | Cao, chỉ đọc cấu trúc |
+| server/database/operations-migration.mjs | 11 | operations-migration | SQLite → DDL/seed/version | — | suppliers purchase_receipts product_costs product_knowledge shop_knowledge order_financials | Cao, chỉ đọc cấu trúc |
+| server/database/platform-ai-migration.mjs | 8 | platform-ai-migration | SQLite → DDL/seed/version | — | platform_ai_providers platform_ai_provider_versions platform_ai_budget platform_ai_reservations ai_usage | Cao, chỉ đọc cấu trúc |
+| server/database/platform-migration.mjs | 8 | platform-migration | SQLite → DDL/seed/version | — | platform_shop account_access platform_audit ai_config_versions | Cao, chỉ đọc cấu trúc |
+| server/database/recovery-migration.mjs | 6 | recovery-migration | SQLite → DDL/seed/version | — | password_recovery_requests password_reset_tokens | Cao, chỉ đọc cấu trúc |
+| server/database/tenancy-migration.mjs | 9 | tenancy-migration | SQLite → DDL/seed/version | — | tenant_registry platform_knowledge_approvals | Cao, chỉ đọc cấu trúc |
+| server/index.mjs | 330 | abortStreams():24 · all(sql,args):68 · get(sql,args):69 · run(sql,args):70 · tx(fn):71 · fail(status,message):82 · product(p):83 · order(o):84 · products():90 · orders():92 · now():94 · safeUser(u):95 · abortUserStreams(userId):219 · shopActive():229 · shutdown():306 | Host/path/phiên → shop và quyền | ./middleware/access.mjs ./routes/catalog-routes.mjs ./routes/checkout-routes.mjs ./routes/shop-management-routes.mjs ./services/provider-settings-service.mjs ./routes/platform-ai-routes.mjs ./ai/platform-quota.mjs ./routes/auth-routes.mjs ./database/demo-products.mjs ./services/media-service.mjs ./routes/media-routes.mjs ./routes/knowledge-routes.mjs ./services/password-service.mjs ./routes/platform-routes.mjs ./routes/sales-routes.mjs ./routes/owner-chat.mjs ./routes/marketing-routes.mjs ./routes/channel-routes.mjs ./routes/shipping-routes.mjs express ./database/initialize.mjs node:crypto node:fs node:path zod ./routes/ai-control-routes.mjs ./routes/operations-routes.mjs ./routes/list-routes.mjs ./routes/sandbox-routes.mjs ./services/tenant-service.mjs ./runtime/tenant-pool.mjs ./routes/tenant-routes.mjs ./runtime/worker-context.mjs node:worker_threads ./runtime/data-lock.mjs | products orders settings product_media_flags inventory_ledger users tenant_registry customer_chat_sessions | Cao, giữ ranh giới |
+| server/integrations/channels.mjs | 254 | eq(a,b):4 · error(status,message):9 · fresh(value,maxAge):11 · channelAdapters(env,transport):18 · metaReady():19 · zaloReady():26 · send(url,headers,body,signal):33 · sendReady():48 · challenge(query):54 · receive(raw,headers):64 · send(externalId,text,occurred,signal):125 · sendReady():143 · receive(raw,headers):149 · send(externalId,text,occurred,signal):222 · check(adapter,externalId,scope,occurred):238 | Hợp đồng provider → thông điệp/trạng thái | node:crypto zod | — | Cao, cô lập mô phỏng |
+| server/integrations/direct-marketing.mjs | 266 | directError(code,…):19 · class EmailMarketingProvider:32 · ready():33 · scope():36 · status():39 · verify():46 · send():49 · sendVerification():52 · class DirectChannelProvider:56 · scope():67 · configured():72 · ready():82 · status():101 · zaloRequest(path,…):109 · verify(…):152 · validate(snapshot):178 · send(…):191 · directProviders(options):262 | Hợp đồng provider → thông điệp/trạng thái | ./facebook-page.mjs | — | Cao, cô lập mô phỏng |
+| server/integrations/facebook-page.mjs | 427 | facebookError(code,…):24 · facebookMessage(content,promotionText):40 · count(v):42 · facebookPermalink(value):43 · class FacebookPagePublisher:63 · credentialsReady():76 · destination():83 · ready():86 · fingerprint():94 · status():106 · assertConfigured():125 · proof():128 · request(path,…):133 · verify(…):228 · publish(…):304 · check():322 · readPost(id,…):384 · metrics(id,…):410 | Hợp đồng provider → thông điệp/trạng thái | node:crypto zod | — | Cao, cô lập mô phỏng |
+| server/integrations/ghn.mjs | 140 | class GHNSandboxProvider:28 · requireReady():40 · request(path,body,method):48 · quote(parcel):69 · createLabel(…):80 · track(trackingCode):99 · verifyWebhook(body,headers):117 | Hợp đồng provider → thông điệp/trạng thái | zod ./shipping.mjs ./provider-utils.mjs | — | Cao, cô lập mô phỏng |
+| server/integrations/marketing.mjs | 23 | class MarketingPublisher:5 · ready():6 · publish():9 · marketingPublishers(options):15 | Hợp đồng provider → thông điệp/trạng thái | ./facebook-page.mjs | — | Cao, cô lập mô phỏng |
+| server/integrations/payment.mjs | 16 | class PaymentProvider:2 · createIntent():7 · verifyCallback():10 · refund():13 | Hợp đồng provider → thông điệp/trạng thái | ./provider-utils.mjs | — | Cao, cô lập mô phỏng |
+| server/integrations/provider-utils.mjs | 29 | providerError(status,message,code):2 · secureEqual(a,b):4 · providerJson(transport,url,init):9 | Hợp đồng provider → thông điệp/trạng thái | node:crypto | — | Cao, cô lập mô phỏng |
+| server/integrations/shipping.mjs | 27 | class ShippingProvider:3 · createLabel():8 · track():16 · verifyWebhook():21 | Hợp đồng provider → thông điệp/trạng thái | — | — | Cao, cô lập mô phỏng |
+| server/integrations/vnpay.mjs | 214 | encode(v):7 · vnpCanonical(p):14 · reference(id):19 · uuid(ref):20 · vnpDate(date):22 · class VNPaySandboxProvider:27 · ready():39 · hash(data):47 · createIntent(…):52 · verifyCallback(query):88 · refund(…):133 | Hợp đồng provider → thông điệp/trạng thái | node:crypto ../runtime/worker-context.mjs node:net zod ./payment.mjs ./provider-utils.mjs | — | Cao, cô lập mô phỏng |
+| server/middleware/access.mjs | 166 | mountRequestSecurity(app,…):9 · verify(req,res,buf):20 · createAccessMiddleware(…):126 · logged(req,res,next):127 · owner(req,res,next):129 · staff(roles):136 · rate(key,limit):146 · dispose():165 | Host/path/phiên → shop và quyền | express node:crypto ../runtime/worker-context.mjs | users sessions account_access platform_shop | Cao, giữ ranh giới |
+| server/routes/ai-control-routes.mjs | 286 | mountControlRoutes(app,ctx):20 · prune():262 | HTTP → guard → handler → đáp ứng | ../ai/platform-quota.mjs ../runtime/worker-context.mjs ./marketing-routes.mjs node:crypto zod ../ai/config.mjs ../services/analytics-service.mjs ./sales-routes.mjs ./owner-chat.mjs ../ai/runtime.mjs ../ai/conversation-state.mjs | ai_usage customer_chat_sessions order_metadata ai_audit_logs ai_tool_executions ai_config_versions ai_settings users customer_chat_messages conversation_assignments orders order_drafts | Cao, chặn ghi theo A |
+| server/routes/auth-routes.mjs | 181 | mountAuthRoutes(app,ctx):12 · session(res,user):14 | HTTP → guard → handler → đáp ứng | node:crypto zod ../runtime/worker-context.mjs ../services/password-service.mjs ../ai/config.mjs ../services/recovery-service.mjs | sessions users settings account_access password_reset_tokens | Cao, chặn ghi theo A |
+| server/routes/catalog-routes.mjs | 180 | mountCatalogRoutes(app,ctx,media):5 | HTTP → guard → handler → đáp ứng | node:crypto zod ../ai/config.mjs ../services/inventory-service.mjs | products inventory_ledger | Cao, chặn ghi theo A |
+| server/routes/channel-routes.mjs | 431 | mountChannelRoutes(app,ctx,…):14 · enabled(channel):19 · interaction(id):22 · ready(c):30 · recover():206 · drain():217 · finish(status):242 · onEvent():316 · dispose():425 | HTTP → guard → handler → đáp ứng | node:crypto ../runtime/worker-context.mjs zod ../integrations/channels.mjs ../ai/config.mjs ../ai/agent.mjs ../ai/sales-tools.mjs ./sales-routes.mjs ../ai/input.mjs ../ai/conversation-state.mjs | channel_events channel_outbound customer_chat_messages customer_chat_sessions | Cao, chặn ghi theo A |
+| server/routes/checkout-routes.mjs | 68 | mountCheckoutRoutes(app,ctx):4 | HTTP → guard → handler → đáp ứng | ../services/checkout-service.mjs ../services/order-lifecycle-service.mjs ./sales-routes.mjs | orders order_metadata shipments | Cao, chặn ghi theo A |
+| server/routes/direct-marketing-routes.mjs | 122 | mountDirectMarketingRoutes(app,ctx,…):8 · dispose():117 | HTTP → guard → handler → đáp ứng | zod ../integrations/direct-marketing.mjs ../services/marketing-identity-service.mjs ../services/direct-marketing-service.mjs | — | Cao, chặn ghi theo A |
+| server/routes/knowledge-routes.mjs | 41 | mountKnowledgeRoutes(app,ctx):3 · read():4 | HTTP → guard → handler → đáp ứng | zod ../services/operations-service.mjs | product_knowledge shop_knowledge products | Cao, chặn ghi theo A |
+| server/routes/list-routes.mjs | 33 | mountListRoutes(app,ctx):4 | HTTP → guard → handler → đáp ứng | ../services/list-service.mjs ../services/csv.mjs | orders | Cao, chặn ghi theo A |
+| server/routes/marketing-planning-route.mjs | 79 | mountMarketingPlanningRoute(app,ctx,controllers):6 · onEvent(event,data):57 | HTTP → guard → handler → đáp ứng | zod ../ai/config.mjs ../ai/agent.mjs ../ai/runtime.mjs ./sales-routes.mjs | marketing_jobs | Cao, chặn ghi theo A |
+| server/routes/marketing-routes.mjs | 286 | mountMarketingRoutes(app,ctx):36 · readMedia(url):40 · insert(d,userId):52 · onEvent(event,data):242 · dispose():280 | HTTP → guard → handler → đáp ứng | node:crypto zod ../ai/config.mjs ../ai/agent.mjs ../services/catalog-service.mjs ./sales-routes.mjs ../ai/input.mjs ../ai/runtime.mjs ../services/marketing-schedule-service.mjs ./marketing-schedule-routes.mjs ./marketing-planning-route.mjs ../integrations/marketing.mjs ../services/marketing-media.mjs node:path ./direct-marketing-routes.mjs | marketing_messages marketing_jobs marketing_dispatches | Cao, chặn ghi theo A |
+| server/routes/marketing-schedule-routes.mjs | 216 | mountMarketingScheduleRoutes(app,ctx,schedule):7 · remote(fn):8 | HTTP → guard → handler → đáp ứng | node:crypto zod ../services/marketing-schedule-service.mjs ../ai/config.mjs | marketing_campaigns marketing_jobs marketing_deliveries marketing_dispatches marketing_job_events marketing_consent_events | Cao, chặn ghi theo A |
+| server/routes/media-routes.mjs | 63 | mountMediaRoutes(app,ctx,media,uploads):4 · setHeaders(res):56 | HTTP → guard → handler → đáp ứng | express node:crypto ../runtime/worker-context.mjs | users sessions account_access products | Cao, chặn ghi theo A |
+| server/routes/operations-routes.mjs | 155 | mountOperationsRoutes(app,ctx):4 · paging(q):8 | HTTP → guard → handler → đáp ứng | zod ../services/operations-service.mjs ../ai/config.mjs | users password_reset_tokens suppliers purchase_receipts inventory_ledger order_financials ai_audit_logs | Cao, chặn ghi theo A |
+| server/routes/owner-chat.mjs | 193 | mountOwnerChat(app,ctx):10 · send(event,data):107 · onEvent(event,data):144 | HTTP → guard → handler → đáp ứng | node:crypto zod ../ai/agent.mjs ../ai/business-tools.mjs ../ai/config.mjs ../ai/input.mjs ../ai/runtime.mjs ../ai/event-stream.mjs | conversations messages | Cao, chặn ghi theo A |
+| server/routes/platform-ai-routes.mjs | 67 | mountPlatformAIRoutes(app,ctx,abortStreams):5 · idFor(req):8 · view(id):13 | HTTP → guard → handler → đáp ứng | zod ./platform-routes.mjs ../services/tenant-service.mjs ../runtime/tenant-pool.mjs | — | Cao, chặn ghi theo A |
+| server/routes/platform-routes.mjs | 157 | platformOnly(req,res,next):6 · mountPlatformRoutes(app,ctx,abortStreams):14 | HTTP → guard → handler → đáp ứng | zod ../services/platform-account-service.mjs ../services/tenant-service.mjs ../services/password-service.mjs ../services/recovery-service.mjs | password_recovery_requests users account_access platform_audit | Cao, chặn ghi theo A |
+| server/routes/sales-routes.mjs | 488 | salesIdentity(req,res):24 · ownedConversation(ctx,req,id):43 · newConversation(ctx,req):58 · mountSalesRoutes(app,ctx):72 · saveRequest(status):203 · replay(event,data):258 · send(event,data):355 · onEvent(event,data):434 | HTTP → guard → handler → đáp ứng | ../runtime/worker-context.mjs node:crypto zod ../ai/config.mjs ../ai/agent.mjs ../ai/sales-tools.mjs ../ai/order-tools.mjs ../services/sales-order-service.mjs ../services/catalog-service.mjs ../ai/input.mjs ../ai/conversation-state.mjs ../ai/runtime.mjs ../ai/event-stream.mjs | customer_chat_sessions customer_chat_messages ai_settings ai_usage | Cao, chặn ghi theo A |
+| server/routes/sandbox-routes.mjs | 72 | mountSandboxRoutes(app,ctx,providers):3 | HTTP → guard → handler → đáp ứng | ../services/sandbox-service.mjs ../integrations/ghn.mjs | sandbox_payments sandbox_refunds sandbox_shipments | Cao, chặn ghi theo A |
+| server/routes/shipping-routes.mjs | 78 | mountShippingRoutes(app,ctx):4 | HTTP → guard → handler → đáp ứng | zod ../services/shipping-service.mjs ../services/order-lifecycle-service.mjs | orders order_metadata | Cao, chặn ghi theo A |
+| server/routes/shop-management-routes.mjs | 80 | mountShopManagementRoutes(app,ctx):3 | HTTP → guard → handler → đáp ứng | zod ../services/order-lifecycle-service.mjs | settings conversations messages | Cao, chặn ghi theo A |
+| server/routes/tenant-routes.mjs | 159 | mountTenantGateway(app,tenants,pool):5 · mountTenantRoutes(app,ctx,tenants,pool,abortStreams):38 | HTTP → guard → handler → đáp ứng | zod ./platform-routes.mjs ../services/tenant-service.mjs | tenant_registry | Cao, chặn ghi theo A |
+| server/runtime/data-lock.mjs | 47 | assertServerStopped(dbPath):9 · acquireDataLock(dbPath):32 | Host/path/phiên → shop và quyền | node:fs node:path | — | Cao, giữ ranh giới |
+| server/runtime/tenant-pool.mjs | 244 | tenantEnvironment(path,source):33 · tenantPool(tenants,providerSettings):59 · ensure(id,…):62 · stop(id):130 · proxy(req,res,id,path,…):146 · disconnected():224 · dispose():234 · stopAll():243 | Host/path/phiên → shop và quyền | node:worker_threads node:crypto node:fs node:path node:util node:http | — | Cao, giữ ranh giới |
+| server/runtime/worker-context.mjs | 21 | readCookie(req,name):10 · workerCapability(req,res,next):17 | Host/path/phiên → shop và quyền | node:worker_threads | — | Cao, giữ ranh giới |
+| server/services/analytics-service.mjs | 155 | analyticsService(ctx):13 · period(args):14 · summary(args):32 · inventory():97 · crm():113 · compare(a):140 | DTO và trạng thái → kết quả miền | zod | orders users | Cao, đối chiếu trước rút |
+| server/services/catalog-service.mjs | 107 | fold(s):14 · searchText(value):20 · oneEdit(a,b):28 · matchRank(product,query):47 · catalogService(ctx):61 · card(p):62 · search(args):66 · detail(id):90 · categories():98 | DTO và trạng thái → kết quả miền | zod | products | Cao, đối chiếu trước rút |
+| server/services/checkout-service.mjs | 303 | digest(value):50 · checkoutService(ctx):54 · feePolicy():55 · quote(raw):83 · issue(raw,actor):135 · review(message):159 · create(raw,userId,…):162 · work():186 · lookup(actor,idempotencyKey):292 | DTO và trạng thái → kết quả miền | zod node:crypto ./inventory-service.mjs ../ai/input.mjs | settings products checkout_quotes orders order_metadata | Cao, đối chiếu trước rút |
+| server/services/csv.mjs | 30 | csvCell(value):1 · orderCSV(rows):12 | DTO và trạng thái → kết quả miền | — | — | Cao, đối chiếu trước rút |
+| server/services/direct-marketing-service.mjs | 708 | limits(n,fallback,max):13 · directMarketingService(ctx,…):17 · ready(channel):27 · dispatch(id):36 · log(id,status,code):38 · update(id,status,code):46 · row(id):56 · eligible(i,…):61 · approval(d):100 · summarize(id):124 · invalidate(message):150 · closeUnknown(actor,id,input):175 · campaignChanged(id,status):210 · channels():230 · verify(channel,options):238 · recipients(channel):242 · list():258 · detail(id):263 · schedule(actor,input):278 · approve(actor,id,input):385 · control(actor,id,input):449 · drain():486 · guard():583 · dispose():703 | DTO và trạng thái → kết quả miền | node:crypto zod ../integrations/direct-marketing.mjs ./marketing-identity-service.mjs ../ai/config.mjs | marketing_dispatches marketing_delivery_events marketing_deliveries marketing_identities users marketing_channel_state marketing_messages marketing_campaigns marketing_delivery_reviews | Cao, đối chiếu trước rút |
+| server/services/inventory-service.mjs | 91 | inventoryKey(…):1 · inventoryService(ctx):4 · change(…):5 | DTO và trạng thái → kết quả miền | — | inventory_ledger products | Cao, đối chiếu trước rút |
+| server/services/list-service.mjs | 131 | listService(ctx):35 · readPage(query,from,where,params,select,sort,map):37 · productFilter(query):62 · products(input):80 · inventory(input):93 · orders(input):108 | DTO và trạng thái → kết quả miền | zod ../ai/input.mjs | — | Cao, đối chiếu trước rút |
+| server/services/marketing-identity-service.mjs | 338 | hash(v):9 · publicMarketingOrigin(env):12 · marketingIdentityService(ctx,…):27 · scope(channel):31 · consent(user,channel):32 · withdraw(i,source,evidence):38 · bind(c,externalId,event):48 · list(user):92 · challenge(user,input):109 · verifyEmail(input):189 · unlink(user,id):209 · capture(channel,e):227 · unsubscribeUrl(identity,deliveryKey):305 · unsubscribe(input):324 | DTO và trạng thái → kết quả miền | node:crypto ../runtime/worker-context.mjs zod ../integrations/direct-marketing.mjs ../ai/config.mjs | marketing_consent_events marketing_identities marketing_identity_challenges users marketing_channel_events marketing_channel_state marketing_unsubscribe_tokens | Cao, đối chiếu trước rút |
+| server/services/marketing-media.mjs | 36 | readMarketingMedia(url,uploads):4 | DTO và trạng thái → kết quả miền | node:fs node:path ../integrations/facebook-page.mjs | — | Cao, đối chiếu trước rút |
+| server/services/marketing-schedule-service.mjs | 641 | marketingScheduleService(ctx,…):16 · log(id,status,code):23 · job(id):31 · ready(channel):34 · destination():36 · approvalError(r):37 · approve(actor,r,input):50 · update(id,status,code):114 · recover():124 · channels():134 · list():148 · events(id):152 · schedule(actor,input):159 · control(actor,id,input):226 · invalidateMessage(id):267 · approvePublication(actor,id,input):286 · verifyConnection(…):293 · reconcile(actor,id,input,…):296 · normalize(v):325 · refreshMetrics(actor,id,…):372 · drain():426 · guard():513 · onAsset(position,providerId,pageId):536 · dispose():636 | DTO và trạng thái → kết quả miền | node:crypto zod ../ai/config.mjs ../integrations/marketing.mjs ../integrations/facebook-page.mjs | marketing_job_events marketing_jobs users marketing_messages marketing_campaigns marketing_post_metrics marketing_job_assets | Cao, đối chiếu trước rút |
+| server/services/media-service.mjs | 387 | sampleImage(path):21 · mediaService(ctx,uploads):25 · asset(url):27 · thumbnail(url):29 · exists(url):34 · allowedForProduct(url,p):52 · ensureCover(p):66 · images(p):88 · present(p):105 · upload(bytes,type,actor,authorize):120 · saveAlbum(id,body,actor):222 · canRead(req,url):287 · remove(url,actor):328 · quote(s):338 | DTO và trạng thái → kết quả miền | sharp node:crypto node:fs node:path zod ../runtime/worker-context.mjs ../ai/config.mjs | media_assets product_media_flags product_images products orders customer_chat_messages order_metadata | Cao, đối chiếu trước rút |
+| server/services/operations-service.mjs | 482 | digest(x):47 · receipt(row):49 · knowledgeService(ctx):51 · read(productId):52 · save(productId,body,actor):73 · operationsService(ctx):130 · addSupplier(body,actor):131 · draftReceipt(body,actor):147 · confirmReceipt(key,body,actor):202 · adjust(body,actor):260 · fee():311 · saveFee(body,actor):319 · financial(key,body,actor):340 · report(from,to):393 | DTO và trạng thái → kết quả miền | node:crypto zod ./inventory-service.mjs ../ai/config.mjs | product_knowledge shop_knowledge products users platform_knowledge_approvals suppliers purchase_receipts product_costs inventory_ledger settings orders order_financials order_returns | Cao, đối chiếu trước rút |
+| server/services/order-lifecycle-service.mjs | 277 | orderLifecycleService(ctx):14 · change(id,actor,raw):15 · contradictions():81 · parseReturn(row):86 · list(id):92 · requested(id,actor,raw):100 · receive(id,actor,raw):177 | DTO và trạng thái → kết quả miền | zod node:crypto ./inventory-service.mjs ./checkout-service.mjs ../ai/config.mjs | orders shipments order_returns | Cao, đối chiếu trước rút |
+| server/services/password-service.mjs | 17 | hashPassword(password):2 · checkPassword(password,encoded):6 | DTO và trạng thái → kết quả miền | node:crypto | — | Cao, đối chiếu trước rút |
+| server/services/platform-account-service.mjs | 95 | platformAccountService(tenants,fail):4 · transaction(db,fn):5 · list(shopId,q):16 · create(d,actor):40 · setStatus(shopId,id,status,actor):64 | DTO và trạng thái → kết quả miền | node:crypto ./password-service.mjs | users account_access sessions password_reset_tokens | Cao, đối chiếu trước rút |
+| server/services/provider-settings-service.mjs | 174 | cleanEnv(env):10 · providerSettingsService(ctx):19 · row(id):21 · custom(r):23 · defaultEnv():30 · overrides(id):38 · describe(id,effective):48 · save(id,body,actor):76 · applyDefault():172 | DTO và trạng thái → kết quả miền | node:crypto zod | platform_ai_providers platform_ai_provider_versions | Cao, đối chiếu trước rút |
+| server/services/recovery-service.mjs | 120 | digest(token):3 · recoveryService(db,fail):4 · get(q,v):5 · run(q,v):6 · tx(fn):7 · request(email):18 · issue(userId,actor,verification):38 · reset(token,newPassword):82 | DTO và trạng thái → kết quả miền | node:crypto ./password-service.mjs | users password_recovery_requests account_access password_reset_tokens sessions | Cao, đối chiếu trước rút |
+| server/services/sales-order-service.mjs | 238 | salesOrderService(ctx):12 · current(id):14 · cart(id):19 · setCart(id,items,…):64 · update(id,line,remove):96 · prepare(c,actor,raw):115 · confirm(c,actor,userId,raw):147 · status(c,userId,id):211 | DTO và trạng thái → kết quả miền | ./shipping-service.mjs node:crypto zod ./checkout-service.mjs ../ai/config.mjs ./inventory-service.mjs | customer_chat_sessions products order_drafts orders | Cao, đối chiếu trước rút |
+| server/services/sandbox-service.mjs | 340 | sandboxService(ctx,…):6 · paymentRow(id):13 · status():18 · createIntent(actor,input,ip):24 · callback(query,apply):60 · refund(actor,input,ip):129 · createShipment(actor,input):210 · shipmentCallback(body,headers):283 | DTO và trạng thái → kết quả miền | node:crypto zod ../integrations/ghn.mjs ../integrations/vnpay.mjs ../ai/config.mjs | sandbox_payments sandbox_refunds sandbox_shipments sandbox_shipment_events | Cao, đối chiếu trước rút |
+| server/services/shipping-service.mjs | 160 | shippingService(ctx,provider):17 · validOrder(order,old):18 · syncOrder(id,state,completedAt):33 · read(id):46 · change(id,actor,raw):57 · applyVerifiedEvent(raw):106 | DTO và trạng thái → kết quả miền | zod ../ai/config.mjs ../integrations/shipping.mjs | orders shipments shipment_events | Cao, đối chiếu trước rút |
+| server/services/tenant-service.mjs | 245 | tenantService(ctx,dbPath):23 · record(id):25 · path(id):39 · withDb(id,fn):59 · audit(actor,action,target,result):74 · summary(id):83 · create(body,actor):98 · setStatus(id,status,actor):158 · finishCreation(id,actor,success):172 · bindChannels(id,env):184 · bySlug(slug):239 · list():241 | DTO và trạng thái → kết quả miền | node:sqlite node:crypto node:fs node:path zod ../database/initialize.mjs ./password-service.mjs | tenant_registry platform_shop settings platform_audit users account_access ai_usage tenant_channel_bindings | Cao, đối chiếu trước rút |
+| src/App.tsx | 396 | navForRole(role):67 · Shell():77 · StoreHeader():186 · logout():191 · RouteEffects():268 · App():291 · update():295 | Props/state → UI/sự kiện | ./pages/Shipping react react-router-dom lucide-react @capacitor/app @capacitor/core ./lib ./components ./pages/Store ./pages/Auth ./pages/Account ./pages/PasswordRecovery ./pages/Manage ./pages/Products ./pages/AIUsage ./pages/Platform ./pages/Inbox ./pages/Marketing ./pages/SalesChat ./pages/Chat ./pages/Operations ./pages/MarketingIdentity | api | Qua DTO, thử lại tương tác |
+| src/app/AppProvider.tsx | 169 | useApp():25 · AppProvider(…):26 · readCart(key):32 · changed(event):113 · focused():116 · changed(event):136 | Props/state → UI/sự kiện | react ../types ../shop-scope ../shared/api | api | Qua DTO, thử lại tương tác |
+| src/components.tsx | 259 | Pagination(…):11 · Button(…):65 · ErrorBox(…):85 · Loading():117 · Empty(…):127 · PageHeading(…):145 · Badge(…):170 · Modal(…):175 · Brand(…):230 · ArrowLink(…):246 | Props/state → UI/sự kiện | react lucide-react react-router-dom ./lib ./usePagedList | — | Giữ, kiểm ngữ cảnh |
+| src/features/account/ChangePassword.tsx | 62 | ChangePassword():6 · submit(e):11 | Props/state → UI/sự kiện | react react-router-dom ../../lib ../../components ./PasswordField | api | Qua DTO, thử lại tương tác |
+| src/features/account/PasswordField.tsx | 38 | PasswordField(…):2 | Props/state → UI/sự kiện | react | — | Giữ, kiểm ngữ cảnh |
+| src/features/customers/Customers.tsx | 78 | Customers():14 | Props/state → UI/sự kiện | react lucide-react ../../lib ../../components ../../types ../orders/Orders | useData | Qua DTO, thử lại tương tác |
+| src/features/dashboard/Dashboard.tsx | 175 | Stats(…):21 · Dashboard():62 | Props/state → UI/sự kiện | react-router-dom lucide-react ../../lib ../../components ../../types ../orders/Orders | useData | Qua DTO, thử lại tương tác |
+| src/features/knowledge/KnowledgePanel.tsx | 139 | KnowledgePanel(…):10 · save(e):42 | Props/state → UI/sự kiện | react ../../lib ../../components | useData api | Qua DTO, thử lại tương tác |
+| src/features/media/AlbumEditor.tsx | 264 | AlbumEditor(…):11 · AlbumForm(…):36 · change(id,patch):55 · move(index,delta):60 · save():67 | Props/state → UI/sự kiện | react ./media.css lucide-react ../../types ../../lib ../../components ../../shop-scope ./product-images ./upload | useData api | Qua DTO, thử lại tương tác |
+| src/features/media/ProductGallery.tsx | 79 | ProductGallery(…):7 | Props/state → UI/sự kiện | react ./media.css ../../types ../../shop-scope ./product-images | — | Giữ, kiểm ngữ cảnh |
+| src/features/media/media.css | 70 | media | Tài nguyên → hiển thị | — | — | Thấp, giữ |
+| src/features/media/product-images.ts | 23 | productImages(product):3 · productPhoto(product,color):18 | Tham số/kiểu → dữ liệu UI | ../../types | — | Giữ, kiểm ngữ cảnh |
+| src/features/media/upload.ts | 15 | uploadProductImage(file):2 | Tham số/kiểu → dữ liệu UI | ../../shop-scope | fetch apiPath | Qua DTO, thử lại tương tác |
+| src/features/operations/AuditOperations.tsx | 34 | AuditOperations():3 | Props/state → UI/sự kiện | ../../lib ./shared | useData | Qua DTO, thử lại tương tác |
+| src/features/operations/FeeOperations.tsx | 57 | FeeOperations():5 · save(e):10 | Props/state → UI/sự kiện | react ../../lib ../../components ./shared | useData api | Qua DTO, thử lại tương tác |
+| src/features/operations/FinanceOperations.tsx | 229 | FinanceOperations():16 · FinancialForm(…):127 · local(s):136 · save(e):138 · amount(k):141 · time(k):142 | Props/state → UI/sự kiện | react ../../lib ../../components ../../types ./shared | useData api | Qua DTO, thử lại tương tác |
+| src/features/operations/ReturnOperations.tsx | 236 | ReturnOperations():6 · ReturnForm(…):71 · create(e):75 · ReturnReceipt(…):133 · receive(e):145 | Props/state → UI/sự kiện | react ../../lib ../../components ../../types ./shared | useData api | Qua DTO, thử lại tương tác |
+| src/features/operations/StaffOperations.tsx | 66 | StaffOperations():5 · save(e):11 | Props/state → UI/sự kiện | react ../../lib ../../components ./shared | useData api | Qua DTO, thử lại tương tác |
+| src/features/operations/StockOperations.tsx | 419 | StockOperations():21 · refresh():45 · supplier(e):50 · receipt(e):70 · adjust(e):94 | Props/state → UI/sự kiện | react ../../lib ../../components ../../types ./shared | useData api | Qua DTO, thử lại tương tác |
+| src/features/operations/shared.tsx | 70 | today():3 · useAction():5 · run(work,after):13 · Block(…):46 · QueryState(…):60 | Props/state → UI/sự kiện | react ../../components | — | Giữ, kiểm ngữ cảnh |
+| src/features/orders/Orders.tsx | 227 | OrderList(…):17 · Orders():47 · update():65 | Props/state → UI/sự kiện | react react-router-dom lucide-react ../../lib ../../components ../../types ../../usePagedList | usePagedList api | Qua DTO, thử lại tương tác |
+| src/features/platform/CreateShop.tsx | 95 | CreateShop(…):4 · submit(e):8 | Props/state → UI/sự kiện | react ../../lib ../../components | api | Qua DTO, thử lại tương tác |
+| src/features/platform/PasswordSupport.tsx | 163 | PasswordSupport(…):5 · RecoveryRequests(…):100 | Props/state → UI/sự kiện | react ../../lib ../../components ../account/PasswordField | api useData | Qua DTO, thử lại tương tác |
+| src/features/platform/ProviderSettings.tsx | 290 | ProviderSettings(…):22 · PlatformBudget():200 | Props/state → UI/sự kiện | react ../../lib ../../components | useData api | Qua DTO, thử lại tương tác |
+| src/features/platform/ShopDirectory.tsx | 148 | ShopDirectory(…):18 · toggle(s):42 | Props/state → UI/sự kiện | react ../../lib ../../components | useData api | Qua DTO, thử lại tương tác |
+| src/features/reports/Reports.tsx | 113 | Reports():15 · download():19 | Props/state → UI/sự kiện | react react-router-dom lucide-react ../../lib ../../components ../../types ../../shop-scope ../dashboard/Dashboard | useData fetch apiPath | Qua DTO, thử lại tương tác |
+| src/features/settings/SettingsPage.tsx | 102 | SettingsPage():7 · save(e):11 | Props/state → UI/sự kiện | react lucide-react ../../lib ../../types ../../components ../account/ChangePassword | api | Qua DTO, thử lại tương tác |
+| src/lib.tsx | 4 | lib | Props/state → UI/sự kiện | — | — | Giữ, kiểm ngữ cảnh |
+| src/main.tsx | 48 | main | Props/state → UI/sự kiện | ./shop-scope react react-dom/client react-router-dom @fontsource/be-vietnam-pro/vietnamese-400.css @fontsource/be-vietnam-pro/vietnamese-600.css @fontsource/be-vietnam-pro/latin-400.css @fontsource/be-vietnam-pro/latin-600.css @fontsource/noto-sans/vietnamese-400.css @fontsource/noto-sans/vietnamese-600.css @fontsource/noto-sans/latin-400.css @fontsource/noto-sans/latin-600.css ./styles.css ./App ./lib @capacitor/core | — | Giữ, kiểm ngữ cảnh |
+| src/pages/AIControl.tsx | 257 | PlatformAIControl(…):41 · save(e):50 | Props/state → UI/sự kiện | react ../lib ../components | useData api | Qua DTO, thử lại tương tác |
+| src/pages/AIUsage.tsx | 70 | AIUsage():19 | Props/state → UI/sự kiện | ../lib ../components | useData | Qua DTO, thử lại tương tác |
+| src/pages/Account.tsx | 77 | Account():8 · save(e):13 | Props/state → UI/sự kiện | react react-router-dom ../App ../lib ../types ../components ../features/account/ChangePassword | api | Qua DTO, thử lại tương tác |
+| src/pages/Auth.tsx | 158 | Auth(…):7 · submit(e):18 | Props/state → UI/sự kiện | react react-router-dom lucide-react ../lib ../types ../components | api | Qua DTO, thử lại tương tác |
+| src/pages/Chat.tsx | 370 | Chat():14 · select(cid):42 · send(value):63 | Props/state → UI/sự kiện | ../shop-scope react lucide-react ../lib ../types ../components | useData api fetch apiPath | Qua DTO, thử lại tương tác |
+| src/pages/DirectMarketing.tsx | 670 | previewText(value,channel):62 · at(v):109 · DirectMarketing(…):115 · reload():138 · submit(e):148 · open(id):175 · close():188 · control(j,action):193 · CloseUnknown(…):595 | Props/state → UI/sự kiện | react ../lib ../components ./FacebookPublishing | useData api | Qua DTO, thử lại tương tác |
+| src/pages/FacebookPublishing.tsx | 307 | publicationReason(code):35 · FacebookConnection(…):37 · verify():51 · PublicationCheckbox(…):130 · PublicationPreview(…):153 · ApprovePublication(…):180 · submit(e):200 · ReconcilePublication(…):241 · submit(e):252 · safeFacebookLink(value):295 | Props/state → UI/sự kiện | ../shop-scope react ../lib ../components | api | Qua DTO, thử lại tương tác |
+| src/pages/Inbox.tsx | 349 | Inbox():32 · load(cid):45 · action(action,newStatus):67 · ChannelStatus():309 | Props/state → UI/sự kiện | react react-router-dom ../lib ../components | useData api | Qua DTO, thử lại tương tác |
+| src/pages/IntegrationStatus.tsx | 43 | IntegrationStatus():3 | Props/state → UI/sự kiện | ../lib ../components | useData | Qua DTO, thử lại tương tác |
+| src/pages/Manage.tsx | 60 | More():16 | Props/state → UI/sự kiện | react react-router-dom lucide-react ../lib ../components ../App | api | Qua DTO, thử lại tương tác |
+| src/pages/Marketing.tsx | 534 | Marketing():42 · generate(e):52 · transition(d,status):75 · DraftEditor(…):276 · submit(e):297 | Props/state → UI/sự kiện | ../shop-scope react ../lib ../components ../types ./MarketingCalendar ./DirectMarketing | useData api | Qua DTO, thử lại tương tác |
+| src/pages/MarketingCalendar.tsx | 733 | time(v):74 · MarketingCalendar(…):80 · reload():108 · mutate(path,method,body,success):114 · createCampaign(e):134 · showHistory(j):148 · ScheduleEditor(…):615 · submit(e):632 | Props/state → UI/sự kiện | react ../lib ../components ./FacebookPublishing | useData api | Qua DTO, thử lại tương tác |
+| src/pages/MarketingConsent.tsx | 94 | MarketingConsent():16 · change(channel,granted):21 | Props/state → UI/sự kiện | react ../lib ../components ./MarketingIdentity | useData api | Qua DTO, thử lại tương tác |
+| src/pages/MarketingIdentity.tsx | 219 | MarketingIdentity():17 · link(channel):30 · MarketingTokenAction(…):163 | Props/state → UI/sự kiện | ../shop-scope react ../lib ../components | useData api | Qua DTO, thử lại tương tác |
+| src/pages/Operations.tsx | 72 | Operations():12 | Props/state → UI/sự kiện | ../features/knowledge/KnowledgePanel ../features/operations/StaffOperations ../features/operations/StockOperations ../features/operations/FeeOperations ../features/operations/FinanceOperations ../features/operations/ReturnOperations ../features/operations/AuditOperations react ../lib ../components ./operations.css | — | Giữ, kiểm ngữ cảnh |
+| src/pages/PasswordRecovery.tsx | 116 | PasswordRecovery(…):6 · submit(e):30 | Props/state → UI/sự kiện | react react-router-dom ../lib ../components ../features/account/PasswordField | api | Qua DTO, thử lại tương tác |
+| src/pages/Platform.tsx | 346 | Platform():46 · change(path,body,method):74 | Props/state → UI/sự kiện | ../features/platform/ShopDirectory ../features/platform/ProviderSettings ../features/platform/PasswordSupport ../features/platform/CreateShop ../features/knowledge/KnowledgePanel react react-router-dom ../lib ../components ./AIControl | useData api | Qua DTO, thử lại tương tác |
+| src/pages/Products.tsx | 630 | makeVariant():28 · Editor(…):34 · submit(e):53 · change(i,key,value):98 · Products():286 · archive():308 · Inventory():489 · save(e):508 | Props/state → UI/sự kiện | ../features/media/AlbumEditor ../features/media/product-images ../features/media/upload ../shop-scope react lucide-react ../lib ../usePagedList ../types ../components | api usePagedList | Qua DTO, thử lại tương tác |
+| src/pages/SalesChat.tsx | 917 | SalesChat():39 · update():47 · SalesProductCard(…):93 · add():104 · SalesPanel(…):179 · draftKey(id):221 · readDraft(id):223 · loadCart(id):235 · list():251 · select(id):256 · ensure():336 · syncCart():357 · handoff():382 · send(value):404 | Props/state → UI/sự kiện | ../features/media/product-images ../shop-scope react react-router-dom lucide-react ../lib ../components ./SalesCheckout ../types | requestAnimationFrame api fetch apiPath | Qua DTO, thử lại tương tác |
+| src/pages/SalesCheckout.tsx | 250 | SalesCheckout(…):15 · prepare(e):44 · confirm():87 | Props/state → UI/sự kiện | react react-router-dom ../lib ../components ../types | api | Qua DTO, thử lại tương tác |
+| src/pages/Shipping.tsx | 322 | ShipmentTracking(…):34 · Shipping():78 · save(o,values):88 | Props/state → UI/sự kiện | react react-router-dom ../lib ./IntegrationStatus ../components ../types | useData api | Qua DTO, thử lại tương tác |
+| src/pages/Store.tsx | 871 | Landing():43 · ProductDetail(…):166 · Store():248 · Cart():431 · quantity(id,delta):483 · submit(e):492 · confirmOrder():520 · MyOrders():811 | Props/state → UI/sự kiện | ../usePagedList ../features/media/ProductGallery ../features/media/product-images ../shop-scope ./Shipping react react-router-dom lucide-react ../App ./MarketingConsent ../lib ../types ../components | usePagedList api useData | Qua DTO, thử lại tương tác |
+| src/pages/operations.css | 82 | operations | Tài nguyên → hiển thị | — | — | Thấp, giữ |
+| src/shared/api.ts | 53 | class ApiError:2 · api(path,options):13 | Tham số/kiểu → dữ liệu UI | ../shop-scope | fetch apiPath | Qua DTO, thử lại tương tác |
+| src/shared/format.ts | 21 | money(v):1 · date(v):5 · validPhone(value):18 | Tham số/kiểu → dữ liệu UI | — | — | Giữ, kiểm ngữ cảnh |
+| src/shared/useData.ts | 27 | useData(path):3 | Tham số/kiểu → dữ liệu UI | react ./api | api | Qua DTO, thử lại tương tác |
+| src/shop-scope.ts | 19 | baseForPath(path):1 · apiPath(path):5 · mediaPath(path):6 · shopStorageKey(key):8 · scopedStorage(kind):10 · getItem(key):12 · setItem(key,value):13 · removeItem(key):15 | Tham số/kiểu → dữ liệu UI | — | — | Giữ, kiểm ngữ cảnh |
+| src/styles.css | 3496 | styles | Tài nguyên → hiển thị | — | — | Thấp, giữ |
+| src/types.ts | 94 | types | Tham số/kiểu → dữ liệu UI | — | — | Giữ, kiểm ngữ cảnh |
+| src/usePagedList.ts | 111 | usePagedList(endpoint,filters):13 · setFilter(key,value):83 · setPage(value):91 | Tham số/kiểu → dữ liệu UI | react react-router-dom ./lib | request.set request.toString api | Qua DTO, thử lại tương tác |
+| tests/account-ui.spec.ts | 123 | account-ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright node:crypto ./browser-platform | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/agent-safety.test.mjs | 405 | context():10 · get(sql,a):18 · all(sql,a):19 · run(sql,a):20 · now():21 · fail(status,message):22 · tx(fn):23 · products():34 · owner():35 · rate():36 · turn():45 · onEvent():74 · turn(…):96 · onEvent():112 · turn():132 · onEvent():156 · receiveReady():226 · sendReady():227 · send(args):229 · get():234 · post():234 · products():285 · receiveReady():347 · sendReady():348 · send():350 · get():356 · post():356 | Fixture và yêu cầu → assertion | ../server/services/catalog-service.mjs node:test node:assert/strict node:sqlite node:crypto zod ../server/database/migrations.mjs ../server/ai/agent.mjs ../server/routes/channel-routes.mjs | users products orders ai_tool_executions ai_usage ai_settings customer_chat_sessions customer_chat_messages channel_events | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/ai-input-runtime.test.mjs | 677 | context():22 · get(sql,args):30 · all(sql,args):31 · run(sql,args):32 · now():33 · fail(status,message):34 · tx(fn):35 · agent(ctx,provider,extra):48 · products():160 · turn():189 · turn():228 · turn():238 · turn():247 · turn():265 · turn():315 · turn():358 · turn():403 · create(request):427 · create(request):489 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto node:sqlite zod ../server/ai/input.mjs ../server/ai/agent.mjs ../server/ai/provider.mjs ../server/ai/runtime.mjs ../server/database/migrations.mjs ./helpers.mjs ../server/services/catalog-service.mjs | users products orders ai_usage customer_chat_sessions ai_settings | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/ai-lifecycle-http.test.mjs | 208 | body(text,requestId):33 · ask(data):38 · receipt(id):43 · usages():49 · events(text):50 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto node:sqlite ./helpers.mjs | ai_settings ai_usage messages | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/ai-lifecycle-ui.spec.ts | 40 | ai-lifecycle-ui | Fixture và yêu cầu → assertion | @playwright/test ./browser-auth | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/ai-lifecycle.test.mjs | 253 | context(t):11 · now():20 · get(sql,args):21 · run(sql,args):22 · fail(status,message):23 · tx(fn):24 · agent(ctx,provider,extra):37 · set():57 · flushHeaders():58 · write(text):59 · turn():83 · turn():137 · turn():183 · turn():204 · turn():220 · turn():242 · onEvent(event):252 | Fixture và yêu cầu → assertion | node:test node:events ../server/ai/event-stream.mjs node:assert/strict node:sqlite zod ../server/database/migrations.mjs ../server/ai/agent.mjs ../server/ai/runtime.mjs | users products orders ai_usage ai_settings | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/api.test.mjs | 307 | call(path,method,body,auth):14 · preview(body,auth):30 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:child_process node:fs node:path node:crypto | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/auth-refresh-ui.spec.ts | 52 | auth-refresh-ui | Fixture và yêu cầu → assertion | @playwright/test ./browser-auth | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/automation-ui.spec.ts | 151 | automation-ui | Fixture và yêu cầu → assertion | @playwright/test ./browser-auth @axe-core/playwright | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/browser-auth.ts | 23 | loginOwner(page):8 | Fixture và yêu cầu → assertion | @playwright/test | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/browser-platform.ts | 30 | loginPlatform(page,email):6 | Fixture và yêu cầu → assertion | @playwright/test node:sqlite node:crypto node:path ../server/services/password-service.mjs | users | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/browser-setup.ts | 60 | setup():4 | Fixture và yêu cầu → assertion | node:child_process node:fs node:path | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/business.test.mjs | 293 | business | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto ./helpers.mjs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/commerce-audit.test.mjs | 327 | products():42 · sale(ps):73 · stocks(ps):97 · ask(name,args):243 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto ./helpers.mjs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/commerce-regressions.test.mjs | 560 | product(stock):48 · preview(p,quantity,auth):67 · confirm(q):84 · stock(p):85 · dispatch(id,delivered):87 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto node:sqlite node:path ./helpers.mjs | orders inventory_ledger shipments | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/customer-session-ui.spec.ts | 214 | customer(page,base):12 | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright node:crypto node:fs ./browser-platform | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/direct-marketing-ui.spec.ts | 290 | direct-marketing-ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright ./browser-auth | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/direct-marketing.test.mjs | 608 | env():13 · reply(d,status):33 · harness():34 · scope():46 · ready():52 · status():53 · verify():54 · sendVerification(d):55 · send(d):59 · clock():67 · now():77 · now(v):80 · close():83 · consent(h,user,channel,granted):89 · link(h,user,channel,uid):98 · draft(h,channel,ids):113 · parse(kind,time,oa):228 · clock():347 · clock():409 · transport(url):437 · transport(url,init):535 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto ./integration-context.mjs ../server/services/marketing-identity-service.mjs ../server/services/direct-marketing-service.mjs ../server/integrations/direct-marketing.mjs ../server/integrations/channels.mjs | users marketing_consent_events marketing_identities marketing_messages marketing_campaigns marketing_identity_challenges marketing_deliveries | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/facebook-page.test.mjs | 510 | env():15 · token():24 · response(body,status,headers):31 · fixture(options):33 · transport(url,init):38 · input():67 · transport(u):104 · readMedia():115 · onAsset(a):126 · transport(u):168 · readMedia():210 · readMedia():223 · onAsset():233 · guard():236 · seed(ctx):299 · readMedia():326 · transport(u):376 · clock():385 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto node:fs node:os node:path ../server/integrations/facebook-page.mjs ../server/services/marketing-media.mjs ../server/services/marketing-schedule-service.mjs ./integration-context.mjs | marketing_messages marketing_campaigns marketing_job_assets users | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/facebook-publishing-ui.spec.ts | 174 | facebook-publishing-ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright ./browser-auth | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/fixtures/ai-provider.mjs | 96 | class FixtureProvider:3 · turn(…):4 | Fixture và yêu cầu → assertion | ../../server/ai/runtime.mjs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/fixtures/management-lists.mjs | 84 | seedManagementLists(db,…):4 | Fixture và yêu cầu → assertion | node:crypto | products orders | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/fixtures/quota-worker.mjs | 21 | fail(status,message):8 | Fixture và yêu cầu → assertion | node:worker_threads node:sqlite ../../server/ai/platform-quota.mjs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/helpers.mjs | 109 | testServer(port,extra):7 · call(path,method,body,cookie):38 · stop():68 · stopAsync():69 · platformFixture(server):90 | Fixture và yêu cầu → assertion | node:sqlite ../server/services/password-service.mjs node:crypto node:child_process node:fs node:path | users | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/integration-context.mjs | 31 | integrationContext():3 · get(s,a):11 · all(s,a):12 · run(s,a):13 · now():14 · fail(status,message):15 · tx(fn):16 · owner():27 · rate():28 · products():29 | Fixture và yêu cầu → assertion | node:sqlite ../server/database/migrations.mjs | users products orders | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/integration-management.test.mjs | 374 | input():167 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto ./helpers.mjs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/integrations.test.mjs | 534 | meta(mid,timestamp):26 · zalo(msg_id):42 · signed(channel,data):50 · json():258 · json():293 · get(sql,a):481 · run(sql,a):482 · tx(fn):483 · now():494 · fail(status,message):495 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto node:sqlite node:path ../server/integrations/channels.mjs ../server/services/shipping-service.mjs ../server/integrations/shipping.mjs ./helpers.mjs | customer_chat_messages channel_events ai_usage orders shipments | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/marketing-calendar-ui.spec.ts | 222 | marketing-calendar-ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright ./browser-auth | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/marketing-schedule.test.mjs | 242 | arm(svc,j):6 · seed(ctx,now):8 · destination():68 · ready():69 · publish():70 · destination():109 · ready():110 · publish():111 · clock():117 · clock():134 · destination():153 · ready():154 · publish():155 · clock():161 · destination():191 · ready():192 · publish():193 · ready():225 · publish():226 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto ./integration-context.mjs ../server/services/marketing-schedule-service.mjs | marketing_messages marketing_campaigns marketing_jobs | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/media-ui.spec.ts | 114 | media-ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright node:crypto ./browser-auth | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/media.test.mjs | 473 | upload(bytes,type,auth):34 · image(url,auth):42 · album(p,rows,coverId):47 · get(q,v):77 · all(q,v):78 · run(q,v):79 · now():80 · fail(status,message):81 · tx(fn):82 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto node:fs node:path node:sqlite sharp ./helpers.mjs ../server/database/initialize.mjs ../server/services/media-service.mjs ../scripts/migrate-demo-images.mjs ../server/database/demo-products.mjs | media_assets users products inventory_ledger | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/migration-preservation.test.mjs | 151 | legacy(db,variants):12 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:sqlite node:fs node:path ../server/database/migrations.mjs ../scripts/migration-library.mjs | users sessions products orders conversations schema_migrations | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/native-url.test.mjs | 25 | native-url | Fixture và yêu cầu → assertion | node:test node:assert/strict ../scripts/native-url.mjs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/operations-ui.spec.ts | 138 | operations-ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright node:fs ./browser-auth | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/operations.test.mjs | 489 | get(sql,a):363 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto node:sqlite node:path ./helpers.mjs | inventory_ledger product_costs | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/order-automation.test.mjs | 287 | draft(auth,product,quantity):39 · confirm(x,auth,extra):61 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto ./helpers.mjs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/pagination-ui.spec.ts | 241 | pagination-ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright node:sqlite node:path node:fs ./fixtures/management-lists.mjs ./browser-auth | orders products | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/pagination.test.mjs | 257 | read(path,cookie):46 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:sqlite node:path node:fs ./helpers.mjs ./fixtures/management-lists.mjs | products orders | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/platform-ai-ui.spec.ts | 112 | platform-ai-ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright ./browser-platform | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/platform-ai.test.mjs | 358 | call(shop,path,method,body,cookie):69 · fail(status,message):268 · fail(status,message):347 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:worker_threads node:sqlite node:fs node:path node:crypto ./helpers.mjs ../server/ai/platform-quota.mjs ../server/database/initialize.mjs ../server/database/migrations.mjs | users platform_audit platform_ai_provider_versions platform_ai_reservations schema_migrations ai_usage | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/platform-ui.spec.ts | 72 | platform-ui | Fixture và yêu cầu → assertion | @playwright/test node:sqlite node:path node:crypto @axe-core/playwright ../server/services/password-service.mjs ./browser-auth | users | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/platform.test.mjs | 250 | platform | Fixture và yêu cầu → assertion | node:test node:assert/strict node:path node:sqlite ./helpers.mjs | users ai_config_versions | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/pwa-build.test.mjs | 42 | build(worker):20 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:fs node:path node:child_process | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/pwa-ui.spec.ts | 57 | pwa-ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright node:fs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/recovery.test.mjs | 328 | dbOpen():16 · fail(status,message):227 · post(slug,body):302 · login(slug,password):317 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:sqlite node:crypto node:path ./helpers.mjs ../server/database/initialize.mjs ../server/services/recovery-service.mjs ../server/services/password-service.mjs | password_recovery_requests password_reset_tokens users platform_audit account_access | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/release-and-backup.test.mjs | 183 | release-and-backup | Fixture và yêu cầu → assertion | node:test node:assert/strict node:sqlite node:fs node:path ../scripts/source-package.mjs ../scripts/backup-library.mjs | users orders | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/sales-ui.spec.ts | 151 | sales-ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/sales.test.mjs | 288 | ask(text):241 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:sqlite node:crypto ./helpers.mjs ../server/database/migrations.mjs | users products orders conversations schema_migrations | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/sandbox-providers.test.mjs | 467 | signed(p):23 · success(id,amount):31 · transport():44 · transport(url,init):115 · json():152 · transport(url,init):186 · json():207 · transport():274 · transport(url,init):310 · json():345 · transport(url,init):392 · json():397 · json():405 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto ./integration-context.mjs ../server/services/sandbox-service.mjs ../server/integrations/vnpay.mjs ../server/integrations/ghn.mjs | sandbox_payments orders sandbox_shipments shipments sandbox_refunds | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/telemetry-persistence.test.mjs | 158 | context(path):11 · now():19 · tx(fn):20 · owner():128 · rate():129 · staff():130 · all(sql,args):131 · get():135 · read(id):141 · json(value):146 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:sqlite node:fs node:path node:child_process ../server/database/migrations.mjs ../server/ai/runtime.mjs ../server/routes/ai-control-routes.mjs | users products orders ai_telemetry customer_chat_sessions customer_chat_messages ai_settings | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/tenancy-dev.test.mjs | 75 | tenancy-dev | Fixture và yêu cầu → assertion | node:test node:assert/strict node:path vite ./helpers.mjs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/tenancy-runtime.test.mjs | 410 | req(shop,path,method,body,cookie,more):19 · dbPath(shop):26 · register(shop):59 · sent():127 · start(shop,cookie,signal):214 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto node:sqlite node:path node:fs ./helpers.mjs ../scripts/platform-backup-library.mjs ../server/runtime/data-lock.mjs | channel_events channel_outbound customer_chat_sessions tenant_registry | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/tenancy-ui.spec.ts | 152 | login(slug):49 | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright node:crypto ./browser-platform | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/tenancy.test.mjs | 530 | call(shop,path,method,body,cookie,extra):12 · create(slug):50 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto node:zlib node:sqlite node:path node:fs ./helpers.mjs ../server/runtime/tenant-pool.mjs | users orders | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/test_source_package.py | 63 | test_source_package | Fixture và yêu cầu → assertion | — | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/ui-refinement.spec.ts | 45 | ui-refinement | Fixture và yêu cầu → assertion | @playwright/test ./browser-auth | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/ui.spec.ts | 288 | ui | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright node:fs ./browser-auth | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/upgrade-ui.spec.ts | 284 | seedCart(page,quantity):4 · fillDelivery(page):24 | Fixture và yêu cầu → assertion | @playwright/test @axe-core/playwright | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/vietnamese-chat.test.mjs | 112 | detail():27 · ask(text):29 | Fixture và yêu cầu → assertion | node:test node:assert/strict node:crypto ./helpers.mjs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| tests/vietnamese-needs.test.mjs | 84 | vietnamese-needs | Fixture và yêu cầu → assertion | node:test node:assert/strict ../server/ai/input.mjs | — | Giữ test, thay địa chỉ ở cụm riêng |
+| vite.config.ts | 16 | vite | Cấu hình/sự kiện → vòng đời ứng dụng | vite @vitejs/plugin-react @tailwindcss/vite | — | Kiểm URL và build |
+
+</details>
+
+<a id="c04"></a>
+
+## Chương 04. Danh sách chức năng Atelier-Fashion
+
+**Cách đọc** — 152 thao tác có mã, phân hệ và vai trò. staff(…) gồm owner và vai trò liệt kê. logged đòi đăng nhập, inboxAccess cho owner và hỗ trợ, returnsStaff cho owner, hỗ trợ và kho, platformOnly tách khỏi owner. Cột giao diện chỉ màn hình có chuỗi đường dẫn hoặc tiền tố liên quan, có thể là liên kết điều hướng, có cả callback máy chủ. Cột DB gồm bảng trực tiếp hoặc nhóm dữ liệu liên quan qua service, không hàm ý ghi vào mọi bảng. Phân loại chức năng kinh doanh kể cả phần chưa có ở [chương 12](#c12). Mức bằng chứng từ B/34, 129 tuyến từng có 2xx trong fixture, 13 chỉ thấy mã khác, 10 chưa quan sát. Các tuyến Sandbox và kênh mô phỏng vẫn là thử nghiệm kể cả khi có 2xx. Chi tiết HTTP ở ch.06.
+
+### S02 · Use case F theo nhóm quyền hiện có
+
+```mermaid
+flowchart LR
+ Guest[Khách] --> Browse([Tìm mẫu và chọn biến thể])
+ Guest --> Quote([Báo giá và đặt COD])
+ Guest --> Chat([Tư vấn])
+ Buyer[Thành viên] --> Quote
+ Buyer --> Own([Đơn của tôi và consent])
+ Support[Hỗ trợ] --> Inbox([Nhận chat và xử lý đơn])
+ Warehouse[Kho] --> Stock([Xuất nhập và giao nhận])
+ Owner[Chủ shop] --> Stock
+ Owner --> Inbox
+ Owner --> Manage([Giá, chi phí và marketing])
+ Admin[Quản trị F] --> Platform([Shop, khóa và provider])
+```
+
+| ID | Chức năng ngoài tuyến | Vai trò | Giao diện | API | Module | Dữ liệu | Trạng thái | Bằng chứng |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| U01 | Giỏ web | Khách | Cart | A001 lúc báo giá | AppProvider | localStorage | Có mã | src/app/AppProvider.tsx |
+| U02 | Hiển thị gallery | Khách | ProductDetail | A129–130 | ProductGallery | album | Có mã UI | src/features/media/ProductGallery.tsx |
+| U03 | Ngoại tuyến | Khách | offline | — | sw | cache | Có mã, chưa kiểm offline lần này | public/sw.js |
+| U04 | Vỏ Android và iOS | Khách | WebView | dùng web | Capacitor | host | Chưa kiểm thiết bị | capacitor.config.ts |
+| U05 | Backup đa shop | Vận hành | CLI | — | platform-backup | DB và media | Có công cụ | scripts/platform-backup.mjs |
+| U06 | Gói SaaS như N | Platform | — | — | — | — | Chưa tìm thấy | CF32 |
+| U07 | Giao dịch provider thật trọn vòng | Owner | IntegrationStatus | A074–078 | sandbox | sandbox_* | Chưa nghiệm thu | B/33 |
+
+<details><summary>A001–A152 · kiểm kê thao tác theo vai trò</summary>
+
+| ID | Chức năng | Vai trò hoặc chốt truy cập | Giao diện | API | Module và dòng | Database liên quan | Trạng thái | Bằng chứng |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A001 | Báo giá giỏ | actor shop / guest | Store.tsx | POST /api/checkout/quote | server/routes/checkout-routes.mjs:6 | checkout_quotes, orders, inventory_ledger | Đã quan sát 2xx | B/34 A001 |
+| A002 | Tra lần đặt theo khóa | actor shop / guest | Store.tsx | GET /api/checkout/requests/:idempotencyKey | server/routes/checkout-routes.mjs:10 | checkout_quotes, orders, inventory_ledger | Đã quan sát 2xx | B/34 A002 |
+| A003 | Liệt kê đơn guest | guest cookie | Store.tsx | GET /api/guest/orders | server/routes/checkout-routes.mjs:32 | orders, order_metadata | Đã quan sát 2xx | B/34 A003 |
+| A004 | Vận đơn guest | guest cookie | Shipping.tsx | GET /api/guest/orders/:id/shipment | server/routes/checkout-routes.mjs:41 | orders, order_metadata, shipments | Đã quan sát 2xx | B/34 A004 |
+| A005 | Tình trạng dịch vụ | kiểm trong handler / công khai | AppProvider.tsx | GET /api/health | server/routes/auth-routes.mjs:40 | users, settings | Đã quan sát 2xx | B/34 A005 |
+| A006 | Đăng nhập | kiểm trong handler / công khai | App.tsx, ChangePassword.tsx, CreateShop.tsx, Account.tsx, Auth.tsx, Manage.tsx, PasswordRecovery.tsx, Platform.tsx | POST /api/login | server/routes/auth-routes.mjs:88 | users, sessions, account_access | Đã quan sát 2xx | B/34 A006 |
+| A007 | Đăng xuất | kiểm trong handler / công khai | App.tsx, Manage.tsx, Platform.tsx | POST /api/logout | server/routes/auth-routes.mjs:110 | sessions | Đã quan sát 2xx | B/34 A007 |
+| A008 | Xem sử dụng AI shop | ctx.owner | AIUsage.tsx | GET /api/manage/ai-control | server/routes/ai-control-routes.mjs:91 | ai_usage | Đã quan sát 2xx | B/34 A008 |
+| A009 | Phân tích shop | ctx.owner | Dashboard, Reports | GET /api/manage/analytics | server/routes/ai-control-routes.mjs:253 | orders, order_financials | Đã quan sát 2xx | B/34 A009 |
+| A010 | Tra audit | ctx.owner | AuditOperations | GET /api/manage/audit | server/routes/operations-routes.mjs:145 | ai_audit_logs | Đã quan sát 2xx | B/34 A010 |
+| A011 | Trạng thái kênh | ctx.owner | Inbox | GET /api/manage/channels | server/routes/channel-routes.mjs:99 | channel_events | Đã quan sát 2xx | B/34 A011 |
+| A012 | Chat quản trị | ctx.owner | Chat.tsx | POST /api/manage/chat | server/routes/owner-chat.mjs:11 | conversations, messages | Đã quan sát 2xx | B/34 A012 |
+| A013 | Danh sách chat quản trị | owner | Chat.tsx | GET /api/manage/conversations | server/routes/shop-management-routes.mjs:56 | conversations | Đã quan sát 2xx | B/34 A013 |
+| A014 | Nội dung chat quản trị | owner | Chat.tsx | GET /api/manage/conversations/:id | server/routes/shop-management-routes.mjs:64 | conversations, messages | Chưa có bằng chứng HTTP 2xx | B/34 A014 |
+| A015 | Danh sách khách | owner | Customers | GET /api/manage/customers | server/routes/shop-management-routes.mjs:29 | users, sessions, account_access | Đã quan sát 2xx | B/34 A015 |
+| A016 | Báo cáo tài chính | ctx.owner | FinanceOperations | GET /api/manage/financial-report | server/routes/operations-routes.mjs:142 | orders, order_financials | Đã quan sát 2xx | B/34 A016 |
+| A017 | Hộp thư | inboxAccess | Inbox.tsx | GET /api/manage/inbox | server/routes/ai-control-routes.mjs:112 | users, customer_chat_messages, customer_chat_sessions, ai_settings | Đã quan sát 2xx | B/34 A017 |
+| A018 | Chi tiết hội thoại | inboxAccess | Inbox.tsx | GET /api/manage/inbox/:id | server/routes/ai-control-routes.mjs:131 | customer_chat_sessions, ai_settings, customer_chat_messages, conversation_assignments, orders, order_metadata | Đã quan sát 2xx | B/34 A018 |
+| A019 | Xử lý phân công | inboxAccess | Inbox.tsx | PATCH /api/manage/inbox/:id | server/routes/ai-control-routes.mjs:162 | customer_chat_sessions, conversation_assignments | Đã quan sát 2xx | B/34 A019 |
+| A020 | Trả lời thủ công | inboxAccess | Inbox.tsx | POST /api/manage/inbox/:id/reply | server/routes/ai-control-routes.mjs:212 | customer_chat_sessions, customer_chat_messages | Đã quan sát 2xx | B/34 A020 |
+| A021 | Trạng thái tích hợp | ctx.owner | IntegrationStatus | GET /api/manage/integrations | server/routes/sandbox-routes.mjs:5 | Cấu hình tích hợp | Đã quan sát 2xx | B/34 A021 |
+| A022 | Điều chỉnh kho | warehouse | StockOperations.tsx | POST /api/manage/inventory-adjustments | server/routes/operations-routes.mjs:100 | products, inventory_ledger | Đã quan sát 2xx | B/34 A022 |
+| A023 | Sổ kho | warehouse | StockOperations.tsx | GET /api/manage/inventory-ledger | server/routes/operations-routes.mjs:103 | inventory_ledger | Đã quan sát 2xx | B/34 A023 |
+| A024 | Kho phân trang | ctx.staff("warehouse") | Products / Inventory | GET /api/manage/inventory/page | server/routes/list-routes.mjs:26 | products, inventory_ledger | Đã quan sát 2xx | B/34 A024 |
+| A025 | Tri thức shop | ctx.staff("support") | KnowledgePanel | GET /api/manage/knowledge | server/routes/knowledge-routes.mjs:14 | product_knowledge, shop_knowledge | Đã quan sát 2xx | B/34 A025 |
+| A026 | Danh sách nội dung | ctx.owner | Marketing.tsx | GET /api/manage/marketing | server/routes/marketing-routes.mjs:78 | marketing_messages | Đã quan sát 2xx | B/34 A026 |
+| A027 | Tạo nội dung | ctx.owner | Marketing.tsx | POST /api/manage/marketing | server/routes/marketing-routes.mjs:85 | marketing_messages, marketing_jobs, marketing_campaigns | Đã quan sát 2xx | B/34 A027 |
+| A028 | Xóa nội dung | ctx.owner | Marketing.tsx | DELETE /api/manage/marketing/:id | server/routes/marketing-routes.mjs:152 | marketing_messages, marketing_jobs, marketing_dispatches | Đã quan sát 2xx | B/34 A028 |
+| A029 | Sửa nội dung | ctx.owner | Marketing.tsx | PATCH /api/manage/marketing/:id | server/routes/marketing-routes.mjs:90 | marketing_messages | Đã quan sát 2xx | B/34 A029 |
+| A030 | Xem lịch | ctx.owner | Marketing.tsx, MarketingCalendar.tsx | GET /api/manage/marketing/calendar | server/routes/marketing-schedule-routes.mjs:53 | marketing_messages, marketing_jobs, marketing_campaigns | Đã quan sát 2xx | B/34 A030 |
+| A031 | Duyệt công bố | ctx.owner | FacebookPublishing.tsx, Marketing.tsx, MarketingCalendar.tsx | POST /api/manage/marketing/calendar/:id/approve-publication | server/routes/marketing-schedule-routes.mjs:26 | marketing_messages, marketing_jobs, marketing_campaigns | Chưa có bằng chứng HTTP 2xx | B/34 A031 |
+| A032 | Điều khiển lịch | ctx.owner | FacebookPublishing.tsx, Marketing.tsx, MarketingCalendar.tsx | POST /api/manage/marketing/calendar/:id/control | server/routes/marketing-schedule-routes.mjs:59 | marketing_messages, marketing_jobs, marketing_campaigns | Đã quan sát 2xx | B/34 A032 |
+| A033 | Sự kiện lịch | ctx.owner | FacebookPublishing.tsx, Marketing.tsx, MarketingCalendar.tsx | GET /api/manage/marketing/calendar/:id/events | server/routes/marketing-schedule-routes.mjs:65 | marketing_job_events | Đã quan sát 2xx | B/34 A033 |
+| A034 | Chỉ số bài | ctx.owner | FacebookPublishing.tsx, Marketing.tsx, MarketingCalendar.tsx | POST /api/manage/marketing/calendar/:id/metrics | server/routes/marketing-schedule-routes.mjs:42 | marketing_post_metrics | Chưa có bằng chứng HTTP 2xx | B/34 A034 |
+| A035 | Đối chiếu bài | ctx.owner | FacebookPublishing.tsx, Marketing.tsx, MarketingCalendar.tsx | POST /api/manage/marketing/calendar/:id/reconcile | server/routes/marketing-schedule-routes.mjs:34 | marketing_jobs | Chưa có bằng chứng HTTP 2xx | B/34 A035 |
+| A036 | Liệt kê chiến dịch | ctx.owner | DirectMarketing.tsx, Marketing.tsx, MarketingCalendar.tsx | GET /api/manage/marketing/campaigns | server/routes/marketing-schedule-routes.mjs:68 | marketing_campaigns | Đã quan sát 2xx | B/34 A036 |
+| A037 | Tạo chiến dịch | ctx.owner | DirectMarketing.tsx, Marketing.tsx, MarketingCalendar.tsx | POST /api/manage/marketing/campaigns | server/routes/marketing-schedule-routes.mjs:75 | marketing_campaigns | Đã quan sát 2xx | B/34 A037 |
+| A038 | Sửa chiến dịch | ctx.owner | Marketing.tsx, MarketingCalendar.tsx | PATCH /api/manage/marketing/campaigns/:id | server/routes/marketing-schedule-routes.mjs:99 | marketing_campaigns, marketing_jobs, marketing_deliveries, marketing_dispatches, marketing_job_events | Đã quan sát 2xx | B/34 A038 |
+| A039 | Kênh tiếp thị | ctx.owner | Marketing.tsx, MarketingCalendar.tsx | GET /api/manage/marketing/channels | server/routes/marketing-schedule-routes.mjs:50 | Cấu hình kênh | Đã quan sát 2xx | B/34 A039 |
+| A040 | Danh sách gửi trực tiếp | ctx.owner | DirectMarketing.tsx, Marketing.tsx | GET /api/manage/marketing/direct | server/routes/direct-marketing-routes.mjs:87 | marketing_dispatches, marketing_deliveries | Đã quan sát 2xx | B/34 A040 |
+| A041 | Lập lượt gửi | ctx.owner | DirectMarketing.tsx, Marketing.tsx | POST /api/manage/marketing/direct | server/routes/direct-marketing-routes.mjs:93 | marketing_dispatches, marketing_deliveries | Chưa có bằng chứng HTTP 2xx | B/34 A041 |
+| A042 | Xử lý lần gửi chưa rõ | ctx.owner | DirectMarketing.tsx, Marketing.tsx | POST /api/manage/marketing/direct-deliveries/:id/close-unknown | server/routes/direct-marketing-routes.mjs:17 | marketing_deliveries, marketing_delivery_reviews | Chưa có bằng chứng HTTP 2xx | B/34 A042 |
+| A043 | Chi tiết lượt gửi | ctx.owner | DirectMarketing.tsx, Marketing.tsx | GET /api/manage/marketing/direct/:id | server/routes/direct-marketing-routes.mjs:90 | marketing_dispatches, marketing_deliveries | Chưa có bằng chứng HTTP 2xx | B/34 A043 |
+| A044 | Duyệt lượt gửi | ctx.owner | DirectMarketing.tsx, Marketing.tsx | POST /api/manage/marketing/direct/:id/approve | server/routes/direct-marketing-routes.mjs:99 | marketing_dispatches, marketing_deliveries | Chưa có bằng chứng HTTP 2xx | B/34 A044 |
+| A045 | Điều khiển gửi | ctx.owner | DirectMarketing.tsx, Marketing.tsx | POST /api/manage/marketing/direct/:id/control | server/routes/direct-marketing-routes.mjs:102 | marketing_dispatches, marketing_deliveries | Chưa có bằng chứng HTTP 2xx | B/34 A045 |
+| A046 | Danh sách kênh trực tiếp | ctx.owner | DirectMarketing.tsx, Marketing.tsx | GET /api/manage/marketing/direct/channels | server/routes/direct-marketing-routes.mjs:60 | Cấu hình kênh | Đã quan sát 2xx | B/34 A046 |
+| A047 | Xác minh kênh | ctx.owner | DirectMarketing.tsx, Marketing.tsx | POST /api/manage/marketing/direct/channels/:channel/verify | server/routes/direct-marketing-routes.mjs:63 | Cấu hình kênh | Chưa có bằng chứng HTTP 2xx | B/34 A047 |
+| A048 | Danh sách người nhận | ctx.owner | DirectMarketing.tsx, Marketing.tsx | GET /api/manage/marketing/direct/recipients | server/routes/direct-marketing-routes.mjs:82 | marketing_identities, marketing_consent_events | Đã quan sát 2xx | B/34 A048 |
+| A049 | Kiểm tra Facebook | ctx.owner | FacebookPublishing | POST /api/manage/marketing/facebook/verify | server/routes/marketing-schedule-routes.mjs:20 | Cấu hình Page | Chưa có bằng chứng HTTP 2xx | B/34 A049 |
+| A050 | Gợi ý nội dung | ctx.owner | Marketing.tsx | POST /api/manage/marketing/generate | server/routes/marketing-routes.mjs:178 | marketing_messages, marketing_jobs, marketing_campaigns | Đã quan sát 2xx | B/34 A050 |
+| A051 | Lập lịch | ctx.owner | Marketing.tsx, MarketingCalendar.tsx | POST /api/manage/marketing/schedule | server/routes/marketing-schedule-routes.mjs:56 | marketing_messages, marketing_jobs, marketing_campaigns | Đã quan sát 2xx | B/34 A051 |
+| A052 | Đề xuất lịch | ctx.owner | Marketing.tsx, MarketingCalendar.tsx | POST /api/manage/marketing/suggest-schedule | server/routes/marketing-planning-route.mjs:7 | marketing_jobs | Đã quan sát 2xx | B/34 A052 |
+| A053 | Gỡ media | ctx.owner | AlbumEditor | DELETE /api/manage/media/:file | server/routes/media-routes.mjs:38 | media_assets, product_images | Đã quan sát 2xx | B/34 A053 |
+| A054 | Xem tài chính đơn | ctx.owner | FinanceOperations.tsx | GET /api/manage/order-financials/:id | server/routes/operations-routes.mjs:119 | order_financials | Đã quan sát 2xx | B/34 A054 |
+| A055 | Cập nhật tài chính đơn | ctx.owner | FinanceOperations.tsx | PUT /api/manage/order-financials/:id | server/routes/operations-routes.mjs:130 | order_financials | Đã quan sát 2xx | B/34 A055 |
+| A056 | So bất nhất đơn | returnsStaff | ReturnOperations | GET /api/manage/order-inconsistencies | server/routes/shipping-routes.mjs:20 | orders, order_metadata | Đã quan sát 2xx | B/34 A056 |
+| A057 | Danh sách đơn quản trị | staff("support", "warehouse") | FinanceOperations.tsx, ReturnOperations.tsx | GET /api/manage/orders | server/routes/checkout-routes.mjs:60 | orders, order_metadata | Đã quan sát 2xx | B/34 A057 |
+| A058 | Đổi trạng thái đơn | staff("support") | ReturnOperations.tsx, Orders.tsx | PATCH /api/manage/orders/:id | server/routes/checkout-routes.mjs:63 | orders, inventory_ledger | Đã quan sát 2xx | B/34 A058 |
+| A059 | Xem trả hàng | returnsStaff | ReturnOperations | GET /api/manage/orders/:id/returns | server/routes/shipping-routes.mjs:9 | order_returns | Đã quan sát 2xx | B/34 A059 |
+| A060 | Ghi yêu cầu trả | returnsStaff | ReturnOperations | POST /api/manage/orders/:id/returns | server/routes/shipping-routes.mjs:12 | order_returns | Đã quan sát 2xx | B/34 A060 |
+| A061 | Xuất đơn CSV | ctx.owner | ReturnOperations.tsx, Orders.tsx, Reports.tsx | GET /api/manage/orders/export | server/routes/list-routes.mjs:9 | orders | Chưa có bằng chứng HTTP 2xx | B/34 A061 |
+| A062 | Đơn theo trang | ctx.staff("support", "warehouse") | ReturnOperations.tsx, Orders.tsx | GET /api/manage/orders/page | server/routes/list-routes.mjs:29 | orders, order_metadata | Đã quan sát 2xx | B/34 A062 |
+| A063 | Sản phẩm nội bộ | staff("warehouse") | StockOperations.tsx, Marketing.tsx, Products.tsx | GET /api/manage/products | server/routes/catalog-routes.mjs:10 | products, product_images | Đã quan sát 2xx | B/34 A063 |
+| A064 | Tạo sản phẩm | owner | StockOperations.tsx, Marketing.tsx, Products.tsx | POST /api/manage/products | server/routes/catalog-routes.mjs:41 | products, inventory_ledger | Đã quan sát 2xx | B/34 A064 |
+| A065 | Sửa sản phẩm | owner | AlbumEditor.tsx, Products.tsx | PUT /api/manage/products/:id | server/routes/catalog-routes.mjs:83 | products, inventory_ledger | Đã quan sát 2xx | B/34 A065 |
+| A066 | Đọc album | ctx.owner | AlbumEditor.tsx, Products.tsx | GET /api/manage/products/:id/images | server/routes/media-routes.mjs:30 | products, product_images, media_assets | Đã quan sát 2xx | B/34 A066 |
+| A067 | Lưu album | ctx.owner | AlbumEditor.tsx, Products.tsx | PUT /api/manage/products/:id/images | server/routes/media-routes.mjs:35 | media_assets, product_images | Đã quan sát 2xx | B/34 A067 |
+| A068 | Chỉnh tồn mẫu | staff("warehouse") | AlbumEditor.tsx, Products.tsx | PATCH /api/manage/products/:id/stock | server/routes/catalog-routes.mjs:144 | products, inventory_ledger | Đã quan sát 2xx | B/34 A068 |
+| A069 | Sản phẩm theo trang | ctx.staff("warehouse") | AlbumEditor.tsx, Products.tsx | GET /api/manage/products/page | server/routes/list-routes.mjs:23 | products, product_images | Đã quan sát 2xx | B/34 A069 |
+| A070 | Danh sách phiếu nhập | warehouse | StockOperations.tsx | GET /api/manage/purchase-receipts | server/routes/operations-routes.mjs:76 | purchase_receipts, suppliers | Đã quan sát 2xx | B/34 A070 |
+| A071 | Lập phiếu nhập | warehouse | StockOperations.tsx | POST /api/manage/purchase-receipts | server/routes/operations-routes.mjs:88 | suppliers, purchase_receipts | Đã quan sát 2xx | B/34 A071 |
+| A072 | Xác nhận nhập | warehouse | StockOperations.tsx | POST /api/manage/purchase-receipts/:id/confirm | server/routes/operations-routes.mjs:91 | purchase_receipts, product_costs, inventory_ledger | Đã quan sát 2xx | B/34 A072 |
+| A073 | Nhận hàng trả | warehouse | ReturnOperations.tsx | POST /api/manage/returns/:id/receive | server/routes/shipping-routes.mjs:17 | order_returns, inventory_ledger | Đã quan sát 2xx | B/34 A073 |
+| A074 | Ước phí GHN thử | ctx.owner | Sandbox / handler | POST /api/manage/sandbox/ghn/fee | server/routes/sandbox-routes.mjs:37 | Tính phí thử | Chưa có bằng chứng HTTP 2xx | B/34 A074 |
+| A075 | Tạo vận đơn thử | ctx.owner | Sandbox / handler | POST /api/manage/sandbox/ghn/shipments | server/routes/sandbox-routes.mjs:44 | sandbox_shipments | Chưa có bằng chứng HTTP 2xx | B/34 A075 |
+| A076 | Lịch sử Sandbox | ctx.owner | Sandbox / handler | GET /api/manage/sandbox/history | server/routes/sandbox-routes.mjs:8 | sandbox_payments, sandbox_refunds, sandbox_shipments | Đã quan sát 2xx | B/34 A076 |
+| A077 | Tạo yêu cầu thanh toán thử | ctx.owner | Sandbox / handler | POST /api/manage/sandbox/vnpay/intents | server/routes/sandbox-routes.mjs:23 | sandbox_payments | Chưa có bằng chứng HTTP 2xx | B/34 A077 |
+| A078 | Hoàn thử | ctx.owner | Sandbox / handler | POST /api/manage/sandbox/vnpay/refunds | server/routes/sandbox-routes.mjs:30 | sandbox_payments, sandbox_refunds | Chưa có bằng chứng HTTP 2xx | B/34 A078 |
+| A079 | Lưu cấu hình shop | owner | SettingsPage.tsx | PATCH /api/manage/settings | server/routes/shop-management-routes.mjs:49 | settings | Đã quan sát 2xx | B/34 A079 |
+| A080 | Danh sách giao hàng | warehouse | Shipping.tsx | GET /api/manage/shipments | server/routes/shipping-routes.mjs:26 | orders, shipments | Đã quan sát 2xx | B/34 A080 |
+| A081 | Cập nhật giao hàng | warehouse | Shipping.tsx | PATCH /api/manage/shipments/:id | server/routes/shipping-routes.mjs:36 | shipments, shipment_events | Đã quan sát 2xx | B/34 A081 |
+| A082 | Lấy nhãn | ctx.owner | Shipping.tsx | POST /api/manage/shipments/:id/label | server/routes/shipping-routes.mjs:51 | orders, shipments | Chưa có bằng chứng HTTP 2xx | B/34 A082 |
+| A083 | In phiếu đóng gói | warehouse | Shipping.tsx | GET /api/manage/shipments/:id/packing-slip | server/routes/shipping-routes.mjs:39 | orders, order_metadata, shipments | Đã quan sát 2xx | B/34 A083 |
+| A084 | Đọc chính sách vận chuyển | ctx.owner | FeeOperations | GET /api/manage/shipping-policy | server/routes/operations-routes.mjs:113 | settings | Đã quan sát 2xx | B/34 A084 |
+| A085 | Lưu chính sách vận chuyển | ctx.owner | FeeOperations | PUT /api/manage/shipping-policy | server/routes/operations-routes.mjs:116 | settings | Đã quan sát 2xx | B/34 A085 |
+| A086 | Danh sách nhân viên | ctx.owner | StaffOperations.tsx | GET /api/manage/staff | server/routes/operations-routes.mjs:15 | users | Đã quan sát 2xx | B/34 A086 |
+| A087 | Gán vai trò | ctx.owner | StaffOperations.tsx | POST /api/manage/staff | server/routes/operations-routes.mjs:22 | users, password_reset_tokens | Đã quan sát 2xx | B/34 A087 |
+| A088 | Tóm tắt shop | owner | Dashboard.tsx, Reports.tsx | GET /api/manage/summary | server/routes/shop-management-routes.mjs:5 | orders, order_financials | Đã quan sát 2xx | B/34 A088 |
+| A089 | Danh sách NCC | warehouse | StockOperations.tsx | GET /api/manage/suppliers | server/routes/operations-routes.mjs:63 | suppliers | Đã quan sát 2xx | B/34 A089 |
+| A090 | Tạo NCC | warehouse | StockOperations.tsx | POST /api/manage/suppliers | server/routes/operations-routes.mjs:73 | suppliers | Đã quan sát 2xx | B/34 A090 |
+| A091 | Tải ảnh lên | ctx.owner | AlbumEditor, Marketing | POST /api/manage/uploads | server/routes/media-routes.mjs:5 | media_assets, users, sessions, account_access | Đã quan sát 2xx | B/34 A091 |
+| A092 | Ngừng nhận | link/token | App.tsx, MarketingIdentity.tsx | POST /api/marketing/unsubscribe | server/routes/direct-marketing-routes.mjs:55 | marketing_identities, marketing_consent_events | Chưa có bằng chứng HTTP 2xx | B/34 A092 |
+| A093 | Xác minh email | link/token | App.tsx, MarketingIdentity.tsx | POST /api/marketing/verify-email | server/routes/direct-marketing-routes.mjs:50 | marketing_identity_challenges, marketing_identities | Chưa có bằng chứng HTTP 2xx | B/34 A093 |
+| A094 | Xem phiên | kiểm trong handler / công khai | AppProvider.tsx | GET /api/me | server/routes/auth-routes.mjs:50 | users, sessions, account_access | Đã quan sát 2xx | B/34 A094 |
+| A095 | Xem consent | ctx.logged | MarketingConsent.tsx | GET /api/me/marketing-consents | server/routes/marketing-schedule-routes.mjs:168 | marketing_consent_events | Đã quan sát 2xx | B/34 A095 |
+| A096 | Sửa consent | ctx.logged | MarketingConsent.tsx | POST /api/me/marketing-consents | server/routes/marketing-schedule-routes.mjs:183 | marketing_consent_events | Đã quan sát 2xx | B/34 A096 |
+| A097 | Xem định danh kênh | ctx.logged | MarketingIdentity.tsx | GET /api/me/marketing-identities | server/routes/direct-marketing-routes.mjs:23 | marketing_identities, marketing_consent_events | Đã quan sát 2xx | B/34 A097 |
+| A098 | Rút liên kết kênh | ctx.logged | MarketingIdentity.tsx | DELETE /api/me/marketing-identities/:id | server/routes/direct-marketing-routes.mjs:47 | marketing_identities, marketing_consent_events | Đã quan sát 2xx | B/34 A098 |
+| A099 | Thử thách liên kết | ctx.logged | MarketingIdentity.tsx | POST /api/me/marketing-identities/challenge | server/routes/direct-marketing-routes.mjs:35 | marketing_identity_challenges | Đã quan sát 2xx | B/34 A099 |
+| A100 | Đơn thành viên | logged | App.tsx, Account.tsx, MarketingIdentity.tsx, SalesChat.tsx, SalesCheckout.tsx, Store.tsx | GET /api/my-orders | server/routes/checkout-routes.mjs:24 | orders | Đã quan sát 2xx | B/34 A100 |
+| A101 | Vận đơn thành viên | ctx.logged | Shipping | GET /api/my-orders/:id/shipment | server/routes/shipping-routes.mjs:66 | orders, shipments | Đã quan sát 2xx | B/34 A101 |
+| A102 | Đặt hàng | actor shop / guest | Store.tsx | POST /api/orders | server/routes/checkout-routes.mjs:16 | checkout_quotes, orders, inventory_ledger | Đã quan sát 2xx | B/34 A102 |
+| A103 | Đổi mật khẩu | logged | ChangePassword.tsx | POST /api/password | server/routes/auth-routes.mjs:119 | users, sessions, password_reset_tokens | Đã quan sát 2xx | B/34 A103 |
+| A104 | Yêu cầu đặt lại | kiểm trong handler / công khai | PasswordRecovery.tsx | POST /api/password/forgot | server/routes/auth-routes.mjs:154 | password_recovery_requests, users | Đã quan sát 2xx | B/34 A104 |
+| A105 | Hoàn tất đặt lại | link/token | PasswordRecovery.tsx | POST /api/password/reset | server/routes/auth-routes.mjs:167 | password_reset_tokens, users, sessions | Đã quan sát 2xx | B/34 A105 |
+| A106 | Tổng quan platform | platformOnly | Platform.tsx | GET /api/platform | server/routes/platform-routes.mjs:97 | platform_audit, users | Đã quan sát 2xx | B/34 A106 |
+| A107 | Tài khoản platform quản lý | platformOnly | Platform.tsx | GET /api/platform/accounts | server/routes/platform-routes.mjs:110 | users, account_access | Đã quan sát 2xx | B/34 A107 |
+| A108 | Đổi trạng thái tài khoản | platformOnly | PasswordSupport.tsx, Platform.tsx | PATCH /api/platform/accounts/:id | server/routes/platform-routes.mjs:130 | users, account_access, sessions | Đã quan sát 2xx | B/34 A108 |
+| A109 | Hỗ trợ khôi phục | platformOnly | PasswordSupport | POST /api/platform/accounts/:id/password-recovery | server/routes/platform-routes.mjs:33 | users, password_reset_tokens, password_recovery_requests | Đã quan sát 2xx | B/34 A109 |
+| A110 | Xem ngân sách AI | platformOnly | ProviderSettings.tsx | GET /api/platform/ai-budget | server/routes/platform-ai-routes.mjs:45 | platform_ai_budget, platform_ai_reservations | Đã quan sát 2xx | B/34 A110 |
+| A111 | Sửa ngân sách AI | platformOnly | ProviderSettings.tsx | PUT /api/platform/ai-budget | server/routes/platform-ai-routes.mjs:48 | platform_ai_budget | Đã quan sát 2xx | B/34 A111 |
+| A112 | Kiểm soát AI nền tảng | ctx.platform | Platform | GET /api/platform/ai-control | server/routes/ai-control-routes.mjs:21 | ai_usage, customer_chat_sessions, order_metadata, ai_audit_logs, ai_tool_executions | Đã quan sát 2xx | B/34 A112 |
+| A113 | Tri thức nền tảng | ctx.platform | KnowledgePanel | GET /api/platform/knowledge | server/routes/knowledge-routes.mjs:17 | product_knowledge, shop_knowledge | Đã quan sát 2xx | B/34 A113 |
+| A114 | Tạo chủ shop | platformOnly | Platform.tsx | POST /api/platform/owners | server/routes/platform-routes.mjs:121 | users, platform_audit | Đã quan sát 2xx | B/34 A114 |
+| A115 | Hàng đợi khôi phục | platformOnly | PasswordSupport.tsx | GET /api/platform/password-recovery | server/routes/platform-routes.mjs:19 | password_recovery_requests, users | Đã quan sát 2xx | B/34 A115 |
+| A116 | Xem provider | platformOnly | Platform | GET /api/platform/provider | server/routes/platform-ai-routes.mjs:27 | platform_ai_providers | Đã quan sát 2xx | B/34 A116 |
+| A117 | Cấu hình provider | platformOnly | Platform | PUT /api/platform/provider | server/routes/platform-ai-routes.mjs:28 | platform_ai_providers, platform_ai_provider_versions | Đã quan sát 2xx | B/34 A117 |
+| A118 | Cập nhật shop mặc định | platformOnly | Platform | PATCH /api/platform/shop | server/routes/platform-routes.mjs:148 | platform_shop | Đã quan sát 2xx | B/34 A118 |
+| A119 | Danh sách shop | platformOnly | CreateShop.tsx, ShopDirectory.tsx | GET /api/platform/shops | server/routes/tenant-routes.mjs:39 | tenant_registry | Đã quan sát 2xx | B/34 A119 |
+| A120 | Tạo shop | platformOnly | CreateShop.tsx, ShopDirectory.tsx | POST /api/platform/shops | server/routes/tenant-routes.mjs:69 | tenant_registry, platform_audit | Đã quan sát 2xx | B/34 A120 |
+| A121 | Cập nhật shop | platformOnly | ShopDirectory.tsx, Platform.tsx | PATCH /api/platform/shops/:id | server/routes/tenant-routes.mjs:89 | tenant_registry, platform_audit | Đã quan sát 2xx | B/34 A121 |
+| A122 | Xem AI từng shop | platformOnly | ShopDirectory.tsx, Platform.tsx | GET /api/platform/shops/:id/ai-control | server/routes/tenant-routes.mjs:110–158 | ai_settings, ai_usage | Đã quan sát 2xx | B/34 A122 |
+| A123 | Cấu hình AI shop | platformOnly | ShopDirectory.tsx, Platform.tsx | PUT /api/platform/shops/:id/ai-control/settings | server/routes/tenant-routes.mjs:110–158 | ai_settings, ai_config_versions | Đã quan sát 2xx | B/34 A123 |
+| A124 | Tri thức từng shop | platformOnly | ShopDirectory.tsx, Platform.tsx | GET /api/platform/shops/:id/knowledge | server/routes/tenant-routes.mjs:110–158 | product_knowledge, shop_knowledge | Đã quan sát 2xx | B/34 A124 |
+| A125 | Sửa tri thức sản phẩm | platformOnly | ShopDirectory.tsx, Platform.tsx | PUT /api/platform/shops/:id/knowledge/products/:productId | server/routes/tenant-routes.mjs:110–158 | product_knowledge, shop_knowledge | Chưa có bằng chứng HTTP 2xx | B/34 A125 |
+| A126 | Sửa tri thức shop | platformOnly | ShopDirectory.tsx, Platform.tsx | PUT /api/platform/shops/:id/knowledge/shop | server/routes/tenant-routes.mjs:110–158 | product_knowledge, shop_knowledge | Đã quan sát 2xx | B/34 A126 |
+| A127 | Xem provider shop | platformOnly | ShopDirectory.tsx, Platform.tsx | GET /api/platform/shops/:id/provider | server/routes/platform-ai-routes.mjs:27 | platform_ai_providers | Đã quan sát 2xx | B/34 A127 |
+| A128 | Sửa provider shop | platformOnly | ShopDirectory.tsx, Platform.tsx | PUT /api/platform/shops/:id/provider | server/routes/platform-ai-routes.mjs:28 | platform_ai_providers, platform_ai_provider_versions | Đã quan sát 2xx | B/34 A128 |
+| A129 | Catalog công khai | kiểm trong handler / công khai | SalesChat.tsx, Store.tsx | GET /api/products | server/routes/catalog-routes.mjs:7 | products | Đã quan sát 2xx | B/34 A129 |
+| A130 | Catalog công khai theo trang | kiểm trong handler / công khai | Store.tsx | GET /api/products/page | server/routes/list-routes.mjs:6 | products | Đã quan sát 2xx | B/34 A130 |
+| A131 | Sửa hồ sơ | logged | SettingsPage.tsx, Account.tsx | PATCH /api/profile | server/routes/auth-routes.mjs:145 | users | Đã quan sát 2xx | B/34 A131 |
+| A132 | Đăng ký | kiểm trong handler / công khai | App.tsx, Auth.tsx | POST /api/register | server/routes/auth-routes.mjs:73 | users | Đã quan sát 2xx | B/34 A132 |
+| A133 | Thẻ sản phẩm | kiểm trong handler / công khai | SalesChat.tsx, Store.tsx | GET /api/sales/catalog/:id | server/routes/sales-routes.mjs:87 | products | Đã quan sát 2xx | B/34 A133 |
+| A134 | Chat tư vấn | actor shop / guest | SalesChat.tsx | POST /api/sales/chat | server/routes/sales-routes.mjs:186 | ai_settings, ai_usage, customer_chat_messages, customer_chat_sessions | Đã quan sát 2xx | B/34 A134 |
+| A135 | Cấu hình chat công khai | kiểm trong handler / công khai | SalesChat.tsx | GET /api/sales/config | server/routes/sales-routes.mjs:77 | ai_settings | Đã quan sát 2xx | B/34 A135 |
+| A136 | Danh sách phiên tư vấn | actor shop / guest | SalesChat.tsx | GET /api/sales/conversations | server/routes/sales-routes.mjs:92 | customer_chat_sessions | Đã quan sát 2xx | B/34 A136 |
+| A137 | Tạo phiên tư vấn | actor shop / guest | SalesChat.tsx | POST /api/sales/conversations | server/routes/sales-routes.mjs:105 | customer_chat_sessions | Đã quan sát 2xx | B/34 A137 |
+| A138 | Xóa phiên | actor shop / guest | SalesChat.tsx, SalesCheckout.tsx | DELETE /api/sales/conversations/:id | server/routes/sales-routes.mjs:122 | customer_chat_sessions | Đã quan sát 2xx | B/34 A138 |
+| A139 | Chi tiết phiên | actor shop / guest | SalesChat.tsx, SalesCheckout.tsx | GET /api/sales/conversations/:id | server/routes/sales-routes.mjs:108 | customer_chat_messages | Đã quan sát 2xx | B/34 A139 |
+| A140 | Đọc giỏ chat | actor shop / guest | SalesChat.tsx, SalesCheckout.tsx | GET /api/sales/conversations/:id/cart | server/routes/sales-routes.mjs:142 | customer_chat_sessions | Đã quan sát 2xx | B/34 A140 |
+| A141 | Ghi giỏ chat | actor shop / guest | SalesChat.tsx, SalesCheckout.tsx | PUT /api/sales/conversations/:id/cart | server/routes/sales-routes.mjs:146 | customer_chat_sessions, products | Đã quan sát 2xx | B/34 A141 |
+| A142 | Xác nhận đặt qua chat | actor shop / guest | SalesChat.tsx, SalesCheckout.tsx | POST /api/sales/conversations/:id/confirm-order | server/routes/sales-routes.mjs:165 | order_drafts, orders, inventory_ledger | Đã quan sát 2xx | B/34 A142 |
+| A143 | Chuyển nhân viên | actor shop / guest | SalesChat.tsx, SalesCheckout.tsx | POST /api/sales/conversations/:id/handoff | server/routes/sales-routes.mjs:130 | customer_chat_sessions | Đã quan sát 2xx | B/34 A143 |
+| A144 | Đơn trong hội thoại | actor shop / guest | SalesChat.tsx, SalesCheckout.tsx | GET /api/sales/conversations/:id/orders/:orderId | server/routes/sales-routes.mjs:182 | orders, order_metadata | Đã quan sát 2xx | B/34 A144 |
+| A145 | Soạn đơn qua chat | actor shop / guest | SalesChat.tsx, SalesCheckout.tsx | POST /api/sales/conversations/:id/prepare-order | server/routes/sales-routes.mjs:157 | customer_chat_sessions, customer_chat_messages, order_drafts | Đã quan sát 2xx | B/34 A145 |
+| A146 | Callback GHN thử | provider / callback | Sandbox / handler | POST /api/sandbox/ghn/callback | server/routes/sandbox-routes.mjs:51 | sandbox_shipments, sandbox_shipment_events | Chưa có bằng chứng HTTP 2xx | B/34 A146 |
+| A147 | IPN VNPAY thử | provider / callback | Sandbox / handler | GET /api/sandbox/vnpay/ipn | server/routes/sandbox-routes.mjs:58 | sandbox_payments | Chưa có bằng chứng HTTP 2xx | B/34 A147 |
+| A148 | Return VNPAY thử | provider / callback | Sandbox / handler | GET /api/sandbox/vnpay/return | server/routes/sandbox-routes.mjs:58 | sandbox_payments | Chưa có bằng chứng HTTP 2xx | B/34 A148 |
+| A149 | Khởi tạo | khởi tạo | Auth | POST /api/setup | server/routes/auth-routes.mjs:53 | users | Đã quan sát 2xx | B/34 A149 |
+| A150 | Xác minh Messenger | challenge | IntegrationStatus | GET /api/webhooks/messenger | server/routes/channel-routes.mjs:116 | channel_events, tenant_channel_bindings | Đã quan sát 2xx | B/34 A150 |
+| A151 | Sự kiện Messenger | provider / callback | IntegrationStatus | POST /api/webhooks/messenger | server/routes/channel-routes.mjs:120 | channel_events, tenant_channel_bindings | Đã quan sát 2xx | B/34 A151 |
+| A152 | Sự kiện Zalo | provider / callback | IntegrationStatus | POST /api/webhooks/zalo | server/routes/channel-routes.mjs:120 | channel_events, tenant_channel_bindings | Đã quan sát 2xx | B/34 A152 |
+
+</details>
+
+<a id="c05"></a>
+
+## Chương 05. Cơ sở dữ liệu Atelier-Fashion
+
+server/database/initialize.mjs dùng DatabaseSync của node:sqlite, bật WAL, foreign_keys, khởi tạo bảng gốc và tên shop. server/database/migrations.mjs đặt latestSchemaVersion = 17, đọc schema_migrations, từ chối schema mới hơn rồi chạy các bước bổ sung. demo-products.mjs là nguồn mẫu, không coi seed là hàng thật. scripts/backup-library.mjs, platform-backup-library.mjs, restore.mjs và platform-restore.mjs tách bản lưu shop với bản lưu nền tảng.
+
+Đã đọc metadata SQLite data/shop.sqlite (806.912 byte khi kiểm kê) ở chế độ chỉ đọc immutable, thấy 67 bảng, 470 cột, đối chiếu tên với DDL và B/34. Không đọc dòng nghiệp vụ, không mở bằng initializeDatabase, không xác nhận số migration đã áp dụng, toàn vẹn dữ liệu, số shop khác hoặc khả năng restore. Không thấy WAL đi kèm khi kiểm. Phải lấy snapshot nhất quán gồm media trước trích xuất sau này. SQLite TEXT thường chứa cấu trúc JSON, không suy kiểu từ tên cột.
+
+### S03 · ERD F rút gọn, nét đứt biểu thị liên hệ logic cần kiểm tra
+
+```mermaid
+erDiagram
+ users ||--o{ sessions : user_id
+ users o|--o{ orders : user_id
+ orders ||--o| order_metadata : order_id
+ orders ||--o| order_financials : order_id
+ orders ||--o{ order_returns : order_id
+ orders ||--o| shipments : order_id
+ products ||--o{ product_images : product_id
+ products }o..o{ orders : items_JSON
+ products ||..o{ inventory_ledger : variant_JSON
+ suppliers ||..o{ purchase_receipts : supplier
+ customer_chat_sessions ||..o{ customer_chat_messages : conversation
+ tenant_registry ||..o{ tenant_channel_bindings : shop
+```
+
+Bảng dưới ghi thứ tự khóa, U là unique, I là index thường. Điều kiện CHECK trích tĩnh có thể rút gọn biểu thức lồng nhau. Danh mục cột và kiểu đầy đủ ở ch.15. Quan hệ không có FK, kể cả phần tử JSON, phải kiểm tra ở ứng dụng.
+
+| Bảng | Số cột | PK | FK tham chiếu | Index và cột | CHECK nhận diện |
+| --- | --- | --- | --- | --- | --- |
+| account_access | 2 | user_id | user_id → users.id | U sqlite_autoindex_account_access_1(user_id) | status IN('active','locked') |
+| ai_audit_logs | 7 | id | — | — | — |
+| ai_config_versions | 5 | id | — | — | — |
+| ai_settings | 2 | key | — | U sqlite_autoindex_ai_settings_1(key) | — |
+| ai_telemetry | 4 | id | — | I ai_telemetry_request(request_id) | — |
+| ai_tool_executions | 6 | id | — | — | — |
+| ai_usage | 10 | id | — | I ai_usage_actor_day_kind(actor,day,kind) · I ai_usage_day(day) · U sqlite_autoindex_ai_usage_1(id) | — |
+| channel_events | 9 | channel, event_id | conversation_id → customer_chat_sessions.id | I channel_conversation_event(conversation_id,occurred) · I channel_queue(status,received) · U sqlite_autoindex_channel_events_1(channel,event_id) | — |
+| channel_outbound | 7 | id | conversation_id → customer_chat_sessions.id | U sqlite_autoindex_channel_outbound_1(id) | — |
+| checkout_quotes | 8 | id | order_id → orders.id | I checkout_quote_actor(actor,created) · U sqlite_autoindex_checkout_quotes_2(order_id) · U sqlite_autoindex_checkout_quotes_1(id) | — |
+| conversation_assignments | 5 | id | conversation_id → customer_chat_sessions.id | — | — |
+| conversations | 4 | id | user_id → users.id | U sqlite_autoindex_conversations_1(id) | — |
+| customer_chat_messages | 7 | id | conversation_id → customer_chat_sessions.id | I customer_messages_unread(conversation_id,role,created) · I customer_messages_latest(conversation_id) · I customer_message_history(conversation_id,created) · U sqlite_autoindex_customer_chat_messages_1(id) | role IN('user','assistant','human','system') |
+| customer_chat_sessions | 13 | id | assigned_to → users.id · user_id → users.id | I customer_chat_guest(guest_hash,updated) · I customer_chat_owner(user_id,updated) · U sqlite_autoindex_customer_chat_sessions_2(channel,external_id) · U sqlite_autoindex_customer_chat_sessions_1(id) | human IN(0,1) |
+| inventory_ledger | 11 | id | — | I inventory_ledger_product(product_id,variant_id,id) · U sqlite_autoindex_inventory_ledger_1(idempotency) | balance>=0 |
+| marketing_campaigns | 7 | id | — | U sqlite_autoindex_marketing_campaigns_1(id) | status IN('draft','active','paused','cancelled') |
+| marketing_channel_events | 3 | channel, event_id | — | U sqlite_autoindex_marketing_channel_events_1(channel,event_id) | — |
+| marketing_channel_state | 5 | channel, external_id | — | U sqlite_autoindex_marketing_channel_state_1(channel,external_id) | — |
+| marketing_consent_events | 8 | id | user_id → users.id | I marketing_consent_current(user_id,channel,id) | granted IN(0,1) |
+| marketing_deliveries | 14 | id | consent_id → marketing_consent_events.id · identity_id → marketing_identities.id · dispatch_id → marketing_dispatches.id | U marketing_delivery_receipt(provider_id) · I marketing_delivery_due(status,next_attempt) · U sqlite_autoindex_marketing_deliveries_2(dispatch_id,identity_id) · U sqlite_autoindex_marketing_deliveries_1(id) | status IN('pending','processing','accepted','failed','uncertain','skipped','cancelled') · attempts BETWEEN 0 AND 3 |
+| marketing_delivery_events | 5 | id | delivery_id → marketing_deliveries.id | — | — |
+| marketing_delivery_reviews | 5 | id | actor → users.id · delivery_id → marketing_deliveries.id | — | — |
+| marketing_dispatches | 14 | id | created_by → users.id · approved_by → users.id · campaign_id → marketing_campaigns.id · message_id → marketing_messages.id | U marketing_dispatch_revision(message_id,message_revision,channel) · U sqlite_autoindex_marketing_dispatches_1(id) | channel IN('messenger','zalo','email') · status IN('waiting_configuration','scheduled','paused','cancelled','processing','completed','uncertain') |
+| marketing_identities | 7 | id | user_id → users.id | U marketing_identity_account(user_id,channel) · U sqlite_autoindex_marketing_identities_2(channel,external_id) · U sqlite_autoindex_marketing_identities_1(id) | channel IN('messenger','zalo','email') |
+| marketing_identity_challenges | 7 | token_hash | user_id → users.id | I marketing_challenges_account(user_id,channel,expires_ms) · U sqlite_autoindex_marketing_identity_challenges_1(token_hash) | — |
+| marketing_job_assets | 6 | job_id, attempt, position | job_id → marketing_jobs.id | U sqlite_autoindex_marketing_job_assets_1(job_id,attempt,position) | — |
+| marketing_job_events | 5 | id | job_id → marketing_jobs.id | — | — |
+| marketing_jobs | 20 | id | publication_approved_by → users.id · created_by → users.id · campaign_id → marketing_campaigns.id · message_id → marketing_messages.id | U marketing_provider_post(channel,provider_id) · I marketing_due(status,next_attempt) · U marketing_job_revision(message_id,message_revision) · U sqlite_autoindex_marketing_jobs_1(id) | channel IN('facebook_page','zalo','messenger','email') · status IN('scheduled','paused','cancelled','processing','succeeded','failed','uncertain','waiting_configuration') · attempts BETWEEN 0 AND 3 |
+| marketing_messages | 14 | id | approved_by → users.id · created_by → users.id | I marketing_status(status,updated) · U sqlite_autoindex_marketing_messages_1(id) | status IN('draft','pending_approval','approved','published','publish_error') |
+| marketing_post_metrics | 8 | job_id | job_id → marketing_jobs.id | U sqlite_autoindex_marketing_post_metrics_1(job_id) | — |
+| marketing_unsubscribe_tokens | 3 | token_hash | identity_id → marketing_identities.id | U sqlite_autoindex_marketing_unsubscribe_tokens_1(token_hash) | — |
+| media_assets | 8 | url | — | U sqlite_autoindex_media_assets_1(url) | — |
+| messages | 6 | id | conversation_id → conversations.id | U sqlite_autoindex_messages_1(id) | — |
+| order_drafts | 10 | id | order_id → orders.id · conversation_id → customer_chat_sessions.id | I order_drafts_actor(actor,created) · U sqlite_autoindex_order_drafts_2(order_id) · U sqlite_autoindex_order_drafts_1(id) | — |
+| order_financials | 11 | order_id | recorded_by → users.id · order_id → orders.id | I financials_cod_date(cod_received_at) · U sqlite_autoindex_order_financials_1(order_id) | cogs>=0 · expense>=0 · cod_received>=0 · refund_amount>=0 |
+| order_metadata | 8 | order_id | conversation_id → customer_chat_sessions.id · order_id → orders.id | U sqlite_autoindex_order_metadata_1(order_id) | — |
+| order_returns | 13 | id | order_id → orders.id | I order_returns_order(order_id,created) · U sqlite_autoindex_order_returns_3(receive_key) · U sqlite_autoindex_order_returns_2(idempotency) · U sqlite_autoindex_order_returns_1(id) | status IN('requested','received') |
+| orders | 14 | id | user_id → users.id | I orders_page_status(status,created,id) · I orders_page_created(created,id) · I orders_created_status(created,status) · I orders_completed_at(completed_at) · I orders_status_created(status,created) · U sqlite_autoindex_orders_2(idempotency) · U sqlite_autoindex_orders_1(id) | inventory_released IN(0,1) |
+| password_recovery_requests | 5 | id | user_id → users.id | U password_recovery_pending(user_id) · U sqlite_autoindex_password_recovery_requests_1(id) | status IN('pending','issued','completed') |
+| password_reset_tokens | 7 | token_hash | user_id → users.id | I password_reset_user(user_id,expires) · U sqlite_autoindex_password_reset_tokens_1(token_hash) | — |
+| platform_ai_budget | 3 | id | — | U sqlite_autoindex_platform_ai_budget_1(id) | id='global' · daily_limit>=0 |
+| platform_ai_provider_versions | 7 | id | — | — | — |
+| platform_ai_providers | 8 | shop_id | shop_id → tenant_registry.id | U sqlite_autoindex_platform_ai_providers_1(shop_id) | mode IN('environment','inherit','custom','disabled') |
+| platform_ai_reservations | 8 | id | — | I platform_ai_reservations_day(day,shop_id) · U sqlite_autoindex_platform_ai_reservations_1(id) | reserved>=0 |
+| platform_audit | 6 | id | — | — | — |
+| platform_knowledge_approvals | 4 | target | — | U sqlite_autoindex_platform_knowledge_approvals_1(target) | — |
+| platform_shop | 3 | id | — | U sqlite_autoindex_platform_shop_1(id) | id='default' · status IN('active','locked') |
+| product_costs | 5 | product_id, variant_id | receipt_id → purchase_receipts.id · product_id → products.id | U sqlite_autoindex_product_costs_1(product_id,variant_id) | unit_cost>=0 |
+| product_images | 7 | id | product_id → products.id | I product_image_order(product_id,position,id) · U sqlite_autoindex_product_images_2(product_id,url) · U sqlite_autoindex_product_images_1(id) | position>=0 |
+| product_knowledge | 6 | product_id | approved_by → users.id · product_id → products.id | U sqlite_autoindex_product_knowledge_1(product_id) | approved IN(0,1) |
+| product_media_flags | 2 | product_id | product_id → products.id | U sqlite_autoindex_product_media_flags_1(product_id) | is_sample IN(0,1) |
+| products | 10 | id | — | I products_page_active_category(active,category) · I products_page_category(category) · I products_page_active(active) · U sqlite_autoindex_products_2(sku) · U sqlite_autoindex_products_1(id) | — |
+| purchase_receipts | 12 | id | confirmed_by → users.id · created_by → users.id · supplier_id → suppliers.id | I purchase_receipts_status(status,created) · U sqlite_autoindex_purchase_receipts_3(supplier_id,document_no) · U sqlite_autoindex_purchase_receipts_2(confirm_key) · U sqlite_autoindex_purchase_receipts_1(id) | status IN('draft','confirmed') |
+| sandbox_payments | 11 | id | actor → users.id | U sqlite_autoindex_sandbox_payments_2(provider_id) · U sqlite_autoindex_sandbox_payments_1(id) | amount>0 · environment='sandbox' |
+| sandbox_refunds | 7 | id | actor → users.id · payment_id → sandbox_payments.id | I sandbox_refunds_payment(payment_id,status) · U sqlite_autoindex_sandbox_refunds_1(id) | amount>0 |
+| sandbox_shipment_events | 3 | event_id | shipment_id → sandbox_shipments.id | U sqlite_autoindex_sandbox_shipment_events_1(event_id) | — |
+| sandbox_shipments | 9 | id | actor → users.id | U sqlite_autoindex_sandbox_shipments_2(tracking_code) · U sqlite_autoindex_sandbox_shipments_1(id) | — |
+| schema_migrations | 2 | version | — | — | — |
+| sessions | 3 | token | user_id → users.id | U sqlite_autoindex_sessions_1(token) | — |
+| settings | 2 | key | — | U sqlite_autoindex_settings_1(key) | — |
+| shipment_events | 5 | provider, event_id | order_id → orders.id | U sqlite_autoindex_shipment_events_1(provider,event_id) | — |
+| shipments | 8 | order_id | order_id → orders.id | U sqlite_autoindex_shipments_1(order_id) | — |
+| shop_knowledge | 6 | id | approved_by → users.id | U sqlite_autoindex_shop_knowledge_1(id) | approved IN(0,1) |
+| suppliers | 6 | id | — | U sqlite_autoindex_suppliers_1(id) | — |
+| tenant_channel_bindings | 3 | provider, external_id | shop_id → tenant_registry.id | I tenant_channel_shop(shop_id) · U sqlite_autoindex_tenant_channel_bindings_1(provider,external_id) | provider IN('messenger','zalo') |
+| tenant_registry | 6 | id | — | U sqlite_autoindex_tenant_registry_2(slug) · U sqlite_autoindex_tenant_registry_1(id) | status IN('active','locked','provisioning','error') |
+| users | 5 | id | — | U sqlite_autoindex_users_2(email) · U sqlite_autoindex_users_1(id) | — |
+
+<a id="c06"></a>
+
+## Chương 06. API Atelier-Fashion
+
+Express kết hợp handler và middleware ở server/routes. 139 cặp method và path API trực tiếp khớp B/34. Xác định thêm 13 cặp từ vòng lặp và proxy trong platform-ai-routes.mjs:23–28 (4), tenant-routes.mjs:110–158 (5), sandbox-routes.mjs:57–58 (2), channel-routes.mjs:119 (2). Không tính đường trả manifest và SPA vào API. Tiền tố shop do gateway xử lý trước khi dispatch.
+
+- src/shared/api.ts dùng api, ApiError, cookie cùng origin, X-Atelier-Client và JSON. Có giới hạn body JSON 64 KB và nhánh đọc raw riêng, kể cả webhook và ảnh JPEG/PNG/WebP đến 5 MB. Không dùng parser JSON chung cho các nhánh này. Kiểm quyền server cả với thao tác platform proxy.
+- src/usePagedList.ts giữ q, page, pageSize 20, filter theo URL, trễ nhập 300 ms. Kết quả cần items, total, page, pageSize, totalPages. Giữ thứ tự xác định khi chuyển trang. Giỏ storefront và chat có vòng đời khác nhau.
+- 401/403 khác với khóa 423, xung đột 409, giới hạn 429 và provider chưa sẵn sàng 503. A061 tải CSV, xử lý riêng header và encoding. SSE phải giữ thứ tự và thông báo kết thúc, không ghi lại khi trình duyệt nối lại. A146–152 là ngõ giao tiếp nhà cung cấp hoặc xác minh, không tái dùng cho đồng bộ shop.
+
+<details><summary>Truy vết A · HTTP lịch sử theo hai nguồn trong B/34</summary>
+
+| ID | Đầu vào thấy tại handler | Lời gọi tĩnh trực tiếp | Định dạng nhận diện | Test API | Chrome |
+| --- | --- | --- | --- | --- | --- |
+| A001 | body | post, rate, salesIdentity, checkoutService, issue | JSON | 201 × 21, 409 × 1 | 201 × 5 |
+| A002 | params.idempotencyKey | salesIdentity, checkoutService, lookup | JSON | 200 × 1, 404 × 1 | 200 × 1 |
+| A003 | xem middleware | salesIdentity | JSON | 200 × 2 | 200 × 5 |
+| A004 | params.id | salesIdentity, fail | JSON | 200 × 1, 404 × 1 | 200 × 1, 404 × 1 |
+| A005 | xem middleware | aiConfigured | JSON | 200 × 22 | 200 × 229 |
+| A006 | body | post, rate, object, string, email, transform, toLowerCase | JSON | 200 × 31, 401 × 2 | 200 × 17 |
+| A007 | xem middleware | post, readCookie, createHash, update, digest, clearCookie | JSON | — | 200 × 8 |
+| A008 | xem middleware | aiBudgetDay, now, aiConfig, count, sum, coalesce, state | JSON | 200 × 2, 403 × 4 | 200 × 5 |
+| A009 | query.from, query.to | analyticsService, summary, inventory, crm | JSON | 200 × 1, 400 × 1, 403 × 1 | — |
+| A010 | query | paging | JSON | 200 × 1 | 200 × 4 |
+| A011 | xem middleware | entries, receiveReady, sendReady, enabled | JSON | — | 200 × 5 |
+| A012 | body | post, rate, aiConfig, object, string, max, uuid | SSE | 200 × 3, 403 × 1, 409 × 1, 503 × 1 | 200 × 1 |
+| A013 | xem middleware | server/routes/shop-management-routes.mjs:56 | JSON | — | 200 × 12 |
+| A014 | params.id | fail | JSON | — | — |
+| A015 | xem middleware | Map, orders, values | JSON | — | 200 × 4 |
+| A016 | query.from, query.to | report | JSON | 200 × 1, 403 × 1 | 200 × 4 |
+| A017 | xem middleware | count, coalesce, privacyText | JSON | 200 × 1 | 200 × 7 |
+| A018 | params.id | fail, ai_settings, VALUES, CONFLICT, now, reverse | JSON | 200 × 2, 403 × 1 | 200 × 4 |
+| A019 | body, params.id | patch, object, enum, optional, strict, fail, abort | JSON | 200 × 2 | 200 × 2 |
+| A020 | body, params.id | post, rate, object, string, trim, min, max | JSON | 201 × 1, 409 × 1 | 201 × 1 |
+| A021 | xem middleware | server/routes/sandbox-routes.mjs:5 | JSON | 200 × 1, 401 × 1, 403 × 1 | 200 × 5 |
+| A022 | body | post, adjust | JSON | 200 × 2, 409 × 2 | — |
+| A023 | query | paging | JSON | 200 × 2, 401 × 1, 403 × 3 | 200 × 11 |
+| A024 | query | staff, inventory | JSON | 200 × 8, 400 × 9, 401 × 1, 403 × 2 | 200 × 17 |
+| A025 | xem middleware | staff, read | JSON | — | 200 × 4 |
+| A026 | xem middleware | server/routes/marketing-routes.mjs:78 | JSON | — | 200 × 53 |
+| A027 | body | post, tx, insert | JSON | 201 × 4, 400 × 2 | 201 × 10 |
+| A028 | body, params.id | delete, object, number, int, positive, strict, tx | JSON | 200 × 1, 409 × 1 | 200 × 1 |
+| A029 | body, params.id | patch, object, number, int, string, trim, min | JSON | 200 × 11, 400 × 1, 409 × 2 | 200 × 18 |
+| A030 | xem middleware | list | JSON | 200 × 4, 401 × 1, 403 × 1 | 200 × 32 |
+| A031 | params.id, body | post, approvePublication | JSON | 401 × 1, 403 × 1 | — |
+| A032 | params.id, body | post, control | JSON | 200 × 1 | 200 × 12 |
+| A033 | params.id | events | JSON | 200 × 1 | 200 × 4 |
+| A034 | params.id | post, rate, remote, refreshMetrics | handler | 401 × 1, 403 × 1 | — |
+| A035 | params.id, body | post, rate, remote, reconcile | handler | 401 × 1, 403 × 1 | — |
+| A036 | xem middleware | server/routes/marketing-schedule-routes.mjs:68 | JSON | 401 × 1, 403 × 1 | 200 × 66 |
+| A037 | body | post, object, string, trim, min, max, default | JSON | 201 × 1 | 201 × 9 |
+| A038 | body, params.id | patch, object, number, int, positive, enum, optional | JSON | 200 × 3 | 200 × 9 |
+| A039 | xem middleware | channels | JSON | — | 200 × 32 |
+| A040 | xem middleware | list | JSON | 401 × 1, 403 × 1 | 200 × 14 |
+| A041 | body | post, rate, schedule | JSON | 401 × 1, 403 × 1 | — |
+| A042 | params.id, body | post, closeUnknown | JSON | 401 × 1, 403 × 1 | — |
+| A043 | params.id | detail | JSON | — | — |
+| A044 | params.id, body | post, approve | JSON | 401 × 1, 403 × 1 | — |
+| A045 | params.id, body | post, control | JSON | 401 × 1, 403 × 1 | — |
+| A046 | xem middleware | channels | JSON | 401 × 1, 403 × 1 | 200 × 14 |
+| A047 | params.channel | post, rate, AbortController, setTimeout, abort, on, verify | JSON | 401 × 1, 403 × 1 | — |
+| A048 | query.channel | recipients, enum | JSON | 401 × 1, 403 × 1 | 200 × 14 |
+| A049 | xem middleware | post, rate, remote, verifyConnection | handler | 401 × 1, 403 × 1 | — |
+| A050 | body | post, rate, AbortController, add, on, abort, aiConfig | JSON | 201 × 1 | — |
+| A051 | body | post, schedule | JSON | 201 × 2, 401 × 1, 403 × 1, 409 × 2 | 201 × 4 |
+| A052 | body | post, rate, AbortController, add, on, abort, object | JSON | 200 × 1, 400 × 1 | — |
+| A053 | params.file | delete, test, fail, remove | JSON | 200 × 2, 404 × 1, 409 × 2 | — |
+| A054 | params.id | string, regex | JSON | 200 × 2, 401 × 1, 403 × 3 | — |
+| A055 | params.id, body | put, financial, string, regex | JSON | 200 × 1, 409 × 1 | — |
+| A056 | xem middleware | contradictions | JSON | 200 × 2 | 200 × 4 |
+| A057 | xem middleware | staff, orders | JSON | 200 × 12, 401 × 2, 403 × 1 | 200 × 8, 401 × 1 |
+| A058 | params.id, body | patch, staff, orderLifecycleService, change | JSON | 200 × 12, 409 × 8 | 200 × 3 |
+| A059 | params.id | list | JSON | 200 × 3, 401 × 1, 403 × 1 | — |
+| A060 | params.id, body | post, requested | JSON | 201 × 3, 409 × 2 | — |
+| A061 | xem middleware | orderCSV | CSV | — | — |
+| A062 | query | staff, orders | JSON | 200 × 20, 400 × 9, 401 × 1, 403 × 1 | 200 × 19 |
+| A063 | xem middleware | staff, products | JSON | 200 × 9, 401 × 3, 403 × 3 | 200 × 29 |
+| A064 | body | post, randomUUID, allowedForProduct, fail, tx, products, VALUES | JSON | 201 × 14, 400 × 3 | 201 × 2 |
+| A065 | body, params.id | put, tx, fail, allowedForProduct, Set, images, some | JSON | 200 × 3, 409 × 1 | 200 × 2 |
+| A066 | params.id | fail, present | JSON | 200 × 1, 403 × 2 | 200 × 1 |
+| A067 | params.id, body | put, saveAlbum | JSON | 200 × 2, 400 × 1, 401 × 1, 403 × 1, 409 × 1 | 200 × 1 |
+| A068 | body, params.id | patch, staff, object, string, uuid, number, int | JSON | 200 × 3, 409 × 1 | 200 × 1 |
+| A069 | query | staff, products | JSON | 200 × 11, 400 × 9, 401 × 1, 403 × 2 | 200 × 41 |
+| A070 | query | paging | JSON | — | 200 × 12 |
+| A071 | body | post, draftReceipt | JSON | 201 × 3, 409 × 1 | 201 × 1 |
+| A072 | params.id, body | post, confirmReceipt, string, uuid | JSON | 200 × 2, 403 × 1, 409 × 1 | 200 × 1 |
+| A073 | params.id, body | post, receive | JSON | 200 × 4, 403 × 1, 409 × 3 | — |
+| A074 | body | post, rate, quote | JSON | — | — |
+| A075 | body | post, rate, createShipment | JSON | 401 × 1, 403 × 1 | — |
+| A076 | xem middleware | server/routes/sandbox-routes.mjs:8 | JSON | 200 × 1, 401 × 1, 403 × 1 | — |
+| A077 | body | post, rate, createIntent | JSON | 401 × 1, 403 × 1, 503 × 1 | — |
+| A078 | body | post, rate, refund | JSON | 401 × 1, 403 × 1 | — |
+| A079 | body | patch, object, string, trim, min, max | JSON | — | 200 × 1 |
+| A080 | xem middleware | IN, order, read | JSON | — | 200 × 7 |
+| A081 | params.id, body | patch, change | JSON | 200 × 19, 400 × 1, 409 × 3 | 200 × 2 |
+| A082 | body, params.id | post, object, literal, strict, fail, read, createLabel | JSON | 503 × 1 | — |
+| A083 | params.id | fail, order, read | JSON | 200 × 1, 403 × 1 | 200 × 1 |
+| A084 | xem middleware | fee | JSON | 200 × 2 | 200 × 4 |
+| A085 | body | put, saveFee | JSON | 200 × 3, 403 × 1 | — |
+| A086 | xem middleware | IN | JSON | 200 × 2, 401 × 1, 403 × 4 | 200 × 4 |
+| A087 | body | post, object, string, email, transform, toLowerCase, enum | JSON | 200 × 7, 403 × 2, 409 × 3 | — |
+| A088 | xem middleware | products, orders, reduce, flatMap, keys, slice | JSON | 200 × 1 | 200 × 10 |
+| A089 | query | paging | JSON | 403 × 1 | 200 × 11 |
+| A090 | body | post, addSupplier | JSON | 201 × 1 | 201 × 1 |
+| A091 | body | post, rate, upload, split, shopActive, Boolean, EXISTS | JSON | 201 × 3, 400 × 1 | 201 × 3 |
+| A092 | body | post, rate, unsubscribe | JSON | — | — |
+| A093 | body | post, rate, verifyEmail | JSON | — | — |
+| A094 | xem middleware | safeUser | JSON | 200 × 3 | 200 × 282 |
+| A095 | xem middleware | IN, MAX | JSON | 200 × 4, 401 × 1 | 200 × 10 |
+| A096 | body | post, object, enum, boolean, literal, strict, tx | JSON | 200 × 3, 400 × 1 | 200 × 2 |
+| A097 | xem middleware | list, channels | JSON | 200 × 1, 401 × 1 | 200 × 6 |
+| A098 | params.id | delete, unlink | JSON | 200 × 1, 404 × 1 | — |
+| A099 | body | post, rate, challenge | JSON | 200 × 1, 503 × 1 | — |
+| A100 | xem middleware | server/routes/checkout-routes.mjs:24 | JSON | 200 × 3 | 200 × 7, 401 × 4 |
+| A101 | params.id | fail, read | JSON | 200 × 1, 404 × 1 | 200 × 3, 404 × 1 |
+| A102 | body | post, rate, salesIdentity, checkoutService, create | JSON | 201 × 20, 400 × 5, 404 × 1, 409 × 6 | 201 × 4, 409 × 1 |
+| A103 | body | post, rate, object, string, max, min, strict | JSON | 200 × 1, 403 × 1 | 200 × 1 |
+| A104 | body | post, rate, object, string, email, max, transform | JSON | 202 × 2, 400 × 1 | 202 × 1 |
+| A105 | body | post, rate, object, string, regex, min, max | JSON | 200 × 1, 400 × 1 | 200 × 1, 400 × 1 |
+| A106 | xem middleware | list, reduce | JSON | 200 × 1, 403 × 3 | 200 × 6 |
+| A107 | query | object, string, max, default, number, int, min | JSON | 200 × 1 | 200 × 6 |
+| A108 | body, query.shopId, params.id | patch, object, enum, strict, string, uuid, setStatus | JSON | 200 × 3, 404 × 1, 409 × 1 | — |
+| A109 | query.shopId, params.id, body | post, rate, string, uuid, object, max, trim | JSON | 200 × 2, 401 × 1, 403 × 4 | 200 × 1 |
+| A110 | xem middleware | summary | JSON | 200 × 2, 401 × 1, 403 × 1 | 200 × 7 |
+| A111 | body | put, object, number, int, min, max, strict | JSON | 200 × 2, 401 × 1, 403 × 1 | 200 × 2 |
+| A112 | xem middleware | COUNT, COALESCE, SUM, aiConfig, aiConfigured, telemetrySummary, count | JSON | 200 × 4, 401 × 1, 403 × 1 | 200 × 2 |
+| A113 | xem middleware | read | JSON | — | 200 × 2 |
+| A114 | body | post, rate, create | JSON | 201 × 1, 400 × 2, 403 × 1 | 201 × 1 |
+| A115 | query.shopId | record, ensure, withDb, prepare | JSON | 200 × 1, 403 × 1 | 200 × 5 |
+| A116 | xem middleware | server/routes/platform-ai-routes.mjs:27 | động | 200 × 1, 401 × 1, 403 × 1 | 200 × 5 |
+| A117 | xem middleware | server/routes/platform-ai-routes.mjs:28 | động | 200 × 1, 400 × 1, 401 × 1, 403 × 4, 409 × 1 | 200 × 2 |
+| A118 | body | patch, object, enum, strict, setStatus, abortStreams | JSON | 200 × 2 | — |
+| A119 | query | object, string, max, default, enum, number, int | JSON | — | 200 × 14 |
+| A120 | body | post, rate, create, ensure, finishCreation, stop, audit | JSON | 201 × 9, 401 × 1, 409 × 1 | 201 × 3 |
+| A121 | params.id, body | patch, object, enum, strict, setStatus, abortStreams, stop | JSON | 200 × 9, 409 × 1 | — |
+| A122 | xem middleware | server/routes/tenant-routes.mjs:110–158 | động | 200 × 4 | 200 × 1 |
+| A123 | xem middleware | server/routes/tenant-routes.mjs:110–158 | động | 200 × 4 | — |
+| A124 | xem middleware | server/routes/tenant-routes.mjs:110–158 | động | — | 200 × 1 |
+| A125 | xem middleware | server/routes/tenant-routes.mjs:110–158 | động | — | — |
+| A126 | xem middleware | server/routes/tenant-routes.mjs:110–158 | động | 200 × 1 | — |
+| A127 | xem middleware | server/routes/platform-ai-routes.mjs:27 | động | 401 × 1, 403 × 1 | 200 × 1 |
+| A128 | xem middleware | server/routes/platform-ai-routes.mjs:28 | động | 200 × 3, 401 × 1, 403 × 1 | — |
+| A129 | xem middleware | products | JSON | 200 × 39 | 200 × 44 |
+| A130 | query | products | JSON | 200 × 4, 400 × 1 | 200 × 44 |
+| A131 | body | patch, object, string, trim, min, max, safeUser | JSON | — | 200 × 1 |
+| A132 | body | post, rate, fail, randomUUID, VALUES, hashPassword, session | JSON | 201 × 23 | 201 × 5 |
+| A133 | params.id | catalogService, detail, string, uuid | JSON | 200 × 7 | 200 × 4 |
+| A134 | body | post, rate, now, stringify, privacyText, slice, object | SSE | 200 × 51, 400 × 1, 409 × 2, 429 × 1, 503 × 2 | 200 × 11 |
+| A135 | xem middleware | aiConfig, aiConfigured | JSON | 200 × 4 | 200 × 12 |
+| A136 | xem middleware | server/routes/sales-routes.mjs:92 | JSON | — | 200 × 32 |
+| A137 | xem middleware | post, rate, newConversation | JSON | 201 × 19 | 201 × 12 |
+| A138 | params.id | delete, ownedConversation, abort, removeConversationState, audit | JSON | 200 × 1, 404 × 1 | — |
+| A139 | params.id | ownedConversation, readConversationState, reverse | JSON | 200 × 22, 404 × 6 | 200 × 2 |
+| A140 | params.id | ownedConversation, cart | JSON | 200 × 8 | 200 × 13 |
+| A141 | params.id, body | put, ownedConversation, object, array, unknown, max, number | JSON | 200 × 10, 400 × 2, 409 × 1 | 200 × 1 |
+| A142 | params.id, body | post, rate, ownedConversation, confirm | JSON | 201 × 3, 400 × 1, 404 × 1, 409 × 3 | 201 × 2 |
+| A143 | params.id | post, ownedConversation, abort, now, audit | JSON | 200 × 1 | 200 × 2 |
+| A144 | params.id, params.orderId | ownedConversation | JSON | 200 × 1, 404 × 1 | — |
+| A145 | params.id, body | post, rate, ownedConversation, prepare | JSON | 201 × 5 | 201 × 1 |
+| A146 | body | post, rate, shipmentCallback | JSON | — | — |
+| A147 | xem middleware | server/routes/sandbox-routes.mjs:58 | động | — | — |
+| A148 | xem middleware | server/routes/sandbox-routes.mjs:58 | động | — | — |
+| A149 | body | post, rate, fail, tx, randomUUID, VALUES, hashPassword | JSON | 201 × 1, 403 × 1, 409 × 1 | — |
+| A150 | query | type, challenge | handler | 200 × 1, 403 × 1 | — |
+| A151 | xem middleware | server/routes/channel-routes.mjs:120 | động | 200 × 4, 403 × 2 | — |
+| A152 | xem middleware | server/routes/channel-routes.mjs:120 | động | 200 × 2 | — |
+
+</details>
+
+**Bề mặt ngoài số 152** — server/routes/media-routes.mjs gắn middleware /api/media với media.canRead và phục vụ tệp. Cần bảo toàn GET/HEAD tài nguyên theo quyền và map URL sang FN141 khi phù hợp. /manifest.webmanifest, tệp tĩnh, route dự phòng SPA và /s/:slug là bề mặt HTTP có ảnh hưởng dù không phải operation riêng của B/34. A061 xuất id, created, status, total theo ngày tạo giảm dần với ID phụ. Nếu thêm lọc cần giữ hành vi mặc định.
+
+<a id="c07"></a>
+
+## Chương 07. Giao diện và trải nghiệm Atelier-Fashion
+
+src/App.tsx:330–382 điều phối route và trạng thái đăng nhập. ShopBase và src/shop-scope.ts (baseForPath, apiPath, mediaPath, shopStorageKey) giữ ngữ cảnh cả khi quay lại bằng lịch sử. Giữ nguyên prefix /s/:slug nếu có và đường mặc định. Không tự sinh URL sản phẩm SEO mới hoặc chuyển hướng qua hostname N.
+
+| URL hoặc bề mặt | Thành phần và hành vi | API / trạng thái | Thay đổi tối thiểu và nghiệm thu |
+| --- | --- | --- | --- |
+| / và /shop | Landing, Store, lọc danh mục, tìm kiếm và phân trang | A129–130, q/category/page | Giữ menu, ảnh, đánh dấu trang và nút quay lại |
+| Chi tiết trong Store | ProductDetail, ProductGallery, chọn cỡ và màu | Sản phẩm và album | Không giả định có route chi tiết riêng. Đảm bảo đúng ảnh, giá và tồn theo biến thể |
+| /cart | Cart, quantity, submit, confirmOrder | AppProvider, A001–002 và A102 | Giữ giỏ cục bộ theo shop và người, kiểm báo giá lần cuối |
+| /my-orders | MyOrders và Shipping | A003–004,100–101 | Chọn nguồn theo ID đơn. Giữ khả năng tra cứu guest |
+| /login, /register, /account | Auth, Account, ChangePassword | A006–007,094,103,131–132 | Đổi lớp phiên khi có liên kết danh tính |
+| /forgot-password, /reset-password, /setup | PasswordRecovery, thiết lập | A104–105,149 | Không tái dùng token cũ hoặc mở setup tự do |
+| /marketing/verify-email và /marketing/unsubscribe | Xác minh và ngừng nhận | A092–099 | Đường từ email cũ cần hoạt động, ưu tiên opt-out |
+| Chat gắn storefront | SalesChat, SalesCheckout | A133–145 | SSE, thẻ sản phẩm, giỏ revision, xác nhận và chuyển người |
+| /platform | Platform và ShopDirectory | A106–128 | Giữ quản lý nền tảng F khác shop, khóa ghi phần chuyển |
+| /app và products, inventory, orders, customers | Dashboard, Products, Orders, Customers | A009,015,022–024,057–073 | Liên kết màn hình N có kiểm quyền sau chuyển, vẫn đọc lịch sử |
+| /app và chat, ai-control, inbox, marketing | Chat, AIUsage, Inbox, MarketingCalendar | A008,012–020,026–052 | Giữ định dạng chat, lịch và biên nhận consent |
+| /app và reports, settings, shipping, operations, more | Reports, SettingsPage, Shipping, Operations | A016,054–056,079–090 | Giữ xuất, in, bằng chứng, menu nhỏ và trường F riêng |
+| Ngoại tuyến, route lạ, native | public/sw.js, offline.html, Capacitor | Cache tĩnh và URL máy chủ | Không cache phiên, đơn hay chat. So deep link và fallback trên từng nền tảng |
+
+Ưu tiên giữ typography, màu, ảnh, nhãn tiếng Việt, trạng thái trống, điều hướng bàn phím, focus sau modal và thông báo lỗi. Dùng ảnh B/MinhChung làm chuẩn tham khảo ở 375 và 1440 px. Chụp thêm trước thay đổi với bộ mẫu được duyệt. Điểm nối nằm sau API cùng origin. Chỉ sửa useData, usePagedList, AppProvider hoặc trang nếu hợp đồng cũ không thể biểu diễn đúng kết quả. Kiểm riêng upload và stream vì có thể đi ngoài wrapper.
+
+**Điểm dễ hồi quy** — server/services/list-service.mjs dùng atelier_fold trên tên và SKU, so nhãn danh mục chính xác, p.rowid DESC, giới hạn pageSize 1–100, q tối đa 120, chặn vượt trang cuối bằng cách lấy trang cuối. FN069 dùng lower, tìm cả mô tả, danh mục và SKU con, duyệt cây category theo slug, sort recent, price-asc, price-desc hoặc popular. Đề xuất giữ thứ tự nguồn trong bản đọc, kiểm tìm có và không dấu, giữ dấu trang và so kết quả từng trang. Tìm trong AI còn có catalog-service.mjs xử lý từ đồng nghĩa và gợi ý lỗi gõ. Không đồng nhất hai ô tìm kiếm.
+
+<a id="c08"></a>
+
+## Chương 08. Hệ thống AI Atelier-Fashion
+
+**F hiện tại** — server/ai/provider.mjs, config.mjs, runtime.mjs và agent.mjs tách driver, cấu hình, vòng chạy runAgent và công cụ. providerDescriptor, OpenAIProvider và ChatCompletionsProvider chuẩn hóa turn theo delta và sự kiện kết thúc. Có OpenAI Responses và Groq theo Chat Completions, fixture test, cấu hình môi trường OPENAI_MODEL (giá trị dự phòng trong descriptor là test-fixture) và thiết lập provider cấp platform/shop. Không đọc khóa hoặc kết luận model đang phục vụ. Prompt giới hạn mục tiêu bán hàng hoặc trợ lý nghiệp vụ, kết quả cần dựa vào công cụ. Nội dung người dùng, mô tả và thẻ sản phẩm không phải nguồn cấp quyền.
+
+| Phần | F hiện có | Khác biệt so với N và xử lý |
+| --- | --- | --- |
+| Bán hàng | sales-tools.mjs có search_products, recommend_outfit, check_stock, get_approved_knowledge | N SHOPPING phải trả đúng biến thể, giá hiện hành, phối đồ và nguồn đã duyệt |
+| Đặt hàng | order-tools.mjs và sales-order-service.mjs, prepare_order tạo xem trước, xác nhận qua form | Giữ bước chủ động, thay quote và đối soát với checkout duy nhất |
+| CSKH | request_human_support, Inbox và assignment | N SUPPORT cần đồng bộ người nhận và cờ ngừng bot |
+| Owner | business-tools.mjs dùng dữ kiện shop và phân quyền | Tách PRODUCT, OPERATIONS, SUPPLIER, ANALYTICS, MARKETING, OWNER |
+| Lịch sử | conversations/messages khác customer_chat_sessions/messages dành cho tư vấn | Không gộp theo email, không mang lịch sử sang N mặc định |
+| Tri thức | product_knowledge, shop_knowledge, phê duyệt phiên bản | Nhập tài liệu mới ở trạng thái chờ, không tái tạo chữ ký duyệt |
+| Giới hạn | ai_usage, platform_ai_reservations và platform-quota.mjs. Cấu hình mặc định 100.000 token/ngày, timeout 60 giây, retention 30 ngày có khoảng 1–365 | Đối chiếu ngày UTC+7 trong cơ chế hạn mức với cách mô tả UTC ở docs/AI-LIFECYCLE.md. N khóa chính sách 30 ngày, ngân sách 0 |
+| Giám sát | ai_tool_executions, ai_telemetry, ai_audit_logs | N tách run, usage và phê duyệt. Không biến số token F thành tiền hoặc trừ quota lần nữa |
+
+B/10 và mô tả cũ về quyền Owner cần đọc cùng platform-ai-routes.mjs và A116–128. Không cho vai trò shop sửa provider toàn nền tảng. Chưa xác minh mức dùng thật, chất lượng mô hình live, chi phí hoặc độ đầy đủ của thao tác xóa lịch sử. Kịch bản thay thế ở ch.23.
+
+<a id="c09"></a>
+
+## Chương 09. Hồ sơ và kiểm kê Atelier-Next
+
+**Mốc kiểm tra** — main tại 155dbf556b5a0e3e2f7ad238086df25b6286debe, mã e5b29aa, phiên bản gốc 0.6.0-rc.3. Lịch sử --all có 16 commit, không thấy remote hoặc tag. Không có thay đổi tracked, ban đầu có tệp prompt-thuc-hiẹn.txt chưa theo dõi. Chuỗi 3f84efa → ad3a3fe → 9728ae7 → e5b29aa → 155dbf5 đã có trong Git. Giữ ref backup và release. Không cần tạo lại baseline.
+
+ATELIER_MASTER_REPORT.md có 30 chương, 2.374 dòng theo cách đọc vật lý, SHA-256 7a1a64b44ab5c80f0f93912989822b2e966016d339566a014db28de42737e83a. Đối chiếu ch.02, 04–11, 22, AGENTS.md, docs/handover/README.md, docs/completion/MASTER_CHECKLIST.csv và evidence/local-021.json. Bộ RC.3 schema 018 trong bàn giao cũ (657 tệp, 225 Vitest, 34 Edge, 10/10 luồng tenant và 30/30 SSE ngắn) thuộc mốc trước. 019 bổ sung settlement, 020 Groq grant, 021 SaaS payment replays. So danh mục schema lưu .atelier/review-1213/schema.json với bằng chứng 021 và migration. Có 98 bảng, 81 FORCE RLS, 204 thao tác FN khớp khai báo controller. Không khởi động PostgreSQL để xác minh từng DB đang cài.
+
+**CSV chính thức** — 62 ID gồm 42 PASS, 16 BLOCKED, 3 NOT TESTED, 1 NOT APPLICABLE. Vitest 227/227 và Playwright Edge 35/35 là bằng chứng trước phiên. 8 Agent có fixture, không suy ra sẵn sàng Groq Live. Không tăng số PASS vì tài liệu này. docs/completion/17_REMAINING_ISSUES.md và 18_FINAL_ACCEPTANCE_REPORT.md phản ánh giai đoạn tương ứng, cần xem cùng hồ sơ mới. Chưa được phép phát hành.
+
+### S04 · Kiến trúc N từ mã
+
+```mermaid
+flowchart LR
+ Browser[Chủ shop, staff, khách, admin] --> Next[apps/web App Router]
+ Next --> BFF[api catch-all]
+ BFF --> Nest[apps/api controllers]
+ Nest --> Auth[Host, phiên và grant]
+ Auth --> Tx[db.ts bindTenant]
+ Tx --> PG[(PostgreSQL và RLS)]
+ Worker[worker.ts] --> PG
+ Worker --> AI[ai-platform]
+ AI --> Mock[Fixture hoặc Mock]
+ Contracts[packages/contracts] -. schema .-> Next
+ Contracts -. schema .-> Nest
+```
+
+<details><summary>N · danh mục kiểm kê mã và dấu vết phiên bản</summary>
+
+| Đường dẫn | Dòng khác trắng | SHA đầu |
+| --- | --- | --- |
+| apps/api/src/ai-gateway.ts | 22 | ec1e527b5b1f |
+| apps/api/src/ai-platform/approvals.ts | 143 | f1941cb2b3b2 |
+| apps/api/src/ai-platform/business-facts.ts | 84 | 78da2a88781c |
+| apps/api/src/ai-platform/business.ts | 120 | c85772831fa1 |
+| apps/api/src/ai-platform/controller.ts | 347 | 9a910bdf4a22 |
+| apps/api/src/ai-platform/dialogues.ts | 203 | 289d82fd76b4 |
+| apps/api/src/ai-platform/facebook.ts | 14 | a6bcab67d72b |
+| apps/api/src/ai-platform/fixture-data.ts | 61 | 65f579f89242 |
+| apps/api/src/ai-platform/gateway.ts | 192 | b3c20fb663d5 |
+| apps/api/src/ai-platform/groq-rate.ts | 192 | 1175c6c9f613 |
+| apps/api/src/ai-platform/groq-runtime.ts | 126 | 94e8f42a9fac |
+| apps/api/src/ai-platform/groq-smoke.ts | 73 | 995da24f308e |
+| apps/api/src/ai-platform/groq-workflow.ts | 128 | 2d8a18027800 |
+| apps/api/src/ai-platform/groq.ts | 182 | 6a736c5b5e12 |
+| apps/api/src/ai-platform/knowledge.ts | 82 | a2152e61f4ed |
+| apps/api/src/ai-platform/ledger.ts | 93 | 7108da0c5050 |
+| apps/api/src/ai-platform/notifications.ts | 27 | d69abc002b0c |
+| apps/api/src/ai-platform/orchestrator.ts | 529 | ade3755e1b6a |
+| apps/api/src/ai-platform/registry.ts | 137 | 82f426dbe902 |
+| apps/api/src/ai-platform/runs.ts | 154 | c44d9443adb9 |
+| apps/api/src/ai-platform/runtime-evidence.ts | 232 | 5041a31e3b06 |
+| apps/api/src/ai-platform/shopping-intent.ts | 20 | c75d16f3ecf0 |
+| apps/api/src/ai-platform/support.ts | 48 | 2b11747a24b8 |
+| apps/api/src/ai-platform/tools.ts | 185 | d55c1261388c |
+| apps/api/src/ai-platform/triggers.ts | 135 | d7af696c13c7 |
+| apps/api/src/ai-platform/usage-limits.ts | 12 | b351783b4d79 |
+| apps/api/src/ai.ts | 241 | 755f6abd4371 |
+| apps/api/src/auth.ts | 161 | fdf6b40b6441 |
+| apps/api/src/catalog.ts | 86 | 6ee3e44d2380 |
+| apps/api/src/commerce/checkout.ts | 157 | 2d6fbda3ff02 |
+| apps/api/src/commerce/controller.ts | 409 | 40cfe02c5c26 |
+| apps/api/src/commerce/finance.ts | 63 | 5d6199c036d0 |
+| apps/api/src/commerce/inventory.ts | 179 | 21b811d80c6d |
+| apps/api/src/commerce/media.ts | 64 | ee29e98d3c7d |
+| apps/api/src/commerce/orders.ts | 225 | d7b19602ff51 |
+| apps/api/src/commerce/payment-adapters.ts | 31 | d7a1e4ba16d2 |
+| apps/api/src/commerce/payments.ts | 53 | 5f6ac9666f51 |
+| apps/api/src/commerce/policy.ts | 85 | d97355d2f53f |
+| apps/api/src/commerce/returns.ts | 123 | e5455d62ca23 |
+| apps/api/src/commerce/sandbox-contracts.ts | 185 | 7a210b1f6025 |
+| apps/api/src/commerce/sandbox-transport.ts | 73 | d15e30cc5b73 |
+| apps/api/src/commerce/settlement.ts | 230 | 321196ed6f85 |
+| apps/api/src/commerce/shipping.ts | 15 | eb00fad7ec86 |
+| apps/api/src/commerce/store-catalog.ts | 127 | 4519ee671290 |
+| apps/api/src/commerce/supplier-intake.ts | 97 | ac38f182ce49 |
+| apps/api/src/commerce/support.ts | 50 | 272d3f229ce5 |
+| apps/api/src/controllers.ts | 294 | 3982550d50ee |
+| apps/api/src/db.ts | 72 | e40d06e1bf48 |
+| apps/api/src/errors.ts | 37 | 6c59ae6c6f7c |
+| apps/api/src/main.ts | 44 | a58e52a589f7 |
+| apps/api/src/saas/billing.ts | 222 | 66c4b9e4ee85 |
+| apps/api/src/saas/controller.ts | 294 | 1ddf065e1738 |
+| apps/api/src/saas/domains.ts | 158 | 08225c7bc06e |
+| apps/api/src/saas/provisioning.ts | 113 | a4a7131b798b |
+| apps/api/src/saas/runtime.ts | 61 | b75fb8587b1e |
+| apps/api/src/saas/service.ts | 169 | 129aef22bffa |
+| apps/api/src/saas/support.ts | 74 | e4a65b289d65 |
+| apps/api/src/worker.ts | 33 | 9368376c92e5 |
+| apps/web/next.config.ts | 19 | 2bf5fa64b86b |
+| apps/web/src/app/account/page.tsx | 17 | e2ccf2ddf092 |
+| apps/web/src/app/activate/page.tsx | 13 | d9362e091243 |
+| apps/web/src/app/admin/page.tsx | 15 | b784ca0ce540 |
+| apps/web/src/app/ai-platform.css | 60 | 17778dd510e6 |
+| apps/web/src/app/api/[...parts]/route.ts | 74 | bb906c333c77 |
+| apps/web/src/app/cart/page.tsx | 13 | dcafbd01fa47 |
+| apps/web/src/app/checkout/page.tsx | 14 | 23f097adf6cd |
+| apps/web/src/app/commerce.css | 268 | 579002811c3c |
+| apps/web/src/app/error.tsx | 4 | 773d16618b78 |
+| apps/web/src/app/globals.css | 313 | ebb53b802b9d |
+| apps/web/src/app/healthz/route.ts | 9 | 9c8371a58978 |
+| apps/web/src/app/layout.tsx | 14 | 76687e94aad0 |
+| apps/web/src/app/loading.tsx | 3 | c0c73b1fc1fb |
+| apps/web/src/app/login/page.tsx | 25 | eb9e98c634fb |
+| apps/web/src/app/not-found.tsx | 3 | 57ea062753e2 |
+| apps/web/src/app/orders/[id]/page.tsx | 17 | 701448bf5c98 |
+| apps/web/src/app/owner/page.tsx | 2 | cb5ed5e9eeec |
+| apps/web/src/app/page.tsx | 71 | 97a4621d71da |
+| apps/web/src/app/products/[id]/page.tsx | 29 | 193186bd2c7f |
+| apps/web/src/app/products/page.tsx | 60 | 1a9f5b8e81c5 |
+| apps/web/src/app/saas.css | 78 | 2e8524c87d6d |
+| apps/web/src/app/staff/page.tsx | 2 | eb6c9b99fb8e |
+| apps/web/src/components/admin-workspace.tsx | 125 | 7e38c19f9da6 |
+| apps/web/src/components/ai-platform/business-tasks.tsx | 126 | 6fb9c46067a6 |
+| apps/web/src/components/ai-platform/business-ui.tsx | 138 | 2cb1be2cabb7 |
+| apps/web/src/components/ai-platform/chat.tsx | 211 | 4626dad09dad |
+| apps/web/src/components/ai-platform/common.tsx | 71 | bf533c2f6f16 |
+| apps/web/src/components/ai-platform/groq-ui.tsx | 111 | 6c44104470dc |
+| apps/web/src/components/ai-platform/knowledge-ui.tsx | 138 | 71a59637ac34 |
+| apps/web/src/components/ai-platform/platform-center.tsx | 193 | 0360a4dcdd9c |
+| apps/web/src/components/ai-platform/shop-center.tsx | 295 | 17c06424950e |
+| apps/web/src/components/ai-platform/support-ui.tsx | 64 | 5486965e554c |
+| apps/web/src/components/ai-ui.tsx | 87 | 1df8ad4c6f48 |
+| apps/web/src/components/commerce/account-ui.tsx | 44 | 049c22b27829 |
+| apps/web/src/components/commerce/catalog-admin.tsx | 188 | c33f40651f71 |
+| apps/web/src/components/commerce/checkout-ui.tsx | 159 | e5b4e0cc3aa5 |
+| apps/web/src/components/commerce/frame.tsx | 47 | 31c1d11cc716 |
+| apps/web/src/components/commerce/inventory-ui.tsx | 196 | 767a1e8c3063 |
+| apps/web/src/components/commerce/management.tsx | 205 | d292b68bfe86 |
+| apps/web/src/components/commerce/order-ui.tsx | 183 | 004c060b7bc2 |
+| apps/web/src/components/commerce/platform-ui.tsx | 75 | 965482ffe29b |
+| apps/web/src/components/commerce/product.tsx | 68 | fbf67844c36d |
+| apps/web/src/components/commerce/support-ui.tsx | 72 | f9cbfbe86b2d |
+| apps/web/src/components/commerce/ui.tsx | 62 | 178267a466af |
+| apps/web/src/components/login-form.tsx | 54 | aa12ad917a74 |
+| apps/web/src/components/resources.tsx | 46 | bec68d6fadb2 |
+| apps/web/src/components/saas/activate-owner.tsx | 29 | 5f3ece267465 |
+| apps/web/src/components/saas/domains-ui.tsx | 75 | 9dd67dbaf560 |
+| apps/web/src/components/saas/monitor.tsx | 42 | 6f2f1de19037 |
+| apps/web/src/components/saas/plans-ui.tsx | 103 | 89c7adf42c14 |
+| apps/web/src/components/saas/service-ui.tsx | 277 | 614fffcdc55d |
+| apps/web/src/components/saas/supplier-intake.tsx | 73 | 8032f4ab4c69 |
+| apps/web/src/components/saas/support-ui.tsx | 88 | 1a2bc2e2a610 |
+| apps/web/src/components/saas/wizard.tsx | 185 | 6a6cd1b7a96d |
+| apps/web/src/components/shop-workspace.tsx | 293 | 752b1777f56a |
+| apps/web/src/components/workspace.tsx | 76 | 84b37aa7fb19 |
+| apps/web/src/lib/browser.ts | 25 | 6d4d4dbc6157 |
+| apps/web/src/lib/portal.tsx | 13 | d29f1c501c60 |
+| apps/web/src/lib/server.ts | 46 | 1aad95bd7214 |
+| db/migrations/001_core.sql | 142 | 9b23f93c7cef |
+| db/migrations/002_ai.sql | 98 | 17d4cf359e0a |
+| db/migrations/003_commerce_catalog_inventory.sql | 229 | 3ae5c103f087 |
+| db/migrations/004_commerce_orders.sql | 272 | e6dd347f12d3 |
+| db/migrations/005_return_freight.sql | 1 | ebd328de1629 |
+| db/migrations/006_ai_registry.sql | 87 | 3bbd35eb7e89 |
+| db/migrations/007_ai_knowledge_conversations.sql | 105 | 5540e1cbfc4b |
+| db/migrations/008_ai_workflows.sql | 214 | 7a06131180d1 |
+| db/migrations/009_ai_support.sql | 27 | 88edc99c7e46 |
+| db/migrations/010_groq_free_tier.sql | 62 | 6f063cc2bfb2 |
+| db/migrations/011_agent_business.sql | 69 | 98d4f2b8b2a9 |
+| db/migrations/012_conversation_retention.sql | 15 | 4095094c66e1 |
+| db/migrations/013_saas_websites.sql | 125 | 3e91725c6de4 |
+| db/migrations/014_saas_billing.sql | 88 | 8438025fe130 |
+| db/migrations/015_saas_support_intake.sql | 58 | bc4a4b1b76e3 |
+| db/migrations/016_saas_operational_checks.sql | 13 | 6c8a0f515dbd |
+| db/migrations/017_release_boundaries.sql | 16 | e41aca66ba9f |
+| db/migrations/018_ai_runtime_readiness.sql | 8 | 6b695883f636 |
+| db/migrations/019_settlement.sql | 49 | e7746d90b18e |
+| db/migrations/020_groq_grant.sql | 2 | 9d3bf619a757 |
+| db/migrations/021_saas_payment_replays.sql | 16 | 4dd10cea786f |
+| packages/contracts/src/ai-agents.ts | 50 | f17c055a4e39 |
+| packages/contracts/src/ai-platform.ts | 102 | 28039702bfef |
+| packages/contracts/src/commerce-tools.ts | 16 | ee987f82313e |
+| packages/contracts/src/commerce.ts | 128 | 6ba28f3a09ad |
+| packages/contracts/src/index.ts | 109 | 91708bc76fd6 |
+| packages/contracts/src/saas.ts | 142 | 06d7830a1a0f |
+| playwright.config.ts | 18 | e3c182a033a5 |
+| scripts/backup.mjs | 233 | f1bc87843f21 |
+| scripts/evaluate-agents.mjs | 84 | e2e68e7e7b16 |
+| scripts/fixtures.mjs | 117 | 1d7f9dfcad26 |
+| scripts/load-memory-sample.mjs | 14 | a20589715073 |
+| scripts/load-test.mjs | 310 | d2977b091c89 |
+| scripts/local-db.mjs | 134 | 9e4497845e39 |
+| scripts/local.mjs | 156 | 2a3b58c2e7f9 |
+| scripts/migrate.mjs | 47 | dadb6b0ccf26 |
+| scripts/package-release.mjs | 136 | bdd6e9fbed74 |
+| scripts/preflight-production.mjs | 65 | 5379d52f77ef |
+| scripts/release-inventory.mjs | 77 | 75c6826ce4b6 |
+| scripts/scan-secrets.mjs | 71 | 5fcbd03c6a1a |
+| scripts/staging-ingress.mjs | 89 | 5ad86b614bf9 |
+| scripts/staging-smoke.mjs | 89 | b767cf4a99e8 |
+| scripts/verify-docs.mjs | 174 | 78ceaa5c9c8b |
+| scripts/windows-storage.mjs | 40 | d31f671a7cd6 |
+| tests/core/ai-gateway.test.mjs | 78 | ca8f2312af1e |
+| tests/core/foundation.test.mjs | 1344 | 7c8f5bc47611 |
+| tests/core/groq.test.mjs | 82 | 1f4842033bc9 |
+| tests/core/phase4-evaluation.test.mjs | 25 | bf55c26ff047 |
+| tests/core/phase5-infra.test.mjs | 246 | bcc759187d03 |
+| tests/core/phase6-contracts.test.mjs | 142 | 1b4e38494a18 |
+| tests/core/phase6.test.mjs | 672 | 7f9873584d57 |
+| tests/core/rc2-runtime.test.mjs | 546 | 4efcda202cbc |
+| tests/core/windows-storage.test.mjs | 43 | 100b4f49bec0 |
+| tests/e2e/commerce.spec.ts | 139 | 41c2cc4ca9aa |
+| tests/e2e/completion.spec.ts | 77 | 758d2f280ccd |
+| tests/e2e/loopback.ts | 25 | 3de76fd79c52 |
+| tests/e2e/phase2.spec.ts | 422 | a716d2385700 |
+| tests/e2e/phase3.spec.ts | 320 | eeca3782a1b3 |
+| tests/e2e/phase4.spec.ts | 209 | 6e48dc4364b8 |
+| tests/e2e/phase5.spec.ts | 224 | 5181c89d9f37 |
+| tests/e2e/phase6.spec.ts | 299 | 5fbf3de58b07 |
+| tests/e2e/rc2.spec.ts | 129 | 09c052fedb30 |
+| tests/e2e/setup.ts | 32 | fd00d4d435d7 |
+| tests/evaluation/rc2-local-cases.mjs | 661 | 3d466df9feef |
+| tests/ops/preflight.test.mjs | 35 | 3d3012f8025f |
+| tests/ops/scan.test.mjs | 26 | bfd9d9a852fc |
+| vitest.config.mts | 9 | 684b2a9c764e |
+
+</details>
+
+Các đường gốc N gồm apps, packages, db, scripts, tests, deploy, assets, docs, .github cùng manifest npm và cấu hình TypeScript, Vitest, Playwright. Cấu hình tham khảo .env.example ở mỗi kho, deploy/production.env.example ở N. Chưa đọc giá trị bí mật. N có ATELIER_MODE, ATELIER_PLATFORM_HOST và ATELIER_AI_EGRESS chi phối provisioning, host và việc cho AI ra ngoài. F dùng HOST, PORT, DB_PATH, CAPACITOR_SERVER_URL, AI_TEST_PROVIDER và cấu hình provider ở runtime. Giữ tách toàn bộ thiết lập, vai trò DB, cookie, khóa ký và vị trí lưu dữ liệu.
+
+<a id="c10"></a>
+
+## Chương 10. Khả năng quản lý hiện tại của Atelier-Next
+
+Từ apps/web/src/app có storefront, products/[id], cart, checkout, orders/[id], account, activate, owner, staff và admin. BFF api/[...parts]/route.ts giữ cookie theo host, gọi NestJS. apps/api/src/auth.ts và db.ts kiểm phiên, realm, quyền và bindTenant trong giao dịch. Cột tenant_id phải theo ngữ cảnh đã xác minh. Các bảng global cần kiểm phạm vi riêng. RLS không thay thế grant theo hành động.
+
+| Khả năng N | Có thể dùng và chứng cứ dưới apps/api/src | Giới hạn với F |
+| --- | --- | --- |
+| Tạo website, template, registry | saas/provisioning.ts:62 provision, WEBSITE_TEMPLATES từ contracts, shops, saas_websites, issueInvite và activateOwner | Chỉ local/staging, tạo slug.localhost. Không gán shop bên ngoài bằng việc nhập host |
+| Custom domain và routing | saas/domains.ts, domains và FN169–171, xác minh, version và thu hồi | Phải chứng minh riêng quyền đường dẫn F. Chưa đổi DNS hoặc TLS |
+| Branding, cửa hàng, staff | controllers.ts FN147–156, commerce/store-catalog.ts và theme | Cấu hình theo tenant, chưa ánh xạ giao diện F hay URL cũ |
+| Catalog, kho, nhập | catalog.ts, commerce/inventory.ts, supplier-intake.ts, media.ts, FN101–123 | Dùng quy trình sau khi có map, kiểm ảnh và đơn vị tồn |
+| Đơn, trả, hoàn, giao | commerce/checkout.ts, orders.ts, returns.ts, shipping.ts, payments.ts, settlement.ts | Giữ giao dịch chưa rõ, không kết luận có provider thật. Thiếu guest tương đương |
+| Tài chính và dịch vụ | commerce/finance.ts, support.ts. saas/billing.ts, service.ts, support.ts | Tách sổ, kỳ, quota, ticket, không nhập doanh thu shop vào billing |
+| AI Center và worker | ai-platform/controller.ts, registry.ts, orchestrator.ts, ledger.ts, tools.ts, worker.ts | Kiểm lại audience và quyền của từng tool. Giữ egress tắt |
+
+### Kiểm tra 15 năng lực nhận website
+
+| Năng lực | Hiện trạng và bằng chứng gần nhất | Cần bổ sung |
+| --- | --- | --- |
+| Existing Website Onboarding | Chưa thấy trong FN165–168, provision tạo mới | Luồng độc lập ở ch.19 |
+| External Website Registry | Một phần shops, domains, saas_websites | Định danh nguồn và prefix |
+| Integration Configuration | Chỉ có cấu hình theo miền như commerce_settings | Driver, version, chế độ, phạm vi và tham chiếu bí mật |
+| API Client Management | auth.ts xử lý người và phiên | Danh tính máy theo site, thu hồi và xoay |
+| External Identity Mapping | shop_users và platform_users riêng | Bằng chứng liên kết subject |
+| Data Import | supplier_catalog_intakes phục vụ NCC | Nhập nhiều miền có staging |
+| Data Migration | atelier_migrations nâng schema N | Bộ chuyển F và biên bản |
+| ID Mapping | Khóa nội bộ, chưa thấy map nguồn tổng quát | Khóa kép nguồn, đích và loại |
+| Media Import | commerce/media.ts upload và shop_media | Trình nhập có hash, tham chiếu và đối chiếu |
+| Webhook | payment_inbox, FN087 chỉ Mock theo chức năng | Kênh sự kiện site có xác thực |
+| Synchronization | domain_outbox, worker, SSE FN043 | Consumer F, thứ tự và xác nhận |
+| Integration Monitoring | platform_signals, FN187–188 | Lag, gap, watermark và lỗi riêng |
+| Error Recovery | FN082 checkout, settlement_operations và saas_payment_replays | Phục hồi theo site, dead letter và xử lý xung đột |
+| Detachment | setWebsiteLifecycle và revoke domain khác tách kết nối | Khoá ghi, rút client và xuất delta |
+| Rollback | Quy trình backup thử trong docs/handover và saas_backup_checks | Khôi phục hai chiều sau khi có ghi mới |
+
+Kết luận “chưa thấy” dựa trên danh mục API, migration đến 021, cây apps và contracts tại mốc này. Chưa khảo sát dịch vụ rời ngoài hai thư mục.
+
+<a id="c11"></a>
+
+## Chương 11. So sánh công nghệ và kiến trúc
+
+| Tiêu chí | Atelier-Fashion | Atelier-Next | Mức tương thích | Vấn đề | Phương án xử lý |
+| --- | --- | --- | --- | --- | --- |
+| Framework | Vite 8, React Router 7, Express 5 | Next 16.5 App Router, Nest 12.6.3 | Thấp | SPA so với render phía server | Giữ hai build |
+| Ngôn ngữ | TS 7, MJS, Java và Swift | TS 5.9.3 và SQL | Vừa | Toolchain khác | DTO version hóa, kiểm bằng Zod 4 |
+| Runtime | Node có node:sqlite, worker_threads | Node 24, npm 11+, pg 8 | Vừa | Driver và native module | Chạy tiến trình tách biệt |
+| Frontend | React 19, Tailwind 4, Capacitor 8 | React 19.3.1 và CSS Next | Vừa | State, route, CSS | Giữ SPA và appId |
+| Backend | Route Express, SQLite đồng bộ | Controller, service, worker async | Thấp | Không có transaction chung | Lệnh qua API riêng |
+| Database | SQLite từng shop, JSON TEXT | PostgreSQL 18 theo hồ sơ, JSONB và FK tenant | Thấp | ID và phạm vi | Map schema, kiểm RLS |
+| Authentication | Cookie scope đường dẫn, scrypt | Phiên realm/host, scrypt-v1 | Thấp | Hash và session khác | Kích hoạt lại |
+| API | /api, JSON, SSE, raw | /api BFF, /v1, DTO contracts | Vừa | Cùng prefix khác nghĩa | Proxy theo origin, adapter |
+| State | Context, localStorage và giỏ chat | Giỏ có revision trong DB, UI React | Thấp | Mất hoặc gộp nhầm giỏ | Khách quyết định, kiểm giá lại |
+| Media | Tệp uploads, thumbnail, màu, sharp | shop_media bytea, key và sharp | Vừa | URL và quyền | Bản đồ key, giữ URL |
+| AI | OpenAI SDK 7, nhiều lựa chọn | Groq bị chặn theo policy, mock | Thấp | Khác tool, ngân sách | Fixture và adapter ngữ cảnh |
+| Deployment | Vite dev, Express, WebView | Next, Nest, PostgreSQL, worker | Vừa | Port và prefix | Proxy cô lập |
+| Security | Cách ly worker và file, guard | Realm, grant và RLS | Vừa | Mất ngữ cảnh qua cầu nối | Xác minh hai đầu |
+| Testing | node:test và Playwright Chrome | Vitest 5 và Playwright Edge | Cao cho hợp đồng | Fixture khác | Dùng chung dữ liệu tổng hợp, hai bộ chạy riêng |
+
+<a id="c12"></a>
+
+## Chương 12. Ma trận đối chiếu toàn bộ chức năng
+
+**44 năng lực** — CF01–34 theo đề bài, CF35–44 tách rủi ro riêng. Phân loại theo khác biệt chính. 1 hai bên có, 2 đặc thù F, 3 đặc thù N, 4 cả hai thiếu luồng đầy đủ, 5 khác quy tắc, 6 khác mô hình, 7 chưa tương thích. F+N chỉ phân chia theo trường hoặc nhiệm vụ tại ch.20. Mọi chuyển giao là đề xuất có điều kiện.
+
+| ID | Chức năng | Atelier-Fashion | Atelier-Next | Trùng lặp / loại | Thiếu hoặc điểm khác và phương án | Quản lý sau chuyển | A liên quan | Dữ liệu tiêu biểu |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CF01 | Website | Nhiều shop theo slug, mặc định và worker riêng | Tạo shop mới trên registry | 6 | Không có ghép site cũ. N liên kết site cụ thể, F giữ vỏ | F+N | 119–121 | tenant_registry |
+| CF02 | Tên miền | Đường dẫn /s/:slug, không thấy quản trị DNS | Domain và xác minh host | 3 | N xác minh quyền, chưa chuyển DNS hay bỏ prefix | N | 119 | domains (N) |
+| CF03 | Thương hiệu | Tên shop và nhận diện SPA | brands theo tenant | 6 | N phát hành cấu hình đã duyệt, giữ nhận diện F | N | 079,118 | settings |
+| CF04 | Giao diện | React Router, PWA, native | Next và theme theo ngành | 7 | F giữ thiết kế, chỉ nhận trường theme đã ánh xạ | F | 005,079 | settings |
+| CF05 | Danh mục | Năm nhãn enum thời trang | categories có phân cấp | 6 | N quản trị bảng mã giới hạn nhãn F, không tự gộp | N | 063–065 | products.category |
+| CF06 | Sản phẩm | Tạo, sửa, active, revision | Draft, duyệt, xuất bản và phiên bản | 5 | N sau duyệt. Quy đổi trạng thái và kiểm album | N | 063–065,129–130 | products |
+| CF07 | Thuộc tính | Size và màu trong JSON | attribute_definitions và options | 6 | N quản lý từ điển, giữ nhãn và thứ tự F | N | 064–065 | products.variants |
+| CF08 | SKU và biến thể | SKU mẫu, variant UUID, tối đa 30 biến thể | SKU cho cả bảng variants | 6 | N cấp mã biến thể độc lập sau xử lý trùng | N | 064–068 | products.variants |
+| CF09 | Giá bán | Một giá nguyên theo mẫu | Giá theo biến thể | 5 | Chỉ cho giá chung khi F chưa hỗ trợ giá khác nhau. N ghi sau chuyển | N | 064–065 | products.price |
+| CF10 | Tồn kho | Giảm khi đặt, sổ delta và balance | Giữ trước, tiêu thụ sau, sổ kho | 5 | Đổi quyền ghi cùng checkout, hủy, trả và nhập. Không trừ lần hai | N | 022–024,068 | inventory_ledger |
+| CF11 | Nhà cung cấp | Danh sách, tạo NCC | NCC và liên kết SKU | 1 | N tiếp nhận hồ sơ, xác minh mã NCC trước ghép | N | 089–090 | suppliers |
+| CF12 | Nhập hàng | Nháp rồi xác nhận chứng từ | Đơn nhập, nhiều lần nhận, đạt và lỗi | 5 | N nhận phiếu mới, phiếu chốt cũ chỉ đối chiếu | N | 070–072 | purchase_receipts |
+| CF13 | Khách hàng | Danh sách khách và đơn guest | Buyer và địa chỉ theo tenant | 6 | Không gán khách vãng lai theo điện thoại, cần mở rộng | N | 015,003,131 | users |
+| CF14 | Tài khoản | Login, đăng ký, tự phục hồi, phiên riêng | Phiên theo host, mời Owner | 7 | F giữ trong giai đoạn cầu nối, N kích hoạt lại sau xác minh | F→N | 006–007,094,103–105,132 | users |
+| CF15 | Nhân viên | Chuyển vai trò email có sẵn | Tạo Staff, cập nhật grants | 5 | N tạo mới sau đối chiếu quyền hạn | N | 086–087 | users.role |
+| CF16 | Phân quyền | owner, warehouse, support, customer, platform_admin | Realm, RBAC, grant và RLS | 6 | N cấp tối thiểu từng việc. Không cấp admin tự động | N | 107–109 | account_access |
+| CF17 | Giỏ hàng | Web localStorage, giỏ chat riêng có revision | Carts theo buyer và cart_lines | 6 | F giữ giỏ guest, N kiểm lại từng dòng khi chuyển | F+N | 140–141,001 | customer_chat_sessions.cart |
+| CF18 | Đơn hàng | Guest và thành viên, COD, snapshot items | Đơn theo buyer, dòng quan hệ và hold | 7 | N tạo đơn mới sau cổng guest. F hoàn tất đơn cũ có phân kho riêng hoặc chờ hết | N | 001–004,057–062,100–102 | orders |
+| CF19 | Thanh toán | COD vận hành, VNPAY thử tách rời | COD, VNPAY_MOCK và ledger fixture | 5 | Chỉ chuyển COD thử, ngân hàng chờ phê duyệt | N | 077–078,147–148 | sandbox_payments |
+| CF20 | Vận chuyển | Trạng thái, mã, nhãn, phiếu đóng gói | Giao thủ công hoặc GHN_MOCK | 5 | N xử lý đơn mới sau khi bảo toàn phiếu và tracking | N | 080–085 | shipments |
+| CF21 | COD | Ghi số thu, ngày và bằng chứng | order_payments, đối soát theo chứng từ | 5 | Tách thu, chuyển, tiền ròng và chênh lệch | N | 054–055 | order_financials |
+| CF22 | Đổi trả | Nhân sự yêu cầu, kiểm nhận theo dòng | Khách tạo case, duyệt, nhận, hoàn | 5 | Không giả người mua. Giữ đường nhân viên có audit hoặc chờ chuyển | N | 059–060,073 | order_returns |
+| CF23 | Hoàn tiền | Số đã hoàn và log Sandbox riêng | refunds theo phiếu và số tối đa | 6 | N cần bằng chứng từng lần, không chuyển tổng thành khoản hoàn mới | N | 055,078 | order_financials.refund_amount |
+| CF24 | CSKH | Inbox, phân công, trả lời, bàn giao | Handoff, chat, hỗ trợ gắn đơn | 1 | N nhận hội thoại mới có phạm vi, giữ lịch sử hợp lệ | N | 017–020 | conversation_assignments |
+| CF25 | Marketing | Lịch, campaign, phê duyệt, Page, gửi trực tiếp | Lịch và Facebook Mock, consent đơn giản | 7 | F giữ lịch sử, dừng phát ra ngoài, không hạ mức consent | F | 026–052 | marketing_jobs |
+| CF26 | AI tư vấn | Chat stream, gợi ý phối đồ, size, màu và giỏ | Shopping, Support, tool và nguồn kiểm lại | 7 | N cần hợp đồng trả thẻ, ngữ cảnh và gợi ý phối đồ | N | 133–145 | customer_chat_sessions |
+| CF27 | Tám Agent | Bộ công cụ theo mục đích, chưa thấy registry 8 Agent như N | 8 profile có fixture | 3 | N điều phối đúng vai trò, kiểm tiếng Việt và phạm vi | N | 008,012,134 | ai_tool_executions |
+| CF28 | Doanh thu | Theo ngày tạo hoặc hoàn tất tùy báo cáo | Báo cáo tài chính theo kỳ | 5 | N chuẩn hóa ngày ghi nhận, giữ so sánh định nghĩa F | N | 009,016 | orders |
+| CF29 | Chi phí | COGS và chi phí theo đơn | Chi phí theo ngày, giá vốn theo dòng | 6 | Thêm liên kết chi phí theo đơn, không ghi kép | N | 054–055 | order_financials |
+| CF30 | Lợi nhuận | Phụ thuộc chi phí đã ghi | Phụ thuộc giá vốn và xác nhận kỳ | 5 | N nêu thiếu chứng từ, không lấy 0 thay số thiếu | N | 016 | product_costs |
+| CF31 | Thống kê | Tổng quan, analytics và xuất CSV đơn | Tổng quan, finance, CSV chứng từ SaaS | 7 | Giữ CSV đơn F, mở rộng xuất tương đương ở N | N | 009,061,088 | orders |
+| CF32 | Gói SaaS | Chưa thấy gói, kỳ và sổ thu dịch vụ tương đương | Gói, entitlement, thanh toán Mock | 3 | N duy nhất. Không phát sinh phí thật | N | — | saas_statements (N) |
+| CF33 | Quota và usage AI | Token ngày shop và budget chung | Trần Groq tổ chức, tenant, Agent và sổ usage | 5 | N sở hữu lượt mới. Tách usage lịch sử và quota đang giữ | N | 110–112 | platform_ai_reservations |
+| CF34 | Giám sát và hỗ trợ | Health, telemetry, audit, quyền nền tảng | Monitor, ticket, trace và readiness | 1 | Mở rộng N bằng trạng thái kết nối, lag, lỗi, đối soát | N | 005,010,106 | ai_telemetry |
+| CF35 | Đặt không đăng nhập | Guest actor và cookie riêng | Chưa có checkout guest tương đương | 2 | Giữ F đến khi N có guest an toàn | F→N | 003–004,102 | order_metadata.actor |
+| CF36 | Album theo màu | Thứ tự, thumbnail, màu và ảnh mẫu | Album, alt và asset biến thể | 6 | Mở rộng liên hệ ảnh theo màu, không mất thumbnail | F+N | 066–067,091 | product_images |
+| CF37 | Kênh ngoài | Messenger, Zalo, webhook và binding | Facebook Mock | 2 | Cô lập kênh, giữ binding cũ ở F, chỉ test fixture | F | 011,150–152 | tenant_channel_bindings |
+| CF38 | Tiếp thị trực tiếp | Định danh, consent theo kênh, opt-out, review gửi | Không có mô hình đa kênh tương đương | 2 | F lưu chứng từ, không chuyển quyền gửi | F | 040–048,092–099 | marketing_consent_events |
+| CF39 | Web di động và native | Service worker, Capacitor Android và iOS | Web responsive, chưa thấy vỏ tương đương | 2 | Giữ appId, URL, kiểm cache và deep link | F | — | Cache trình duyệt |
+| CF40 | Quên mật khẩu | Yêu cầu phục hồi và token có hạn | Mời Owner riêng, không phải reset khách | 2 | Bổ sung reset an toàn trước đổi IdP | F→N | 104–105,109,115 | password_reset_tokens |
+| CF41 | Tiếp nhận website ngoài | Không thấy quy trình tổng thể | Chưa có luồng nhận hệ thống ngoài | 4 | Xây registry tích hợp dùng chung tại N | N | — | Đề xuất external_sites |
+| CF42 | Khôi phục và tách website | Script backup shop và nền tảng | Khôi phục cụm thử, chưa có detach ngoài | 4 | Thiết kế nhật ký chuyển quyền và delta ngược | F+N | — | Đề xuất integration_runs |
+| CF43 | Hỗ trợ SaaS | Inbox phục vụ khách, không tương đương support nền tảng | Ticket, file, phân công, trace hạn quyền | 3 | Dùng N cho trợ giúp kỹ thuật, không nhập chat vào ticket | N | — | saas_support_posts (N) |
+| CF44 | Nhãn và phiếu đóng gói | Có handler, một phần phụ thuộc provider | Chưa thấy đường tương đương trực tiếp | 2 | Giữ in từ F qua DTO được phép, thử hồi quy | F | 082–083 | shipments |
+
+<a id="c13"></a>
+
+## Chương 13. So sánh quy tắc nghiệp vụ
+
+Đối chiếu B/04, 09 với F server/services và N apps/api/src/commerce. Các cách giải quyết dưới đây chờ chủ nền tảng chốt. Khi không thể biểu diễn đúng quy tắc, giữ nghiệp vụ ở nguồn.
+
+| ID | Quy trình | F | N | Xử lý đề xuất |
+| --- | --- | --- | --- | --- |
+| BRX01 | Tạo mẫu | catalog-service, active, nhãn ngành | products, categories, trạng thái PUBLISHED | Tạo nháp, xác minh taxonomy và duyệt trước khi bán |
+| BRX02 | Đổi giá | Giá chung | store-catalog lấy min giá SKU active | Chặn giá khác nhau trước khi UI hỗ trợ. Báo lại và xác nhận |
+| BRX03 | SKU | SKU mẫu và UUID trong JSON | Mã theo variant | Bảng liên kết ổn định, phân biệt hết hàng và ngừng bán |
+| BRX04 | Tồn | inventory-service giảm khi đặt | checkout RESERVE, tồn khả dụng bằng on_hand trừ reserved | Đếm tại mốc, khóa mọi đầu ghi, không biến số đã trừ thành hold |
+| BRX05 | Nhập | purchase_receipts, xác nhận | purchase_orders, receipt_lines, phân bổ chi phí | Không tạo nhập lần hai. Chuyển phiếu mở khi khớp từng dòng |
+| BRX06 | Tạo đơn | checkout-service:11–37,140. 1–50 dòng, tối đa 99, tên, phone VN, địa chỉ tự do, quote 15 phút | checkout.ts giới hạn 40 dòng giỏ, 99 mỗi dòng, buyer và địa chỉ có cấu trúc, quote 10 phút | Chặn vượt 40 cho đến khi duyệt mở rộng, không tự tách, bổ sung địa chỉ, báo giá lại khi đổi nguồn |
+| BRX07 | Thanh toán | COD, thử riêng sandbox | order_payments, payment_inbox, settlement | Tách tạo đơn và xác nhận thu. Không dùng callback thử làm chứng từ |
+| BRX08 | Giao nhận | pending → confirmed → shipping → completed | NEW → CONFIRMED → PREPARING → PACKED → HANDED_OVER → IN_TRANSIT hoặc giao trực tiếp → DELIVERED rồi hoàn tất theo chính sách. Có DELIVERY_FAILED | Chiếu một chiều, hiển thị thêm bước chi tiết, không suy thời điểm giao từ completed |
+| BRX09 | COD | Số thu và ngày, evidence_ref | captured, reconciled_at, settlement_day | Đối soát thu hộ và tiền về độc lập, cần chứng từ |
+| BRX10 | Hủy | pending hoặc confirmed, inventory_released | orders.ts kiểm trạng thái và hold | Chặn hủy mơ hồ sau bàn giao. Mỗi đơn giải phóng một lần |
+| BRX11 | Đổi trả | Staff lập, kiểm lượng cộng dồn | Khách yêu cầu, duyệt nhận, hạn theo nhóm | Chốt ngày và quyền tạo hộ. Tách hàng nhận và hàng đủ tái nhập |
+| BRX12 | Hoàn tiền | Tổng trên order_financials | refunds và giới hạn theo khoản đã thu | Giữ số cũ trong lịch sử, không biến thành lần chi mới |
+| BRX13 | CSKH | Inbox, bàn giao, trả lời kênh | Handoff, thread, conversation | Chọn một người nhận, tắt bot khi chuyển |
+| BRX14 | Marketing | Theo kênh và consent có chứng cứ | Facebook Mock và lịch | Không gửi, giữ opt-out kể cả sau tách |
+| BRX15 | Doanh thu | analytics theo ngày tạo và tài chính theo hoàn tất | finance.ts tổng theo kỳ | Lập hai báo cáo song song, chốt ngày, phí, hoàn, trạng thái được tính |
+| BRX16 | Chi phí | Chi phí đơn và product_costs gần nhất | shop_expenses và cogs_micros | Không lấy giá mới làm giá vốn lịch sử. Tách vốn với chi phí |
+| BRX17 | Lợi nhuận | Phụ thuộc ghi nhận chi phí | COGS theo dòng và review kỳ | So tiền thuần trừ giá vốn và chi phí cùng kỳ. Đánh dấu thiếu dữ kiện |
+| BRX18 | Tài khoản | Có khách vãng lai và tự phục hồi | buyer, địa chỉ và mời Owner | Liên kết tự nguyện, xử lý trùng bằng xác minh |
+| BRX19 | Phân quyền | role cố định theo shop | grant theo chức năng và realm | Cấp lại từng quyền, tách quản trị F và N |
+
+Đối chiếu sâu order-lifecycle-service.mjs:7 với orders.ts:126. Không tự phát chuỗi CONFIRM, PREPARE, PACK, DISPATCH chỉ vì F báo shipping. Các bước cần bằng chứng riêng. Không biến DELIVERY_FAILED thành cancelled, không dùng giá trị “chưa biết phí” làm miễn phí.
+
+**Chi tiết giới hạn** — F server/routes/catalog-routes.mjs:13–49 nhận SKU dài 2–40, giá nguyên từ 1.000 đến 100.000.000, tối đa 30 biến thể và năm nhãn Áo, Áo khoác, Quần, Đầm, Phụ kiện. Nhánh cập nhật thay JSON variants và ghi nhận chênh lệch kho. F list-service coi dưới 5 là ít hàng, N có variants.reorder_point theo SKU. Giữ điều kiện F đến khi duyệt thay. N commerce/orders.ts:126 trở đi cho CANCEL từ NEW, CONFIRMED, PREPARING, PACKED theo quyền, khách chỉ tự hủy đơn NEW chưa thu. FAILED_RETURN đưa DELIVERY_FAILED về CANCELLED sau bước xử lý riêng. RECONCILE kiểm FINANCE, đã giao, mã đối chiếu, trạng thái và số đã thu. Không cấp mặc nhiên quyền hủy hoặc đối soát qua A058.
+
+<a id="c14"></a>
+
+## Chương 14. Ma trận ánh xạ API
+
+**Phân loại 152 thao tác** — 0 dùng trực tiếp xuyên hệ thống. A cần adapter (43), E mở rộng N (63), F giữ tạm (32), X không tương thích (12), R có thể rút trong phạm vi shop sau nghiệm thu (2). Một dòng có nhiều FN chỉ nhóm khả năng phối hợp hoặc tham chiếu. Không tự chạy tất cả method liệt kê. GET chỉ đọc, thao tác tạo/sửa/xóa cần phân quyền riêng. Dấu — là chưa có đích an toàn. Không tự đổi luồng platform hoặc Sandbox thành lệnh shop.
+
+- Ví dụ A130 cần q, category đã đổi slug, page và thứ tự ổn định. FN069 storefrontCatalog trả rows,total,page,pages,categories,facets theo 12 dòng. F cần 20. Đề xuất endpoint đọc tương thích theo snapshot, offset = (page − 1) × 20, trả items và totalPages làm tròn lên. Chốt thứ tự với khóa phụ ID. Không ghép trang khác phiên bản. A129 danh sách cũ cần xử lý phân trang toàn bộ nếu client yêu cầu.
+- A091 nhận raw. FN123 qua commerce/media.ts:48–51 nhận base64, kiểm độ dài giải mã tối đa 1.125.000 byte. Lưu bản gốc riêng, chuyển bản dẫn xuất có kiểm định sau duyệt hoặc báo chặn, không giảm chất lượng âm thầm. FN141 không tự cho phép ảnh riêng. A061 cần xuất CSV đơn riêng. FN181/197 chỉ dành cho SaaS.
+- Đầu vào qua schema đích ở packages/contracts và handler. Xác thực cookie F chưa cấp quyền ở N. Cần cả actor và quyền site. Ánh xạ lỗi theo ch.22. Luồng A134 cần chuyển từ phản hồi trực tiếp sang POST tin và GET SSE, kiểm hủy, mất kết nối, trùng event. Các phương thức giao tiếp ngoài chờ duyệt riêng.
+
+| ID | API F | Method | API N ứng viên | Method N tương ứng | Request mapping | Response mapping | Quyền F → kiểm FN | Phương án |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A001 | /api/checkout/quote | POST | FN080 /v1/commerce/quotes | POST | items và contact → giỏ chuẩn + địa chỉ + phương thức | báo giá mới kèm hạn, không nhận token F | actor shop / guest → customer | E |
+| A002 | /api/checkout/requests/:idempotencyKey | GET | FN082 /v1/commerce/recovery | GET | khóa UUID + actor → key của buyer | mã đơn tương ứng hoặc chưa xác định | actor shop / guest → customer | A |
+| A003 | /api/guest/orders | GET | FN083 /v1/commerce/orders · FN084 /v1/commerce/orders/:id | GET · GET | cookie guest + mã đơn | đơn và vận đơn đúng actor, chưa có buyer | guest cookie → customer | F |
+| A004 | /api/guest/orders/:id/shipment | GET | FN083 /v1/commerce/orders · FN084 /v1/commerce/orders/:id | GET · GET | cookie guest + mã đơn | đơn và vận đơn đúng actor, chưa có buyer | guest cookie → customer | F |
+| A005 | /api/health | GET | FN134 /health | GET | kiểm từng dịch vụ nội bộ | chỉ công bố trạng thái tối thiểu | kiểm trong handler / công khai → Nội bộ | A |
+| A006 | /api/login | POST | FN136 /v1/auth/login | POST | xác thực tại bên giữ danh tính | phiên BFF riêng, không chuyển cookie | kiểm trong handler / công khai → Theo realm | A |
+| A007 | /api/logout | POST | FN139 /v1/auth/logout | POST | thu hồi phiên liên kết | kết thúc phiên và xóa cache phạm vi | kiểm trong handler / công khai → Phiên | A |
+| A008 | /api/manage/ai-control | GET | FN001 /v1/ai-center/overview · FN013 /v1/ai-center/usage | GET · GET | scope shop và kỳ | ghép usage, quota, bỏ bí mật | ctx.owner → AI_VIEW | A |
+| A009 | /api/manage/analytics | GET | FN126 /v1/commerce/manage/finance | GET | kỳ UTC+7, định nghĩa doanh thu | tách báo cáo bán và sổ tài chính | ctx.owner → FINANCE | E |
+| A010 | /api/manage/audit | GET | FN133 /v1/commerce/manage/events | GET | lọc actor, thời gian và loại sự kiện | đối chiếu tenant audit, không lẫn platform | ctx.owner → owner | E |
+| A011 | /api/manage/channels | GET | — | — | binding shop | chỉ trạng thái cấu hình đã che | ctx.owner → chưa nối | F |
+| A012 | /api/manage/chat | POST | FN007 /v1/ai-center/business/tasks · FN016 /v1/ai-center/workflows | POST · POST | câu hỏi owner → nhiệm vụ có schema | stream F cần chuyển từ workflow N | ctx.owner → AI_RUN + quyền nhiệm vụ | E |
+| A013 | /api/manage/conversations | GET | FN014 /v1/ai-center/workflows · FN015 /v1/ai-center/workflows/:id | GET · GET | mã hội thoại quản trị | lịch sử riêng, workflow chưa tương đương | owner → AI_VIEW | F |
+| A014 | /api/manage/conversations/:id | GET | FN014 /v1/ai-center/workflows · FN015 /v1/ai-center/workflows/:id | GET · GET | mã hội thoại quản trị | lịch sử riêng, workflow chưa tương đương | owner → AI_VIEW | F |
+| A015 | /api/manage/customers | GET | FN129 /v1/commerce/manage/customers | GET | lọc, phân trang và tenant | khách theo quyền, tách guest | owner → CUSTOMERS | A |
+| A016 | /api/manage/financial-report | GET | FN126 /v1/commerce/manage/finance | GET | kỳ UTC+7, định nghĩa doanh thu | tách báo cáo bán và sổ tài chính | ctx.owner → FINANCE | E |
+| A017 | /api/manage/inbox | GET | FN035 /v1/ai-center/conversations · FN038 /v1/ai-center/conversations/:id | GET · GET | conversation ID đã map | inbox, transcript, phân công | inboxAccess → Phiên | A |
+| A018 | /api/manage/inbox/:id | GET | FN035 /v1/ai-center/conversations · FN038 /v1/ai-center/conversations/:id | GET · GET | conversation ID đã map | inbox, transcript, phân công | inboxAccess → Phiên | A |
+| A019 | /api/manage/inbox/:id | PATCH | FN040 /v1/ai-center/conversations/:id/actions | POST | action + revision và người nhận | trạng thái handoff mới | inboxAccess → Phiên | A |
+| A020 | /api/manage/inbox/:id/reply | POST | FN039 /v1/ai-center/conversations/:id/messages | POST | body và khóa gửi | tin đã ghi, phân biệt AI và nhân viên | inboxAccess → Phiên | A |
+| A021 | /api/manage/integrations | GET | FN188 /v1/platform/saas/readiness | GET | chỉ scope shop, không gọi thẳng quyền admin | tóm tắt chức năng kết nối | ctx.owner → Admin | E |
+| A022 | /api/manage/inventory-adjustments | POST | FN103 /v1/commerce/manage/inventory | POST | delta và revision → kiểm tồn gốc và physical đích | balance sau ghi | warehouse → INVENTORY | A |
+| A023 | /api/manage/inventory-ledger | GET | FN101 /v1/commerce/manage/inventory · FN102 /v1/commerce/manage/inventory/:id | GET · GET | lọc low, map variant và trang | tách tồn vật lý, giữ và khả dụng | warehouse → INVENTORY / PURCHASE / INVENTORY | A |
+| A024 | /api/manage/inventory/page | GET | FN101 /v1/commerce/manage/inventory · FN102 /v1/commerce/manage/inventory/:id | GET · GET | lọc low, map variant và trang | tách tồn vật lý, giữ và khả dụng | ctx.staff("warehouse") → INVENTORY / PURCHASE / INVENTORY | A |
+| A025 | /api/manage/knowledge | GET | FN023 /v1/ai-center/knowledge · FN025 /v1/ai-center/knowledge/:id | GET · GET | lọc theo audience | revision đang hiệu lực | ctx.staff("support") → OWNER | A |
+| A026 | /api/manage/marketing | GET | FN003 /v1/ai-center/business · FN006 /v1/ai-center/business/campaigns | GET · POST | draft, media, revision và campaign | cần CRUD bản nháp riêng | ctx.owner → AI_VIEW / OWNER | E |
+| A027 | /api/manage/marketing | POST | FN003 /v1/ai-center/business · FN006 /v1/ai-center/business/campaigns | GET · POST | draft, media, revision và campaign | cần CRUD bản nháp riêng | ctx.owner → AI_VIEW / OWNER | E |
+| A028 | /api/manage/marketing/:id | DELETE | FN003 /v1/ai-center/business · FN006 /v1/ai-center/business/campaigns | GET · POST | draft, media, revision và campaign | cần CRUD bản nháp riêng | ctx.owner → AI_VIEW / OWNER | E |
+| A029 | /api/manage/marketing/:id | PATCH | FN003 /v1/ai-center/business · FN006 /v1/ai-center/business/campaigns | GET · POST | draft, media, revision và campaign | cần CRUD bản nháp riêng | ctx.owner → AI_VIEW / OWNER | E |
+| A030 | /api/manage/marketing/calendar | GET | FN020 /v1/ai-center/schedules · FN021 /v1/ai-center/schedules · FN022 /v1/ai-center/schedules/:id · FN018 /v1/ai-center/approvals · FN019 /v1/ai-center/approvals/:id/decision | GET · POST · PUT · GET · POST | job, action, revision và snapshot | lịch, phê duyệt, sự kiện Mock | ctx.owner → OWNER / APPROVE | E |
+| A031 | /api/manage/marketing/calendar/:id/approve-publication | POST | FN020 /v1/ai-center/schedules · FN021 /v1/ai-center/schedules · FN022 /v1/ai-center/schedules/:id · FN018 /v1/ai-center/approvals · FN019 /v1/ai-center/approvals/:id/decision | GET · POST · PUT · GET · POST | job, action, revision và snapshot | lịch, phê duyệt, sự kiện Mock | ctx.owner → OWNER / APPROVE | E |
+| A032 | /api/manage/marketing/calendar/:id/control | POST | FN020 /v1/ai-center/schedules · FN021 /v1/ai-center/schedules · FN022 /v1/ai-center/schedules/:id · FN018 /v1/ai-center/approvals · FN019 /v1/ai-center/approvals/:id/decision | GET · POST · PUT · GET · POST | job, action, revision và snapshot | lịch, phê duyệt, sự kiện Mock | ctx.owner → OWNER / APPROVE | E |
+| A033 | /api/manage/marketing/calendar/:id/events | GET | FN020 /v1/ai-center/schedules · FN021 /v1/ai-center/schedules · FN022 /v1/ai-center/schedules/:id · FN018 /v1/ai-center/approvals · FN019 /v1/ai-center/approvals/:id/decision | GET · POST · PUT · GET · POST | job, action, revision và snapshot | lịch, phê duyệt, sự kiện Mock | ctx.owner → OWNER / APPROVE | E |
+| A034 | /api/manage/marketing/calendar/:id/metrics | POST | — | — | mã bài và chứng từ cũ | không hỏi mạng, giữ kết quả lịch sử | ctx.owner → chưa nối | F |
+| A035 | /api/manage/marketing/calendar/:id/reconcile | POST | — | — | mã bài và chứng từ cũ | không hỏi mạng, giữ kết quả lịch sử | ctx.owner → chưa nối | F |
+| A036 | /api/manage/marketing/campaigns | GET | FN003 /v1/ai-center/business · FN006 /v1/ai-center/business/campaigns | GET · POST | chiến dịch, trạng thái và phiên bản | cần vòng đời campaign tương ứng | ctx.owner → AI_VIEW / OWNER | E |
+| A037 | /api/manage/marketing/campaigns | POST | FN003 /v1/ai-center/business · FN006 /v1/ai-center/business/campaigns | GET · POST | chiến dịch, trạng thái và phiên bản | cần vòng đời campaign tương ứng | ctx.owner → AI_VIEW / OWNER | E |
+| A038 | /api/manage/marketing/campaigns/:id | PATCH | FN003 /v1/ai-center/business · FN006 /v1/ai-center/business/campaigns | GET · POST | chiến dịch, trạng thái và phiên bản | cần vòng đời campaign tương ứng | ctx.owner → AI_VIEW / OWNER | E |
+| A039 | /api/manage/marketing/channels | GET | FN005 /v1/ai-center/business/facebook | PUT | shop, kênh phù hợp | chỉ Page Mock | ctx.owner → OWNER | E |
+| A040 | /api/manage/marketing/direct | GET | — | — | mã lượt gửi, identity, consent và snapshot | chặn gửi, giữ chứng từ và opt-out | ctx.owner → chưa nối | F |
+| A041 | /api/manage/marketing/direct | POST | — | — | mã lượt gửi, identity, consent và snapshot | chặn gửi, giữ chứng từ và opt-out | ctx.owner → chưa nối | F |
+| A042 | /api/manage/marketing/direct-deliveries/:id/close-unknown | POST | — | — | mã lượt gửi, identity, consent và snapshot | chặn gửi, giữ chứng từ và opt-out | ctx.owner → chưa nối | F |
+| A043 | /api/manage/marketing/direct/:id | GET | — | — | mã lượt gửi, identity, consent và snapshot | chặn gửi, giữ chứng từ và opt-out | ctx.owner → chưa nối | F |
+| A044 | /api/manage/marketing/direct/:id/approve | POST | — | — | mã lượt gửi, identity, consent và snapshot | chặn gửi, giữ chứng từ và opt-out | ctx.owner → chưa nối | F |
+| A045 | /api/manage/marketing/direct/:id/control | POST | — | — | mã lượt gửi, identity, consent và snapshot | chặn gửi, giữ chứng từ và opt-out | ctx.owner → chưa nối | F |
+| A046 | /api/manage/marketing/direct/channels | GET | — | — | mã lượt gửi, identity, consent và snapshot | chặn gửi, giữ chứng từ và opt-out | ctx.owner → chưa nối | F |
+| A047 | /api/manage/marketing/direct/channels/:channel/verify | POST | — | — | mã lượt gửi, identity, consent và snapshot | chặn gửi, giữ chứng từ và opt-out | ctx.owner → chưa nối | F |
+| A048 | /api/manage/marketing/direct/recipients | GET | — | — | mã lượt gửi, identity, consent và snapshot | chặn gửi, giữ chứng từ và opt-out | ctx.owner → chưa nối | F |
+| A049 | /api/manage/marketing/facebook/verify | POST | — | — | mã lượt gửi, identity, consent và snapshot | chặn gửi, giữ chứng từ và opt-out | ctx.owner → chưa nối | F |
+| A050 | /api/manage/marketing/generate | POST | FN016 /v1/ai-center/workflows · FN018 /v1/ai-center/approvals | POST · GET | mục tiêu + sản phẩm → Marketing | bản nháp để duyệt | ctx.owner → AI_RUN + quyền nhiệm vụ / APPROVE | E |
+| A051 | /api/manage/marketing/schedule | POST | FN006 /v1/ai-center/business/campaigns · FN021 /v1/ai-center/schedules | POST · POST | gợi ý giờ và lịch có múi giờ | chỉ lịch Mock đã duyệt | ctx.owner → OWNER | E |
+| A052 | /api/manage/marketing/suggest-schedule | POST | FN006 /v1/ai-center/business/campaigns · FN021 /v1/ai-center/schedules | POST · POST | gợi ý giờ và lịch có múi giờ | chỉ lịch Mock đã duyệt | ctx.owner → OWNER | E |
+| A053 | /api/manage/media/:file | DELETE | FN068 /v1/commerce/manage/media/:key | DELETE | URL → assetKey map | kiểm tham chiếu trước xóa | ctx.owner → owner | A |
+| A054 | /api/manage/order-financials/:id | GET | FN126 /v1/commerce/manage/finance · FN127 /v1/commerce/manage/expenses | GET · POST | chi phí theo đơn, COD, hoàn, evidence | biên bản chênh lệch, không tự tạo bút toán | ctx.owner → FINANCE | E |
+| A055 | /api/manage/order-financials/:id | PUT | FN126 /v1/commerce/manage/finance · FN127 /v1/commerce/manage/expenses | GET · POST | chi phí theo đơn, COD, hoàn, evidence | biên bản chênh lệch, không tự tạo bút toán | ctx.owner → FINANCE | E |
+| A056 | /api/manage/order-inconsistencies | GET | — | — | lọc đơn và luồng bất nhất | hàng đợi xử lý thủ công | returnsStaff → chưa nối | E |
+| A057 | /api/manage/orders | GET | FN095 /v1/commerce/manage/orders | GET | lọc, phân trang, trạng thái đã dịch | đơn theo grant | staff("support", "warehouse") → ORDERS / SHIPPING / RETURNS / REFUNDS / FINANCE | A |
+| A058 | /api/manage/orders/:id | PATCH | FN097 /v1/commerce/manage/orders/:id/action | POST | revision + trạng thái → action hợp lệ | phiên bản mới, 409 nếu lệch | staff("support") → ORDERS / SHIPPING / FINANCE | A |
+| A059 | /api/manage/orders/:id/returns | GET | FN098 /v1/commerce/manage/returns · FN099 /v1/commerce/manage/returns/:id · FN088 /v1/commerce/returns | GET · GET · POST | nhân viên và số lượng theo dòng | cần tạo thay khách có audit | returnsStaff → RETURNS / REFUNDS / customer | E |
+| A060 | /api/manage/orders/:id/returns | POST | FN098 /v1/commerce/manage/returns · FN099 /v1/commerce/manage/returns/:id · FN088 /v1/commerce/returns | GET · GET · POST | nhân viên và số lượng theo dòng | cần tạo thay khách có audit | returnsStaff → RETURNS / REFUNDS / customer | E |
+| A061 | /api/manage/orders/export | GET | — | — | quyền tải, mặc định toàn bộ đơn theo thứ tự cũ | CSV đơn, không dùng CSV SaaS | ctx.owner → chưa nối | E |
+| A062 | /api/manage/orders/page | GET | FN095 /v1/commerce/manage/orders | GET | lọc, phân trang, trạng thái đã dịch | đơn theo grant | ctx.staff("support", "warehouse") → ORDERS / SHIPPING / RETURNS / REFUNDS / FINANCE | A |
+| A063 | /api/manage/products | GET | FN152 /v1/shop/catalog · FN117 /v1/commerce/manage/products/:id | GET · GET | lọc SKU, trang | danh mục nội bộ | staff("warehouse") → CATALOG_EDIT | A |
+| A064 | /api/manage/products | POST | FN154 /v1/shop/products · FN118 /v1/commerce/manage/products/:id/variants | POST · POST | mẫu, SKU, màu và size → nháp + biến thể | mapping ID, chưa xuất bản | owner → CATALOG_EDIT | A |
+| A065 | /api/manage/products/:id | PUT | FN155 /v1/shop/products/:id · FN119 /v1/commerce/manage/products/:id/variants/:variant · FN121 /v1/commerce/manage/products/:id/state | PUT · PUT · POST | revision, giá, options và trạng thái | cập nhật có duyệt | owner → CATALOG_EDIT / owner | A |
+| A066 | /api/manage/products/:id/images | GET | FN117 /v1/commerce/manage/products/:id · FN120 /v1/commerce/manage/products/:id/gallery | GET · PUT | màu, thứ tự, alt, assetKey | album theo màu cần mở rộng | ctx.owner → CATALOG_EDIT | E |
+| A067 | /api/manage/products/:id/images | PUT | FN117 /v1/commerce/manage/products/:id · FN120 /v1/commerce/manage/products/:id/gallery | GET · PUT | màu, thứ tự, alt, assetKey | album theo màu cần mở rộng | ctx.owner → CATALOG_EDIT | E |
+| A068 | /api/manage/products/:id/stock | PATCH | FN103 /v1/commerce/manage/inventory | POST | SKU + số kiểm + lý do + khóa | sổ kho đã xác minh | staff("warehouse") → INVENTORY | A |
+| A069 | /api/manage/products/page | GET | FN152 /v1/shop/catalog · FN117 /v1/commerce/manage/products/:id | GET · GET | lọc SKU, trang | danh mục nội bộ | ctx.staff("warehouse") → CATALOG_EDIT | A |
+| A070 | /api/manage/purchase-receipts | GET | FN109 /v1/commerce/manage/purchases · FN110 /v1/commerce/manage/purchases/:id · FN111 /v1/commerce/manage/purchases · FN112 /v1/commerce/manage/purchases/:id/receive | GET · GET · POST · POST | NCC, số phiếu, dòng → đơn nhập và nhận tách | kết quả nhận từng dòng, không nhập lại hàng đã nhận | warehouse → PURCHASE | E |
+| A071 | /api/manage/purchase-receipts | POST | FN109 /v1/commerce/manage/purchases · FN110 /v1/commerce/manage/purchases/:id · FN111 /v1/commerce/manage/purchases · FN112 /v1/commerce/manage/purchases/:id/receive | GET · GET · POST · POST | NCC, số phiếu, dòng → đơn nhập và nhận tách | kết quả nhận từng dòng, không nhập lại hàng đã nhận | warehouse → PURCHASE | E |
+| A072 | /api/manage/purchase-receipts/:id/confirm | POST | FN109 /v1/commerce/manage/purchases · FN110 /v1/commerce/manage/purchases/:id · FN111 /v1/commerce/manage/purchases · FN112 /v1/commerce/manage/purchases/:id/receive | GET · GET · POST · POST | NCC, số phiếu, dòng → đơn nhập và nhận tách | kết quả nhận từng dòng, không nhập lại hàng đã nhận | warehouse → PURCHASE | E |
+| A073 | /api/manage/returns/:id/receive | POST | FN100 /v1/commerce/manage/returns/:id/action | POST | số nhận, nhập lại, khóa | case RECEIVED, hoàn riêng | warehouse → RETURNS / REFUNDS | A |
+| A074 | /api/manage/sandbox/ghn/fee | POST | — | — | không chuyển intent, vận đơn hay mã xác nhận thử | lưu bằng chứng fixture tách sổ | ctx.owner → chưa nối | X |
+| A075 | /api/manage/sandbox/ghn/shipments | POST | — | — | không chuyển intent, vận đơn hay mã xác nhận thử | lưu bằng chứng fixture tách sổ | ctx.owner → chưa nối | X |
+| A076 | /api/manage/sandbox/history | GET | — | — | không chuyển intent, vận đơn hay mã xác nhận thử | lưu bằng chứng fixture tách sổ | ctx.owner → chưa nối | X |
+| A077 | /api/manage/sandbox/vnpay/intents | POST | — | — | không chuyển intent, vận đơn hay mã xác nhận thử | lưu bằng chứng fixture tách sổ | ctx.owner → chưa nối | X |
+| A078 | /api/manage/sandbox/vnpay/refunds | POST | — | — | không chuyển intent, vận đơn hay mã xác nhận thử | lưu bằng chứng fixture tách sổ | ctx.owner → chưa nối | X |
+| A079 | /api/manage/settings | PATCH | FN148 /v1/shop/brand · FN124 /v1/commerce/manage/theme · FN125 /v1/commerce/manage/settings | PUT · PUT · PUT | danh sách trường được duyệt | cấu hình đã version hóa | owner → OWNER / owner | E |
+| A080 | /api/manage/shipments | GET | FN095 /v1/commerce/manage/orders · FN096 /v1/commerce/manage/orders/:id · FN097 /v1/commerce/manage/orders/:id/action | GET · GET · POST | tracking, state → transition | vận đơn trong chi tiết đơn | warehouse → ORDERS / SHIPPING / RETURNS / REFUNDS / FINANCE / ORDERS / SHIPPING / FINANCE | A |
+| A081 | /api/manage/shipments/:id | PATCH | FN095 /v1/commerce/manage/orders · FN096 /v1/commerce/manage/orders/:id · FN097 /v1/commerce/manage/orders/:id/action | GET · GET · POST | tracking, state → transition | vận đơn trong chi tiết đơn | warehouse → ORDERS / SHIPPING / RETURNS / REFUNDS / FINANCE / ORDERS / SHIPPING / FINANCE | A |
+| A082 | /api/manage/shipments/:id/label | POST | — | — | đơn, vận đơn và quyền in | nhãn và phiếu cũ | ctx.owner → chưa nối | F |
+| A083 | /api/manage/shipments/:id/packing-slip | GET | — | — | đơn, vận đơn và quyền in | nhãn và phiếu cũ | warehouse → chưa nối | F |
+| A084 | /api/manage/shipping-policy | GET | FN072 /v1/commerce/settings · FN125 /v1/commerce/manage/settings | GET · PUT | phiên bản, phí và phạm vi | phí đã duyệt, chặn legacy chưa rõ | ctx.owner → Theo host / owner | E |
+| A085 | /api/manage/shipping-policy | PUT | FN072 /v1/commerce/settings · FN125 /v1/commerce/manage/settings | GET · PUT | phiên bản, phí và phạm vi | phí đã duyệt, chặn legacy chưa rõ | ctx.owner → Theo host / owner | E |
+| A086 | /api/manage/staff | GET | FN149 /v1/shop/staff · FN150 /v1/shop/staff · FN151 /v1/shop/staff/:id | GET · POST · PATCH | email và role → grant được cấp mới | xác nhận tài khoản staff | ctx.owner → OWNER | E |
+| A087 | /api/manage/staff | POST | FN149 /v1/shop/staff · FN150 /v1/shop/staff · FN151 /v1/shop/staff/:id | GET · POST · PATCH | email và role → grant được cấp mới | xác nhận tài khoản staff | ctx.owner → OWNER | E |
+| A088 | /api/manage/summary | GET | FN156 /v1/shop/overview | GET | tenant và kỳ | tổng quan theo quyền | owner → OWNER / STAFF, lọc theo quyền | A |
+| A089 | /api/manage/suppliers | GET | FN104 /v1/commerce/manage/suppliers · FN105 /v1/commerce/manage/suppliers | GET · POST | NCC, liên hệ và ghi chú | mã NCC đã liên kết | warehouse → PURCHASE | A |
+| A090 | /api/manage/suppliers | POST | FN104 /v1/commerce/manage/suppliers · FN105 /v1/commerce/manage/suppliers | GET · POST | NCC, liên hệ và ghi chú | mã NCC đã liên kết | warehouse → PURCHASE | A |
+| A091 | /api/manage/uploads | POST | FN123 /v1/commerce/manage/media | POST | bytes đã kiểm → upload theo schema N | assetKey và URL F tương thích | ctx.owner → CATALOG_EDIT | A |
+| A092 | /api/marketing/unsubscribe | POST | FN008 /v1/ai-center/business/consent · FN009 /v1/ai-center/business/consent | GET · PUT | chứng minh theo kênh, token chỉ ở F | không quy về một boolean | link/token → Phiên | F |
+| A093 | /api/marketing/verify-email | POST | FN008 /v1/ai-center/business/consent · FN009 /v1/ai-center/business/consent | GET · PUT | chứng minh theo kênh, token chỉ ở F | không quy về một boolean | link/token → Phiên | F |
+| A094 | /api/me | GET | FN138 /v1/auth/me | GET | phiên đã xác thực | tài khoản lọc theo realm | kiểm trong handler / công khai → Phiên | A |
+| A095 | /api/me/marketing-consents | GET | FN008 /v1/ai-center/business/consent · FN009 /v1/ai-center/business/consent | GET · PUT | chứng minh theo kênh, token chỉ ở F | không quy về một boolean | ctx.logged → Phiên | F |
+| A096 | /api/me/marketing-consents | POST | FN008 /v1/ai-center/business/consent · FN009 /v1/ai-center/business/consent | GET · PUT | chứng minh theo kênh, token chỉ ở F | không quy về một boolean | ctx.logged → Phiên | F |
+| A097 | /api/me/marketing-identities | GET | FN008 /v1/ai-center/business/consent · FN009 /v1/ai-center/business/consent | GET · PUT | chứng minh theo kênh, token chỉ ở F | không quy về một boolean | ctx.logged → Phiên | F |
+| A098 | /api/me/marketing-identities/:id | DELETE | FN008 /v1/ai-center/business/consent · FN009 /v1/ai-center/business/consent | GET · PUT | chứng minh theo kênh, token chỉ ở F | không quy về một boolean | ctx.logged → Phiên | F |
+| A099 | /api/me/marketing-identities/challenge | POST | FN008 /v1/ai-center/business/consent · FN009 /v1/ai-center/business/consent | GET · PUT | chứng minh theo kênh, token chỉ ở F | không quy về một boolean | ctx.logged → Phiên | F |
+| A100 | /api/my-orders | GET | FN083 /v1/commerce/orders · FN084 /v1/commerce/orders/:id | GET · GET | buyer + order ID | đơn cá nhân và tracking | logged → customer | A |
+| A101 | /api/my-orders/:id/shipment | GET | FN083 /v1/commerce/orders · FN084 /v1/commerce/orders/:id | GET · GET | buyer + order ID | đơn cá nhân và tracking | ctx.logged → customer | A |
+| A102 | /api/orders | POST | FN081 /v1/commerce/checkout | POST | map buyer, quoteId, idempotencyKey → key | đơn một lần, guest cần bổ sung | actor shop / guest → customer | E |
+| A103 | /api/password | POST | — | — | đổi và phục hồi chỉ ở IdP sở hữu | không tái dùng phiên hoặc token | logged → chưa nối | F |
+| A104 | /api/password/forgot | POST | — | — | đổi và phục hồi chỉ ở IdP sở hữu | không tái dùng phiên hoặc token | kiểm trong handler / công khai → chưa nối | F |
+| A105 | /api/password/reset | POST | — | — | đổi và phục hồi chỉ ở IdP sở hữu | không tái dùng phiên hoặc token | link/token → chưa nối | F |
+| A106 | /api/platform | GET | FN146 /v1/platform/operations · FN164 /v1/platform/saas/summary | GET · GET | admin thật tại N | tổng hợp có quyền | platformOnly → Admin | A |
+| A107 | /api/platform/accounts | GET | FN167 /v1/platform/saas/websites/:id/invite · FN194 /v1/saas/activate-owner | POST · POST | chọn tenant, user và hành động | mời owner khác khóa, reset tài khoản | platformOnly → Admin / Mã mời một lần | E |
+| A108 | /api/platform/accounts/:id | PATCH | FN167 /v1/platform/saas/websites/:id/invite · FN194 /v1/saas/activate-owner | POST · POST | chọn tenant, user và hành động | mời owner khác khóa, reset tài khoản | platformOnly → Admin / Mã mời một lần | E |
+| A109 | /api/platform/accounts/:id/password-recovery | POST | FN167 /v1/platform/saas/websites/:id/invite · FN194 /v1/saas/activate-owner | POST · POST | chọn tenant, user và hành động | mời owner khác khóa, reset tài khoản | platformOnly → Admin / Mã mời một lần | E |
+| A110 | /api/platform/ai-budget | GET | FN044 /v1/platform/ai-center/groq · FN045 /v1/platform/ai-center/groq · FN056 /v1/platform/ai-center/shops/:id/policy · FN057 /v1/platform/ai-center/shops/:id/policy | GET · PUT · GET · PUT | budget cũ chỉ tham chiếu | quota N theo chính sách đã chốt | platformOnly → Admin | E |
+| A111 | /api/platform/ai-budget | PUT | FN044 /v1/platform/ai-center/groq · FN045 /v1/platform/ai-center/groq · FN056 /v1/platform/ai-center/shops/:id/policy · FN057 /v1/platform/ai-center/shops/:id/policy | GET · PUT · GET · PUT | budget cũ chỉ tham chiếu | quota N theo chính sách đã chốt | platformOnly → Admin | E |
+| A112 | /api/platform/ai-control | GET | FN047 /v1/platform/ai-center/overview · FN060 /v1/platform/ai-center/usage | GET · GET | kỳ, tenant, model | mức sử dụng tách loại | ctx.platform → Admin | A |
+| A113 | /api/platform/knowledge | GET | FN023 /v1/ai-center/knowledge · FN026 /v1/ai-center/knowledge · FN027 /v1/ai-center/knowledge/:id · FN028 /v1/ai-center/knowledge/:id/action | GET · POST · PUT · POST | nguồn theo shop, audience và duyệt lại | không chuyển quyền admin sang owner | ctx.platform → OWNER | E |
+| A114 | /api/platform/owners | POST | FN167 /v1/platform/saas/websites/:id/invite · FN194 /v1/saas/activate-owner | POST · POST | chọn tenant, user và hành động | mời owner khác khóa, reset tài khoản | platformOnly → Admin / Mã mời một lần | E |
+| A115 | /api/platform/password-recovery | GET | FN167 /v1/platform/saas/websites/:id/invite · FN194 /v1/saas/activate-owner | POST · POST | chọn tenant, user và hành động | mời owner khác khóa, reset tài khoản | platformOnly → Admin / Mã mời một lần | E |
+| A116 | /api/platform/provider | GET | — | — | không nhận provider, base URL hay khóa F | N chỉ dùng Groq theo cấu hình N | platformOnly → chưa nối | X |
+| A117 | /api/platform/provider | PUT | — | — | không nhận provider, base URL hay khóa F | N chỉ dùng Groq theo cấu hình N | platformOnly → chưa nối | X |
+| A118 | /api/platform/shop | PATCH | FN144 /v1/platform/shops/:id · FN168 /v1/platform/saas/websites/:id | PATCH · PATCH | trạng thái, version và phạm vi khóa | phân biệt khóa shop và ngừng gói | platformOnly → Admin | E |
+| A119 | /api/platform/shops | GET | FN142 /v1/platform/shops · FN165 /v1/platform/saas/websites | GET · GET | ghi danh liên kết đã kiểm | trả site và tenant kèm trạng thái | platformOnly → Admin | E |
+| A120 | /api/platform/shops | POST | FN166 /v1/platform/saas/websites | POST | thay riêng luồng tạo mới sau chuyển | không dùng tạo mới để nhận shop cũ | platformOnly → Admin | R |
+| A121 | /api/platform/shops/:id | PATCH | FN144 /v1/platform/shops/:id · FN168 /v1/platform/saas/websites/:id | PATCH · PATCH | trạng thái, version và phạm vi khóa | phân biệt khóa shop và ngừng gói | platformOnly → Admin | E |
+| A122 | /api/platform/shops/:id/ai-control | GET | FN056 /v1/platform/ai-center/shops/:id/policy · FN057 /v1/platform/ai-center/shops/:id/policy · FN058 /v1/platform/ai-center/shops/:id/agents · FN059 /v1/platform/ai-center/shops/:id/agents/:code | GET · PUT · GET · PUT | shop đích và policy đã duyệt | trạng thái Agent và quota | platformOnly → Admin | A |
+| A123 | /api/platform/shops/:id/ai-control/settings | PUT | FN056 /v1/platform/ai-center/shops/:id/policy · FN057 /v1/platform/ai-center/shops/:id/policy · FN058 /v1/platform/ai-center/shops/:id/agents · FN059 /v1/platform/ai-center/shops/:id/agents/:code | GET · PUT · GET · PUT | shop đích và policy đã duyệt | trạng thái Agent và quota | platformOnly → Admin | A |
+| A124 | /api/platform/shops/:id/knowledge | GET | FN023 /v1/ai-center/knowledge · FN026 /v1/ai-center/knowledge · FN027 /v1/ai-center/knowledge/:id · FN028 /v1/ai-center/knowledge/:id/action | GET · POST · PUT · POST | nguồn theo shop, audience và duyệt lại | không chuyển quyền admin sang owner | platformOnly → OWNER | E |
+| A125 | /api/platform/shops/:id/knowledge/products/:productId | PUT | FN023 /v1/ai-center/knowledge · FN026 /v1/ai-center/knowledge · FN027 /v1/ai-center/knowledge/:id · FN028 /v1/ai-center/knowledge/:id/action | GET · POST · PUT · POST | nguồn theo shop, audience và duyệt lại | không chuyển quyền admin sang owner | platformOnly → OWNER | E |
+| A126 | /api/platform/shops/:id/knowledge/shop | PUT | FN023 /v1/ai-center/knowledge · FN026 /v1/ai-center/knowledge · FN027 /v1/ai-center/knowledge/:id · FN028 /v1/ai-center/knowledge/:id/action | GET · POST · PUT · POST | nguồn theo shop, audience và duyệt lại | không chuyển quyền admin sang owner | platformOnly → OWNER | E |
+| A127 | /api/platform/shops/:id/provider | GET | — | — | không nhận provider, base URL hay khóa F | N chỉ dùng Groq theo cấu hình N | platformOnly → chưa nối | X |
+| A128 | /api/platform/shops/:id/provider | PUT | — | — | không nhận provider, base URL hay khóa F | N chỉ dùng Groq theo cấu hình N | platformOnly → chưa nối | X |
+| A129 | /api/products | GET | FN069 /v1/commerce/catalog · FN070 /v1/commerce/products/:id | GET · GET | lọc trang, trạng thái công khai, map ID | mẫu, giá, tồn và ảnh theo màu | kiểm trong handler / công khai → Theo host | A |
+| A130 | /api/products/page | GET | FN069 /v1/commerce/catalog · FN070 /v1/commerce/products/:id | GET · GET | lọc trang, trạng thái công khai, map ID | mẫu, giá, tồn và ảnh theo màu | kiểm trong handler / công khai → Theo host | A |
+| A131 | /api/profile | PATCH | FN073 /v1/commerce/profile | PUT | tên và trường cho phép | hồ sơ đã lọc | logged → customer | A |
+| A132 | /api/register | POST | FN137 /v1/auth/register | POST | đăng ký tại IdP đích sau chuyển | khách đúng shop | kiểm trong handler / công khai → Theo host | A |
+| A133 | /api/sales/catalog/:id | GET | FN069 /v1/commerce/catalog · FN070 /v1/commerce/products/:id | GET · GET | lọc trang, trạng thái công khai, map ID | mẫu, giá, tồn và ảnh theo màu | kiểm trong handler / công khai → Theo host | A |
+| A134 | /api/sales/chat | POST | FN039 /v1/ai-center/conversations/:id/messages · FN043 /v1/ai-center/conversations/:id/events | POST · GET | nội dung + khóa → tin nhắn và SSE | tái tạo thẻ theo revision, không ghép delta mù | actor shop / guest → Phiên / Phiên và quyền hội thoại | E |
+| A135 | /api/sales/config | GET | — | — | phạm vi công khai | khả dụng và lời chào, không trả cấu hình nội bộ | kiểm trong handler / công khai → chưa nối | E |
+| A136 | /api/sales/conversations | GET | FN035 /v1/ai-center/conversations · FN037 /v1/ai-center/conversations · FN042 /v1/ai-center/conversations/:id · FN038 /v1/ai-center/conversations/:id | GET · POST · DELETE · GET | map conversation và actor | danh sách, mở, xóa, lịch sử có TTL | actor shop / guest → Phiên | E |
+| A137 | /api/sales/conversations | POST | FN035 /v1/ai-center/conversations · FN037 /v1/ai-center/conversations · FN042 /v1/ai-center/conversations/:id · FN038 /v1/ai-center/conversations/:id | GET · POST · DELETE · GET | map conversation và actor | danh sách, mở, xóa, lịch sử có TTL | actor shop / guest → Phiên | E |
+| A138 | /api/sales/conversations/:id | DELETE | FN035 /v1/ai-center/conversations · FN037 /v1/ai-center/conversations · FN042 /v1/ai-center/conversations/:id · FN038 /v1/ai-center/conversations/:id | GET · POST · DELETE · GET | map conversation và actor | danh sách, mở, xóa, lịch sử có TTL | actor shop / guest → Phiên | E |
+| A139 | /api/sales/conversations/:id | GET | FN035 /v1/ai-center/conversations · FN037 /v1/ai-center/conversations · FN042 /v1/ai-center/conversations/:id · FN038 /v1/ai-center/conversations/:id | GET · POST · DELETE · GET | map conversation và actor | danh sách, mở, xóa, lịch sử có TTL | actor shop / guest → Phiên | E |
+| A140 | /api/sales/conversations/:id/cart | GET | FN078 /v1/commerce/cart · FN079 /v1/commerce/cart · FN041 /v1/ai-center/conversations/:id/cart | GET · PUT · POST | revision giỏ chat và lựa chọn khách | không ghi đè giỏ web | actor shop / guest → customer / Phiên | E |
+| A141 | /api/sales/conversations/:id/cart | PUT | FN078 /v1/commerce/cart · FN079 /v1/commerce/cart · FN041 /v1/ai-center/conversations/:id/cart | GET · PUT · POST | revision giỏ chat và lựa chọn khách | không ghi đè giỏ web | actor shop / guest → customer / Phiên | E |
+| A142 | /api/sales/conversations/:id/confirm-order | POST | FN080 /v1/commerce/quotes · FN081 /v1/commerce/checkout | POST · POST | draft → báo giá mới, khách tự xác nhận | tra cứu mã đơn, không chuyển token | actor shop / guest → customer | E |
+| A143 | /api/sales/conversations/:id/handoff | POST | FN040 /v1/ai-center/conversations/:id/actions | POST | lý do và mã hội thoại | trạng thái nhận người | actor shop / guest → Phiên | A |
+| A144 | /api/sales/conversations/:id/orders/:orderId | GET | FN084 /v1/commerce/orders/:id | GET | chủ sở hữu và orderId | chỉ trạng thái đúng buyer hoặc guest đã chứng minh | actor shop / guest → customer | E |
+| A145 | /api/sales/conversations/:id/prepare-order | POST | FN080 /v1/commerce/quotes · FN081 /v1/commerce/checkout | POST · POST | draft → báo giá mới, khách tự xác nhận | tra cứu mã đơn, không chuyển token | actor shop / guest → customer | E |
+| A146 | /api/sandbox/ghn/callback | POST | — | — | xác thực đúng hợp đồng gốc | không chuyển callback vào Mock | provider / callback → chưa nối | X |
+| A147 | /api/sandbox/vnpay/ipn | GET | — | — | xác thực đúng hợp đồng gốc | không chuyển callback vào Mock | provider / callback → chưa nối | X |
+| A148 | /api/sandbox/vnpay/return | GET | — | — | xác thực đúng hợp đồng gốc | không chuyển callback vào Mock | provider / callback → chưa nối | X |
+| A149 | /api/setup | POST | — | — | đóng bootstrap sau khi xác minh quyền | không cho tự tạo admin N | khởi tạo → chưa nối | R |
+| A150 | /api/webhooks/messenger | GET | — | — | challenge, raw body, binding, event ID | giữ ở nguồn và tắt gửi ra ngoài | challenge → chưa nối | F |
+| A151 | /api/webhooks/messenger | POST | — | — | challenge, raw body, binding, event ID | giữ ở nguồn và tắt gửi ra ngoài | provider / callback → chưa nối | F |
+| A152 | /api/webhooks/zalo | POST | — | — | challenge, raw body, binding, event ID | giữ ở nguồn và tắt gửi ra ngoài | provider / callback → chưa nối | F |
+
+### Tra ngược 204 thao tác N
+
+Khai báo controller khớp method và path trong hồ sơ tổng hợp. Tên schema, nhãn quyền và đầu ra là mô tả rút từ danh mục FN, có thể chỉ phản ánh kiểu suy ra. Dấu — không xác nhận công khai hay miễn validation. Phải đọc thêm guard, quyền trên đối tượng, trạng thái và các tham số khi viết hợp đồng.
+
+<details><summary>FN001–FN204 · nguồn controller, schema và đầu ra</summary>
+
+| ID | Method và path | Tệp và handler | Validation ghi nhận | Quyền ghi nhận | Đầu ra tóm tắt | Liên quan F |
+| --- | --- | --- | --- | --- | --- | --- |
+| FN001 | GET /v1/ai-center/overview | apps/api/src/ai-platform/controller.ts · overview | — | AI_VIEW | { counts: QueryResultRow · quota: AiQuota · settings: AiSettings · } | A008 |
+| FN002 | GET /v1/ai-center/settings | apps/api/src/ai-platform/controller.ts · settings | — | OWNER | AiSettings | N riêng |
+| FN003 | GET /v1/ai-center/business | apps/api/src/ai-platform/controller.ts · business | — | AI_VIEW | BusinessHub | A026, A027, A028, A029, A036, A037, A038 |
+| FN004 | PUT /v1/ai-center/business/automation | apps/api/src/ai-platform/controller.ts · setAutomation | businessAutomationInput | OWNER | { product: boolean · operations: boolean · version: number · } | N riêng |
+| FN005 | PUT /v1/ai-center/business/facebook | apps/api/src/ai-platform/controller.ts · setFacebook | facebookPageInput | OWNER | { label: string · enabled: boolean · version: number · } | A039 |
+| FN006 | POST /v1/ai-center/business/campaigns | apps/api/src/ai-platform/controller.ts · newCampaign | campaignInput | OWNER | { runId: string · id: string · } | A026, A027, A028, A029, A036, A037, A038, A051, A052 |
+| FN007 | POST /v1/ai-center/business/tasks | apps/api/src/ai-platform/controller.ts · businessTask | businessTaskInput, reportInput | AI_RUN + quyền nhiệm vụ | AiWorkflowRow | A012 |
+| FN008 | GET /v1/ai-center/business/consent | apps/api/src/ai-platform/controller.ts · consent | — | Phiên | { optedIn: boolean · updatedAt: string · } | A092, A093, A095, A096, A097, A098, A099 |
+| FN009 | PUT /v1/ai-center/business/consent | apps/api/src/ai-platform/controller.ts · setConsent | marketingPreferenceInput | Phiên | { optedIn: boolean · updatedAt: string · } | A092, A093, A095, A096, A097, A098, A099 |
+| FN010 | PUT /v1/ai-center/settings | apps/api/src/ai-platform/controller.ts · writeSettings | aiPolicyInput | OWNER | AiSettings | N riêng |
+| FN011 | GET /v1/ai-center/agents | apps/api/src/ai-platform/controller.ts · listAgents | — | AI_VIEW | AiAgentView[] | N riêng |
+| FN012 | PUT /v1/ai-center/agents/:code | apps/api/src/ai-platform/controller.ts · configureAgent | aiAgentInput, agentCode | OWNER | AiAgentView | N riêng |
+| FN013 | GET /v1/ai-center/usage | apps/api/src/ai-platform/controller.ts · usage | usageFilter | AI_VIEW | { quota: AiQuota · rows: { agent: AgentCode · model: string · provider: string · kind: "MOCK" &#124; "UNKNOWN" &#124; "RELEASED" &#124; "REPORTED" &#124; "FIXTURE" · month: string · calls: number · units: number · input: number &#124; null · output: number &#124; null · cost: number &#124; null · }[] · } | A008 |
+| FN014 | GET /v1/ai-center/workflows | apps/api/src/ai-platform/controller.ts · listWork | workFilter | AI_VIEW | AiWorkflowRow[] | A013, A014 |
+| FN015 | GET /v1/ai-center/workflows/:id | apps/api/src/ai-platform/controller.ts · detailWork | — | AI_VIEW | AiWorkflowView | A013, A014 |
+| FN016 | POST /v1/ai-center/workflows | apps/api/src/ai-platform/controller.ts · newWork | workInput | AI_RUN + quyền nhiệm vụ | AiWorkflowRow | A012, A050 |
+| FN017 | POST /v1/ai-center/workflows/:id/cancel | apps/api/src/ai-platform/controller.ts · cancel | — | STAFF | { state: string · } | N riêng |
+| FN018 | GET /v1/ai-center/approvals | apps/api/src/ai-platform/controller.ts · approvals | — | APPROVE | WorkflowApproval[] | A030, A031, A032, A033, A050 |
+| FN019 | POST /v1/ai-center/approvals/:id/decision | apps/api/src/ai-platform/controller.ts · approve | approvalAction | APPROVE | WorkflowApproval | A030, A031, A032, A033 |
+| FN020 | GET /v1/ai-center/schedules | apps/api/src/ai-platform/controller.ts · listSchedule | — | OWNER | AiSchedule[] | A030, A031, A032, A033 |
+| FN021 | POST /v1/ai-center/schedules | apps/api/src/ai-platform/controller.ts · createSchedule | scheduleInput | OWNER | AiSchedule | A030, A031, A032, A033, A051, A052 |
+| FN022 | PUT /v1/ai-center/schedules/:id | apps/api/src/ai-platform/controller.ts · updateSchedule | scheduleInput | OWNER | AiSchedule | A030, A031, A032, A033 |
+| FN023 | GET /v1/ai-center/knowledge | apps/api/src/ai-platform/controller.ts · knowledge | — | OWNER | KnowledgeDoc[] | A025, A113, A124, A125, A126 |
+| FN024 | GET /v1/ai-center/knowledge/search | apps/api/src/ai-platform/controller.ts · search | searchKnowledgeInput | Phiên | KnowledgeCitation[] | N riêng |
+| FN025 | GET /v1/ai-center/knowledge/:id | apps/api/src/ai-platform/controller.ts · versions | — | OWNER | KnowledgeRevision[] | A025 |
+| FN026 | POST /v1/ai-center/knowledge | apps/api/src/ai-platform/controller.ts · addDoc | knowledgeInput | OWNER | KnowledgeDoc | A113, A124, A125, A126 |
+| FN027 | PUT /v1/ai-center/knowledge/:id | apps/api/src/ai-platform/controller.ts · updateDoc | knowledgeInput | OWNER | KnowledgeDoc | A113, A124, A125, A126 |
+| FN028 | POST /v1/ai-center/knowledge/:id/action | apps/api/src/ai-platform/controller.ts · changeDoc | knowledgeAction | OWNER | KnowledgeDoc | A113, A124, A125, A126 |
+| FN029 | DELETE /v1/ai-center/knowledge/:id | apps/api/src/ai-platform/controller.ts · deleteDoc | — | OWNER | { deleted: boolean · } | N riêng |
+| FN030 | GET /v1/ai-center/notifications | apps/api/src/ai-platform/controller.ts · notices | — | STAFF | AiNotification[] | N riêng |
+| FN031 | POST /v1/ai-center/notifications/:id/read | apps/api/src/ai-platform/controller.ts · read | — | STAFF | { read: boolean · } | N riêng |
+| FN032 | GET /v1/ai-center/support | apps/api/src/ai-platform/controller.ts · support | — | OWNER | AiSupportView[] | N riêng |
+| FN033 | POST /v1/ai-center/support | apps/api/src/ai-platform/controller.ts · requestSupport | aiSupportInput | OWNER | AiSupportView | N riêng |
+| FN034 | POST /v1/ai-center/support/:id/action | apps/api/src/ai-platform/controller.ts · revokeSupport | aiSupportAction | OWNER | AiSupportView | N riêng |
+| FN035 | GET /v1/ai-center/conversations | apps/api/src/ai-platform/controller.ts · threads | — | Phiên | ConversationListRow[] | A017, A018, A136, A137, A138, A139 |
+| FN036 | GET /v1/ai-center/assignees | apps/api/src/ai-platform/controller.ts · assignees | — | HANDOFF | { id: string · name: string · }[] | N riêng |
+| FN037 | POST /v1/ai-center/conversations | apps/api/src/ai-platform/controller.ts · open | conversationInput | Phiên | ConversationView | A136, A137, A138, A139 |
+| FN038 | GET /v1/ai-center/conversations/:id | apps/api/src/ai-platform/controller.ts · thread | — | Phiên | ConversationView | A017, A018, A136, A137, A138, A139 |
+| FN039 | POST /v1/ai-center/conversations/:id/messages | apps/api/src/ai-platform/controller.ts · message | messageInput | Phiên | ConversationView | A020, A134 |
+| FN040 | POST /v1/ai-center/conversations/:id/actions | apps/api/src/ai-platform/controller.ts · action | conversationAction | Phiên | ConversationView &#124; { transferred: boolean · returned?: undefined · } &#124; { returned: boolean · transferred?: undefined · } | A019, A143 |
+| FN041 | POST /v1/ai-center/conversations/:id/cart | apps/api/src/ai-platform/controller.ts · cart | aiCartInput | Phiên | unknown | A140, A141 |
+| FN042 | DELETE /v1/ai-center/conversations/:id | apps/api/src/ai-platform/controller.ts · erase | — | Phiên | { deleted: boolean · } | A136, A137, A138, A139 |
+| FN043 | GET /v1/ai-center/conversations/:id/events | apps/api/src/ai-platform/controller.ts · updates | — | Phiên và quyền hội thoại | SSE | A134 |
+| FN044 | GET /v1/platform/ai-center/groq | apps/api/src/ai-platform/controller.ts · groq | — | Admin | GroqLimitView | A110, A111 |
+| FN045 | PUT /v1/platform/ai-center/groq | apps/api/src/ai-platform/controller.ts · groqPolicy | groqApprovalInput | Admin | GroqLimitView | A110, A111 |
+| FN046 | POST /v1/platform/ai-center/groq/probe | apps/api/src/ai-platform/controller.ts · groqProbe | groqSmokeInput | Admin | GroqSmokeResult | N riêng |
+| FN047 | GET /v1/platform/ai-center/overview | apps/api/src/ai-platform/controller.ts · overview | — | Admin | { workflows: QueryResultRow · worker: PlatformSignals · providers: AiProviderView[] · models: AiModelView[] · } | A112 |
+| FN048 | GET /v1/platform/ai-center/providers | apps/api/src/ai-platform/controller.ts · providers | — | Admin | AiProviderView[] | N riêng |
+| FN049 | PUT /v1/platform/ai-center/providers | apps/api/src/ai-platform/controller.ts · provider | providerInput | Admin | AiProviderView | N riêng |
+| FN050 | GET /v1/platform/ai-center/models | apps/api/src/ai-platform/controller.ts · models | — | Admin | AiModelView[] | N riêng |
+| FN051 | POST /v1/platform/ai-center/models | apps/api/src/ai-platform/controller.ts · addModel | modelInput | Admin | AiModelView | N riêng |
+| FN052 | PUT /v1/platform/ai-center/models/:id | apps/api/src/ai-platform/controller.ts · editModel | modelInput | Admin | AiModelView | N riêng |
+| FN053 | POST /v1/platform/ai-center/models/:id/probe | apps/api/src/ai-platform/controller.ts · probe | — | Admin | { mode: "MOCK" &#124; "PROVIDER" · latencyMs: number · } | N riêng |
+| FN054 | GET /v1/platform/ai-center/model-routes | apps/api/src/ai-platform/controller.ts · routes | — | Admin | AiRouteView[] | N riêng |
+| FN055 | PUT /v1/platform/ai-center/model-routes/:code | apps/api/src/ai-platform/controller.ts · route | agentCode, modelRouteInput | Admin | AiRouteView | N riêng |
+| FN056 | GET /v1/platform/ai-center/shops/:id/policy | apps/api/src/ai-platform/controller.ts · policy | — | Admin | { enabled: boolean · inventoryEvents: boolean · liveAggregates: boolean · fallback: boolean · costLimit: number · concurrency: number · retention: number · version: number · dailyUnits: number &#124; null · } | A110, A111, A122, A123 |
+| FN057 | PUT /v1/platform/ai-center/shops/:id/policy | apps/api/src/ai-platform/controller.ts · setPolicy | aiPlatformPolicyInput | Admin | { enabled: boolean · inventoryEvents: boolean · liveAggregates: boolean · fallback: boolean · costLimit: number · concurrency: number · retention: number · version: number · dailyUnits: number &#124; null · } | A110, A111, A122, A123 |
+| FN058 | GET /v1/platform/ai-center/shops/:id/agents | apps/api/src/ai-platform/controller.ts · listAgents | — | Admin | AiAgentView[] | A122, A123 |
+| FN059 | PUT /v1/platform/ai-center/shops/:id/agents/:code | apps/api/src/ai-platform/controller.ts · configureAgent | agentCode, aiAgentInput | Admin | AiAgentView | A122, A123 |
+| FN060 | GET /v1/platform/ai-center/usage | apps/api/src/ai-platform/controller.ts · usage | usageFilter | Admin | { agent: AgentCode · model: string · provider: string · kind: "MOCK" &#124; "UNKNOWN" &#124; "RELEASED" &#124; "REPORTED" &#124; "FIXTURE" · month: string · calls: number · units: number · input: number &#124; null · output: number &#124; null · cost: number &#124; null · }[] | A112 |
+| FN061 | GET /v1/platform/ai-center/workflows | apps/api/src/ai-platform/controller.ts · work | workFilter | Admin | AiWorkflowRow[] | N riêng |
+| FN062 | GET /v1/platform/ai-center/support | apps/api/src/ai-platform/controller.ts · support | — | Admin | AiSupportView[] | N riêng |
+| FN063 | POST /v1/platform/ai-center/support/:id/action | apps/api/src/ai-platform/controller.ts · supportAction | aiSupportAction | Admin | AiSupportView | N riêng |
+| FN064 | GET /v1/platform/ai-center/support/:id/trace | apps/api/src/ai-platform/controller.ts · trace | — | Admin | { data: QueryResultRow · timeline: { stage: string · step: number · tool: string &#124; null · code: string &#124; null · at: string · }[] · } | N riêng |
+| FN065 | GET /v1/commerce/manage/intakes | apps/api/src/commerce/controller.ts · intakes | — | PURCHASE / APPROVE | (SupplierIntake & { targetVersion: number &#124; null · })[] | N riêng |
+| FN066 | POST /v1/commerce/manage/intakes | apps/api/src/commerce/controller.ts · prepareIntake | supplierIntakeInput | PURCHASE | SupplierIntake & { targetVersion: number &#124; null · } | N riêng |
+| FN067 | POST /v1/commerce/manage/intakes/:id/review | apps/api/src/commerce/controller.ts · reviewIntake | target, supplierIntakeDecision | APPROVE | SupplierIntake & { targetVersion: number &#124; null · } | N riêng |
+| FN068 | DELETE /v1/commerce/manage/media/:key | apps/api/src/commerce/controller.ts · deleteMedia | assetKey | owner | { removed: boolean · } | A053 |
+| FN069 | GET /v1/commerce/catalog | apps/api/src/commerce/controller.ts · publicCatalog | catalogFilters | Theo host | CatalogPage | A129, A130, A133 |
+| FN070 | GET /v1/commerce/products/:id | apps/api/src/commerce/controller.ts · publicProduct | target | Theo host | CatalogItem | A129, A130, A133 |
+| FN071 | GET /v1/commerce/theme | apps/api/src/commerce/controller.ts · publicTheme | — | Theo host | { version: number · logoAsset: string &#124; null · secondary: string · font: "editorial" &#124; "modern" · cardStyle: "image" &#124; "specs" · featured: string[] · about: string · footer: string · contact: string · social: string · policy: string · returnDays: number · refundFreight: boolean · returnRules: { categoryId: string · days: number · }[] · } | N riêng |
+| FN072 | GET /v1/commerce/settings | apps/api/src/commerce/controller.ts · methods | — | Theo host | { onlineMock: boolean · ghnMock: boolean · cod: boolean · manualShipping: boolean · manualFee: number · ghnFee: number · mode: "MOCK_LOCAL" · } | A084, A085 |
+| FN073 | PUT /v1/commerce/profile | apps/api/src/commerce/controller.ts · profile | profileInput | customer | { name: string · } | A131 |
+| FN074 | GET /v1/commerce/addresses | apps/api/src/commerce/controller.ts · addresses | — | customer | Address[] | N riêng |
+| FN075 | POST /v1/commerce/addresses | apps/api/src/commerce/controller.ts · addAddress | addressInput | customer | Address | N riêng |
+| FN076 | PUT /v1/commerce/addresses/:id | apps/api/src/commerce/controller.ts · updateAddress | addressInput, target | customer | Address | N riêng |
+| FN077 | DELETE /v1/commerce/addresses/:id | apps/api/src/commerce/controller.ts · removeAddress | target | customer | { removed: boolean · } | N riêng |
+| FN078 | GET /v1/commerce/cart | apps/api/src/commerce/controller.ts · cart | — | customer | CartView | A140, A141 |
+| FN079 | PUT /v1/commerce/cart | apps/api/src/commerce/controller.ts · updateCart | cartInput | customer | CartView | A140, A141 |
+| FN080 | POST /v1/commerce/quotes | apps/api/src/commerce/controller.ts · quote | quoteInput | customer | Quote | A001, A142, A145 |
+| FN081 | POST /v1/commerce/checkout | apps/api/src/commerce/controller.ts · checkout | checkoutInput | customer | OrderView | A102, A142, A145 |
+| FN082 | GET /v1/commerce/recovery | apps/api/src/commerce/controller.ts · recovery | recoverInput | customer | OrderView | A002 |
+| FN083 | GET /v1/commerce/orders | apps/api/src/commerce/controller.ts · orders | listFilters | customer | { rows: { total: number · id: string · number: string · customer: string · status: OrderState · placedAt: string · paymentStatus: string · shipmentStatus: string &#124; null · }[] · total: number · page: number · pages: number · } | A003, A004, A100, A101 |
+| FN084 | GET /v1/commerce/orders/:id | apps/api/src/commerce/controller.ts · order | target | customer | OrderView | A003, A004, A100, A101, A144 |
+| FN085 | POST /v1/commerce/orders/:id/action | apps/api/src/commerce/controller.ts · customerAction | target, orderActionInput | customer | OrderView | N riêng |
+| FN086 | POST /v1/commerce/orders/:id/mock-payment | apps/api/src/commerce/controller.ts · mockPayment | target, paymentChoice | customer | { outcome: string · replayed: boolean · } | N riêng |
+| FN087 | POST /v1/commerce/payment-notices/mock | apps/api/src/commerce/controller.ts · mockNotice | paymentNotice | Chữ ký Mock, local/staging | { outcome: string · replayed: boolean · } | N riêng |
+| FN088 | POST /v1/commerce/returns | apps/api/src/commerce/controller.ts · requestReturn | returnInput | customer | { lines: { variantId: string · name: string · quantity: number · received: number · restocked: number · price: number · }[] · pendingRefund: boolean · refundMaximum: number · id: string · orderId: string · number: string · state: string · reason: string · decisionNote: string &#124; null · createdAt: string · } | A059, A060 |
+| FN089 | GET /v1/commerce/returns/:id | apps/api/src/commerce/controller.ts · buyerReturn | target | customer | { lines: { variantId: string · name: string · quantity: number · received: number · restocked: number · price: number · }[] · pendingRefund: boolean · refundMaximum: number · id: string · orderId: string · number: string · state: string · reason: string · decisionNote: string &#124; null · createdAt: string · } | N riêng |
+| FN090 | GET /v1/commerce/threads | apps/api/src/commerce/controller.ts · buyerThreads | — | customer | any[] | N riêng |
+| FN091 | GET /v1/commerce/threads/:id | apps/api/src/commerce/controller.ts · buyerThread | target | customer | { messages: any[] · } | N riêng |
+| FN092 | POST /v1/commerce/threads | apps/api/src/commerce/controller.ts · newThread | threadInput | customer | { messages: any[] · } | N riêng |
+| FN093 | POST /v1/commerce/threads/:id/action | apps/api/src/commerce/controller.ts · replyThread | target, threadActionInput | customer | { messages: any[] · } | N riêng |
+| FN094 | GET /v1/commerce/manage/work | apps/api/src/commerce/controller.ts · work | — | ORDERS / SHIPPING / PURCHASE / RETURNS / HANDOFF / APPROVE | { orders: QueryResultRow &#124; null · mayPack: boolean · mayShip: boolean · returns: QueryResultRow &#124; null · incoming: QueryResultRow &#124; null · waiting: QueryResultRow &#124; null · handoffs: QueryResultRow &#124; null · approvals: QueryResultRow &#124; null · } | N riêng |
+| FN095 | GET /v1/commerce/manage/orders | apps/api/src/commerce/controller.ts · manageOrders | listFilters | ORDERS / SHIPPING / RETURNS / REFUNDS / FINANCE | { rows: { total: number · id: string · number: string · customer: string · status: OrderState · placedAt: string · paymentStatus: string · shipmentStatus: string &#124; null · }[] · total: number · page: number · pages: number · } | A057, A062, A080, A081 |
+| FN096 | GET /v1/commerce/manage/orders/:id | apps/api/src/commerce/controller.ts · manageOrder | target | ORDERS / SHIPPING / RETURNS / REFUNDS / FINANCE | OrderView | A080, A081 |
+| FN097 | POST /v1/commerce/manage/orders/:id/action | apps/api/src/commerce/controller.ts · orderAction | target, orderActionInput | ORDERS / SHIPPING / FINANCE | OrderView | A058, A080, A081 |
+| FN098 | GET /v1/commerce/manage/returns | apps/api/src/commerce/controller.ts · returnList | — | RETURNS / REFUNDS | ReturnView[] | A059, A060 |
+| FN099 | GET /v1/commerce/manage/returns/:id | apps/api/src/commerce/controller.ts · returnDetail | target | RETURNS / REFUNDS | { lines: { variantId: string · name: string · quantity: number · received: number · restocked: number · price: number · }[] · pendingRefund: boolean · refundMaximum: number · id: string · orderId: string · number: string · state: string · reason: string · decisionNote: string &#124; null · createdAt: string · } | A059, A060 |
+| FN100 | POST /v1/commerce/manage/returns/:id/action | apps/api/src/commerce/controller.ts · returnAction | target, returnActionInput | RETURNS / REFUNDS | { lines: { variantId: string · name: string · quantity: number · received: number · restocked: number · price: number · }[] · pendingRefund: boolean · refundMaximum: number · id: string · orderId: string · number: string · state: string · reason: string · decisionNote: string &#124; null · createdAt: string · } | A073 |
+| FN101 | GET /v1/commerce/manage/inventory | apps/api/src/commerce/controller.ts · inventory | listFilters | INVENTORY / PURCHASE | { rows: StockVariant[] · page: number · pages: number · total: number · } | A023, A024 |
+| FN102 | GET /v1/commerce/manage/inventory/:id | apps/api/src/commerce/controller.ts · ledger | target | INVENTORY | any[] | A023, A024 |
+| FN103 | POST /v1/commerce/manage/inventory | apps/api/src/commerce/controller.ts · adjustment | adjustInput | INVENTORY | { id: string · sku: string · productId: string · physical: number · held: number · reorderPoint: number · avgCost: string &#124; null · active: boolean · } &#124; { physical: number · quantity: number · note: string · } &#124; { physical: number · quantity: number · } | A022, A068 |
+| FN104 | GET /v1/commerce/manage/suppliers | apps/api/src/commerce/controller.ts · vendorList | — | PURCHASE | Supplier[] | A089, A090 |
+| FN105 | POST /v1/commerce/manage/suppliers | apps/api/src/commerce/controller.ts · vendorCreate | supplierInput | PURCHASE | Supplier | A089, A090 |
+| FN106 | PUT /v1/commerce/manage/suppliers/:id | apps/api/src/commerce/controller.ts · vendorUpdate | supplierInput, target | PURCHASE | Supplier | N riêng |
+| FN107 | GET /v1/commerce/manage/suppliers/:id/items | apps/api/src/commerce/controller.ts · vendorItems | target | PURCHASE | any[] | N riêng |
+| FN108 | PUT /v1/commerce/manage/suppliers/:id/items | apps/api/src/commerce/controller.ts · vendorSupply | target, supplyInput | PURCHASE | any[] | N riêng |
+| FN109 | GET /v1/commerce/manage/purchases | apps/api/src/commerce/controller.ts · purchaseList | — | PURCHASE | Omit&lt ·Purchase, "lines" &#124; "receipts"&gt ·[] | A070, A071, A072 |
+| FN110 | GET /v1/commerce/manage/purchases/:id | apps/api/src/commerce/controller.ts · purchaseDetail | target | PURCHASE | Purchase | A070, A071, A072 |
+| FN111 | POST /v1/commerce/manage/purchases | apps/api/src/commerce/controller.ts · purchaseCreate | purchaseInput | PURCHASE | Purchase | A070, A071, A072 |
+| FN112 | POST /v1/commerce/manage/purchases/:id/receive | apps/api/src/commerce/controller.ts · purchaseReceipt | target, receiptInput | PURCHASE | Purchase | A070, A071, A072 |
+| FN113 | GET /v1/commerce/manage/categories | apps/api/src/commerce/controller.ts · categoryList | — | CATALOG_EDIT | CategoryNode[] | N riêng |
+| FN114 | POST /v1/commerce/manage/categories | apps/api/src/commerce/controller.ts · addCategory | categoryTreeInput | CATALOG_EDIT | { id: string · } | N riêng |
+| FN115 | GET /v1/commerce/manage/attributes | apps/api/src/commerce/controller.ts · attributes | — | CATALOG_EDIT | { key: string · label: string · choices: string[] · filterable: boolean · }[] | N riêng |
+| FN116 | PUT /v1/commerce/manage/attributes | apps/api/src/commerce/controller.ts · attribute | attributeInput | CATALOG_EDIT | { key: string · label: string · choices: string[] · filterable: boolean · }[] | N riêng |
+| FN117 | GET /v1/commerce/manage/products/:id | apps/api/src/commerce/controller.ts · product | target | CATALOG_EDIT | { variants: any[] · images: { key: string · alt: string · }[] · pending: boolean · id: string · version: number · status: string · } | A063, A066, A067, A069 |
+| FN118 | POST /v1/commerce/manage/products/:id/variants | apps/api/src/commerce/controller.ts · newVariant | target, variantInput | CATALOG_EDIT | { variants: any[] · images: { key: string · alt: string · }[] · pending: boolean · id: string · version: number · status: string · } | A064 |
+| FN119 | PUT /v1/commerce/manage/products/:id/variants/:variant | apps/api/src/commerce/controller.ts · editVariant | target, variantInput | CATALOG_EDIT | { variants: any[] · images: { key: string · alt: string · }[] · pending: boolean · id: string · version: number · status: string · } | A065 |
+| FN120 | PUT /v1/commerce/manage/products/:id/gallery | apps/api/src/commerce/controller.ts · gallery | target, galleryInput | CATALOG_EDIT | { variants: any[] · images: { key: string · alt: string · }[] · pending: boolean · id: string · version: number · status: string · } | A066, A067 |
+| FN121 | POST /v1/commerce/manage/products/:id/state | apps/api/src/commerce/controller.ts · state | target, productStateInput | owner | { variants: any[] · images: { key: string · alt: string · }[] · pending: boolean · id: string · version: number · status: string · } | A065 |
+| FN122 | GET /v1/commerce/manage/media | apps/api/src/commerce/controller.ts · images | — | CATALOG_EDIT | { key: string · bytes: number &#124; null · width: number &#124; null · height: number &#124; null · }[] | N riêng |
+| FN123 | POST /v1/commerce/manage/media | apps/api/src/commerce/controller.ts · upload | uploadInput | CATALOG_EDIT | { key: string · width: number · height: number · } | A091 |
+| FN124 | PUT /v1/commerce/manage/theme | apps/api/src/commerce/controller.ts · saveTheme | shopThemeInput | owner | { version: number · logoAsset: string &#124; null · secondary: string · font: "editorial" &#124; "modern" · cardStyle: "image" &#124; "specs" · featured: string[] · about: string · footer: string · contact: string · social: string · policy: string · returnDays: number · refundFreight: boolean · returnRules: { categoryId: string · days: number · }[] · } | A079 |
+| FN125 | PUT /v1/commerce/manage/settings | apps/api/src/commerce/controller.ts · configure | settingsInput | owner | ShopSettings | A079, A084, A085 |
+| FN126 | GET /v1/commerce/manage/finance | apps/api/src/commerce/controller.ts · report | reportInput | FINANCE | Report | A009, A016, A054, A055 |
+| FN127 | POST /v1/commerce/manage/expenses | apps/api/src/commerce/controller.ts · expense | expenseInput | FINANCE | { id: string · } | A054, A055 |
+| FN128 | POST /v1/commerce/manage/finance/review | apps/api/src/commerce/controller.ts · review | reportInput | owner | Report | N riêng |
+| FN129 | GET /v1/commerce/manage/customers | apps/api/src/commerce/controller.ts · customers | listFilters | CUSTOMERS | { rows: any[] · total: number · page: number · pages: number · } | A015 |
+| FN130 | GET /v1/commerce/manage/threads | apps/api/src/commerce/controller.ts · inbox | — | HANDOFF | any[] | N riêng |
+| FN131 | GET /v1/commerce/manage/threads/:id | apps/api/src/commerce/controller.ts · inboxThread | target | HANDOFF | { messages: any[] · } | N riêng |
+| FN132 | POST /v1/commerce/manage/threads/:id/action | apps/api/src/commerce/controller.ts · inboxAction | target, threadActionInput | HANDOFF | { messages: any[] · } | N riêng |
+| FN133 | GET /v1/commerce/manage/events | apps/api/src/commerce/controller.ts · events | — | owner | any[] | A010 |
+| FN134 | GET /health | apps/api/src/controllers.ts · health | — | Nội bộ | { status: string · } | A005 |
+| FN135 | GET /v1/context | apps/api/src/controllers.ts · context | — | Theo host | Context | N riêng |
+| FN136 | POST /v1/auth/login | apps/api/src/controllers.ts · login | loginSchema | Theo realm | { account: { id: string · name: string · email: string · role: Role · grants: ("AI_RUN" &#124; "AI_VIEW" &#124; "CATALOG_EDIT" &#124; "APPROVE" &#124; "HANDOFF" &#124; "ORDERS" &#124; "SHIPPING" &#124; "INVENTORY" &#124; "PURCHASE" &#124; "RETURNS" &#124; "REFUNDS" &#124; "FINANCE" &#124; "CUSTOMERS")[] · } · token: string · maxAge: number · } | A006 |
+| FN137 | POST /v1/auth/register | apps/api/src/controllers.ts · register | accountSchema | Theo host | { registered: boolean · } | A132 |
+| FN138 | GET /v1/auth/me | apps/api/src/controllers.ts · me | — | Phiên | { account: Account &#124; null · } | A094 |
+| FN139 | POST /v1/auth/logout | apps/api/src/controllers.ts · logout | — | Phiên | { signedOut: boolean · } | A007 |
+| FN140 | GET /v1/store/catalog | apps/api/src/controllers.ts · publicCatalog | catalogQuerySchema | Theo host | Catalog | N riêng |
+| FN141 | GET /v1/media/:key | apps/api/src/controllers.ts · media | assetKey | Catalog công khai hoặc quyền ảnh | StreamableFile | N riêng |
+| FN142 | GET /v1/platform/shops | apps/api/src/controllers.ts · list | — | Admin | ShopSummary[] | A119 |
+| FN143 | POST /v1/platform/shops | apps/api/src/controllers.ts · create | shopCreateSchema | Admin | { host: string · ownerName: string · industry: Industry · id: string · createdAt: string · name: string · status: "ACTIVE" &#124; "SUSPENDED" · slug: string · aiLimit: number · } | N riêng |
+| FN144 | PATCH /v1/platform/shops/:id | apps/api/src/controllers.ts · update | uuidSchema, shopUpdateSchema | Admin | ShopSummary | A118, A121 |
+| FN145 | GET /v1/platform/audit | apps/api/src/controllers.ts · events | — | Admin | AuditEvent[] | N riêng |
+| FN146 | GET /v1/platform/operations | apps/api/src/controllers.ts · operations | — | Admin | PlatformSignals | A106 |
+| FN147 | GET /v1/shop/brand | apps/api/src/controllers.ts · readBrand | — | OWNER | { name: string · logo: string · eyebrow: string · headline: string · description: string · theme: "olive" &#124; "clay" &#124; "ink" · layout: "split" &#124; "cover" · accent: string · heroAsset: string &#124; null · } | N riêng |
+| FN148 | PUT /v1/shop/brand | apps/api/src/controllers.ts · updateBrand | brandSchema | OWNER | { name: string · logo: string · eyebrow: string · headline: string · description: string · theme: "olive" &#124; "clay" &#124; "ink" · layout: "split" &#124; "cover" · accent: string · heroAsset: string &#124; null · } | A079 |
+| FN149 | GET /v1/shop/staff | apps/api/src/controllers.ts · staff | — | OWNER | StaffMember[] | A086, A087 |
+| FN150 | POST /v1/shop/staff | apps/api/src/controllers.ts · addStaff | staffCreateSchema | OWNER | StaffMember | A086, A087 |
+| FN151 | PATCH /v1/shop/staff/:id | apps/api/src/controllers.ts · updateStaff | uuidSchema, staffUpdateSchema | OWNER | StaffMember | A086, A087 |
+| FN152 | GET /v1/shop/catalog | apps/api/src/controllers.ts · internalCatalog | — | CATALOG_EDIT | Catalog | A063, A069 |
+| FN153 | POST /v1/shop/categories | apps/api/src/controllers.ts · addCategory | categorySchema | CATALOG_EDIT | Category | N riêng |
+| FN154 | POST /v1/shop/products | apps/api/src/controllers.ts · addProduct | productSchema | CATALOG_EDIT | Product | A064 |
+| FN155 | PUT /v1/shop/products/:id | apps/api/src/controllers.ts · updateProduct | productUpdateSchema, uuidSchema | CATALOG_EDIT | Product | A065 |
+| FN156 | GET /v1/shop/overview | apps/api/src/controllers.ts · overview | — | OWNER / STAFF, lọc theo quyền | Overview | A088 |
+| FN157 | GET /v1/shop/approvals | apps/api/src/controllers.ts · approvalList | — | APPROVE | Approval[] | N riêng |
+| FN158 | POST /v1/shop/approvals/:id/decision | apps/api/src/controllers.ts · approvalDecision | uuidSchema, decisionSchema | APPROVE | Approval | N riêng |
+| FN159 | GET /v1/shop/handoffs | apps/api/src/controllers.ts · handoffList | — | HANDOFF | Handoff[] | N riêng |
+| FN160 | POST /v1/shop/handoffs/:id/action | apps/api/src/controllers.ts · handoffAction | uuidSchema, handoffActionSchema | HANDOFF | Handoff | N riêng |
+| FN161 | GET /v1/ai/jobs | apps/api/src/controllers.ts · jobList | — | Phiên | DemoJob[] | N riêng |
+| FN162 | GET /v1/ai/jobs/:id | apps/api/src/controllers.ts · job | uuidSchema | Phiên | DemoJob | N riêng |
+| FN163 | POST /v1/ai/jobs | apps/api/src/controllers.ts · queue | enqueueSchema | Phiên | DemoJob | N riêng |
+| FN164 | GET /v1/platform/saas/summary | apps/api/src/saas/controller.ts · summary | — | Admin | ServiceSummary | A106 |
+| FN165 | GET /v1/platform/saas/websites | apps/api/src/saas/controller.ts · websites | — | Admin | WebsiteView[] | A119 |
+| FN166 | POST /v1/platform/saas/websites | apps/api/src/saas/controller.ts · provision | provisionInput | Admin | WebsiteProvisioning | A120 |
+| FN167 | POST /v1/platform/saas/websites/:id/invite | apps/api/src/saas/controller.ts · invite | target | Admin | { code: string · host: string · expiresAt: string · } | A107, A108, A109, A114, A115 |
+| FN168 | PATCH /v1/platform/saas/websites/:id | apps/api/src/saas/controller.ts · lifecycle | target, websiteChangeInput | Admin | WebsiteView | A118, A121 |
+| FN169 | GET /v1/platform/saas/domains | apps/api/src/saas/controller.ts · domains | — | Admin | DomainView[] | N riêng |
+| FN170 | POST /v1/platform/saas/domains | apps/api/src/saas/controller.ts · attach | domainCreateInput | Admin | { domain: DomainView · challenge: DomainChallenge · } | N riêng |
+| FN171 | POST /v1/platform/saas/domains/:id/action | apps/api/src/saas/controller.ts · domainAction | target, domainActionInput | Admin | { domain: null · challenge: DomainChallenge &#124; null · } &#124; { domain: DomainView · challenge: DomainChallenge &#124; null · } | N riêng |
+| FN172 | GET /v1/platform/saas/plans | apps/api/src/saas/controller.ts · plans | — | Admin | ServicePlan[] | N riêng |
+| FN173 | POST /v1/platform/saas/plans | apps/api/src/saas/controller.ts · createPlan | createPlanInput | Admin | ServicePlan | N riêng |
+| FN174 | POST /v1/platform/saas/plans/:id/versions | apps/api/src/saas/controller.ts · revise | target, planRevisionInput | Admin | ServicePlan | N riêng |
+| FN175 | PATCH /v1/platform/saas/plans/:id | apps/api/src/saas/controller.ts · availability | target, planAvailabilityInput | Admin | { available: boolean · } | N riêng |
+| FN176 | GET /v1/platform/saas/shops | apps/api/src/saas/controller.ts · shops | serviceListInput | Admin | { items: ServiceShop[] · page: number · more: boolean · } | N riêng |
+| FN177 | GET /v1/platform/saas/shops/:tenant | apps/api/src/saas/controller.ts · shop | — | Admin | { shop: ControlShop · service: ServiceAccess · statements: ServiceStatement[] · usage: UsageSummary · requests: ServiceRequest[] · domains: DomainView[] · storageUsed: number · } | N riêng |
+| FN178 | POST /v1/platform/saas/shops/:tenant/subscription | apps/api/src/saas/controller.ts · subscription | subscriptionActionInput | Admin | ServiceAccess | N riêng |
+| FN179 | POST /v1/platform/saas/shops/:tenant/statements | apps/api/src/saas/controller.ts · issue | statementInput | Admin | StatementDetail | N riêng |
+| FN180 | GET /v1/platform/saas/statements/:tenant/:id | apps/api/src/saas/controller.ts · readStatement | target | Admin | StatementDetail | N riêng |
+| FN181 | GET /v1/platform/saas/statements/:tenant/:id/csv | apps/api/src/saas/controller.ts · exportStatement | target | Admin | string | N riêng |
+| FN182 | POST /v1/platform/saas/statements/:tenant/:id/adjust | apps/api/src/saas/controller.ts · adjust | target, adjustmentInput | Admin | StatementAdjustment | N riêng |
+| FN183 | POST /v1/platform/saas/payments/:tenant/:id/reconcile | apps/api/src/saas/controller.ts · reconcile | target, reconcilePaymentInput | Admin | ServicePayment | N riêng |
+| FN184 | GET /v1/platform/saas/pricing | apps/api/src/saas/controller.ts · pricing | — | Admin | PricingVersion[] | N riêng |
+| FN185 | POST /v1/platform/saas/pricing | apps/api/src/saas/controller.ts · priceVersion | pricingInput | Admin | PricingVersion | N riêng |
+| FN186 | POST /v1/platform/saas/requests/:tenant/:id/decision | apps/api/src/saas/controller.ts · closeRequest | serviceRequestDecisionInput, target | Admin | ServiceRequest | N riêng |
+| FN187 | GET /v1/platform/saas/monitor | apps/api/src/saas/controller.ts · monitor | — | Admin | { database: string · api: string · schema: string · worker: PlatformSignals · domains: DomainView[] · checkedAt: string · lastBackup: { scope: string · action: string · checkedAt: Date · tables: number · } · } | N riêng |
+| FN188 | GET /v1/platform/saas/readiness | apps/api/src/saas/controller.ts · readiness | — | Admin | ReleaseObservations | A021 |
+| FN189 | GET /v1/platform/saas/support | apps/api/src/saas/controller.ts · support | — | Admin | ServiceTicket[] | N riêng |
+| FN190 | GET /v1/platform/saas/support/:id | apps/api/src/saas/controller.ts · supportDetail | target | Admin | ServiceTicketDetail | N riêng |
+| FN191 | POST /v1/platform/saas/support/:id/action | apps/api/src/saas/controller.ts · claim | aiSupportAction, target | Admin | AiSupportView | N riêng |
+| FN192 | POST /v1/platform/saas/support/:id/reply | apps/api/src/saas/controller.ts · reply | target, serviceTicketReply | Admin | ServiceTicketPost | N riêng |
+| FN193 | GET /v1/platform/saas/support/:id/file/:post | apps/api/src/saas/controller.ts · file | target | Admin | StreamableFile | N riêng |
+| FN194 | POST /v1/saas/activate-owner | apps/api/src/saas/controller.ts · activate | activateOwnerInput | Mã mời một lần | { activated: boolean · } | A107, A108, A109, A114, A115 |
+| FN195 | GET /v1/saas/service | apps/api/src/saas/controller.ts · service | — | Owner | OwnerServiceView | N riêng |
+| FN196 | GET /v1/saas/statements/:id | apps/api/src/saas/controller.ts · statement | target | Owner | StatementDetail | N riêng |
+| FN197 | GET /v1/saas/statements/:id/csv | apps/api/src/saas/controller.ts · export | target | Owner | string | N riêng |
+| FN198 | POST /v1/saas/payments | apps/api/src/saas/controller.ts · payment | startPaymentInput | Owner | ServicePayment | N riêng |
+| FN199 | POST /v1/saas/requests | apps/api/src/saas/controller.ts · renewal | serviceRequestInput | Owner | ServiceRequest | N riêng |
+| FN200 | GET /v1/saas/support | apps/api/src/saas/controller.ts · support | — | Owner | ServiceTicket[] | N riêng |
+| FN201 | POST /v1/saas/support | apps/api/src/saas/controller.ts · ticket | serviceTicketInput | Owner | ServiceTicketDetail | N riêng |
+| FN202 | GET /v1/saas/support/:id | apps/api/src/saas/controller.ts · supportDetail | target | Owner | ServiceTicketDetail | N riêng |
+| FN203 | POST /v1/saas/support/:id/reply | apps/api/src/saas/controller.ts · reply | target, serviceTicketReply | Owner | ServiceTicketPost | N riêng |
+| FN204 | GET /v1/saas/support/:id/file/:post | apps/api/src/saas/controller.ts · file | target | Owner | StreamableFile | N riêng |
+
+</details>
+
+<a id="c15"></a>
+
+## Chương 15. Ma trận ánh xạ cơ sở dữ liệu
+
+**Hai chiều kiểm kê** — 67 bảng SQLite, 470 cột so với 98 bảng N. Mỗi cột nguồn xuất hiện một lần. Cột đích ghi vị trí ngữ nghĩa gần nhất. Mọi đơn và sổ cũ mặc định chỉ đọc, kể cả khi có tên cột đích. Chuyển trạng thái đang hoạt động cần chứng từ, giá trị bắt buộc và quyết định riêng. Dấu ! là NOT NULL theo metadata. Kiểu ! của SQLite và PK đọc riêng. Trường không có ở F như tenant_id phải tạo từ liên kết site đã duyệt.
+
+### S05 · ERD N rút gọn theo schema 021
+
+```mermaid
+erDiagram
+ shops ||--o{ domains : tenant_id
+ shops ||--o| saas_websites : tenant_id
+ shops ||--o{ shop_users : tenant_id
+ shops ||--o{ products : tenant_id
+ categories ||--o{ products : category_id
+ products ||--o{ variants : product_id
+ variants ||--o{ stock_moves : variant_id
+ shop_users ||--o{ orders : buyer_id
+ orders ||--|{ order_lines : order_id
+ variants ||--o{ order_lines : variant_id
+ orders ||--o| order_payments : order_id
+ orders ||--o{ return_cases : order_id
+ orders ||--o{ refunds : order_id
+ orders ||--o| shipments : order_id
+```
+
+### S06 · Data mapping đề xuất
+
+```mermaid
+flowchart LR
+ Source[Shop F đã xác minh] --> Registry[Liên kết tenant]
+ Registry --> IDs[Map ID theo loại]
+ Product[products và variants JSON] --> IDs
+ Images[Media F] --> Hash[Hash và kiểm ảnh] --> Asset[shop_media]
+ IDs --> SKU[products và variants N]
+ Asset --> SKU
+ Old[orders.items và metadata] --> Validate[So dòng, số và trạng thái]
+ Validate --> Archive[Lịch sử F mặc định]
+ Validate -. cần duyệt .-> Extension[Kho lịch sử liên kết]
+ Ledger[Sổ F] --> Balance[Đối chiếu số dư]
+ Balance --> Opening[Mốc kho N đã duyệt]
+```
+
+### Đọc quy tắc theo tập dữ liệu
+
+- Khóa map đề xuất unique(site_id, source_shop, loại, source_id) và unique(tenant_id, loại, đích) với liên kết 1–1. Cho phép tách mẫu thành nhiều variant bằng loại và ID con riêng. Lưu hash nguồn, revision, batch và lý do. Tránh lấy UUID cũ làm khóa toàn cục. Slug giữ làm alias trong site, không ghi đè shops.slug khi trùng. Chỉ chuyển một shop.
+- products.variants[*].id → variants.id qua map, size/color → options, stock → đối chiếu on_hand và reserved, active và thứ tự do quy tắc được duyệt. products.price → giá từng SKU khi vẫn cùng giá. Cấp mã SKU con ổn định, không ghép tên màu có thể đổi. Thiếu variant, lặp mã, JSON lỗi, mẫu đã ngừng nhưng còn đơn phải được cách ly. Không sửa biến thể làm mất snapshot.
+- orders.items[*] → order_lines.variant_id, quantity, unit_price và snapshot khi có đủ đơn giá lịch sử. So subtotal + delivery_fee với total, tách currency VND. Không lấy giá hiện tại thay giá lịch sử. quote_id, request_key, buyer_id, trạng thái giữ hàng và delivery_method bắt buộc khiến nhập trực tiếp đơn cũ bị chặn. Không tạo báo giá, người mua hay thời điểm giao giả. order_returns.items cần đối chiếu return_lines theo từng lượng bán, đã nhận và nhập lại. purchase_receipts.lines phải có purchase_id, đặt, nhận, hàng lỗi và chi phí được kiểm.
+- Sổ kho, giá vốn, phí, hoàn và COD chỉ so khớp, không replay. Tiền dùng số nguyên, so bằng bigint, VND sang micros nhân 1.000.000 chỉ khi đơn vị được chứng minh. Tổng giá vốn đơn không suy được giá vốn mỗi dòng. Ngày ISO phải rõ offset, phân biệt epoch ms và ngày nghiệp vụ UTC+7. Không tự lấy ngày tạo làm ngày hoàn tất.
+- users.password, session, token phục hồi, cấu hình provider, token bản nháp và bí mật loại khỏi gói nhập. user_id rỗng cần giữ guest riêng. Không gán lịch sử chỉ bằng trùng email/điện thoại. Tách audit và chứng cứ đã duyệt, ràng buộc 30 ngày cho chat cả khi giữ ở F. Đề xuất không nhập nội dung chat cũ. Với ai_usage chỉ đối chiếu tổng kỳ, không tạo run mới. Marketing giữ consent và bằng chứng rút quyền tại nguồn. sandbox_* không vào sổ thật. settings chỉ xét khóa được phép.
+- Media cần map cả URL, bản thu nhỏ, màu, thứ tự, alt, trạng thái đã xóa và cờ ảnh mẫu. media_assets.bytes là thông tin dung lượng, shop_media.bytes là dữ liệu nhị phân, đọc tệp đã xác minh để tạo. Không tự tải URL ngoài hoặc khôi phục tệp đã xóa.
+
+<details><summary>Ma trận F → N · 470 dòng trường, quy tắc và rủi ro</summary>
+
+| Bảng cũ | Cột cũ | Bảng đích / nơi giữ | Cột đích | Kiểu | Quy tắc chuyển đổi | Rủi ro |
+| --- | --- | --- | --- | --- | --- | --- |
+| account_access | user_id | shop_users | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| account_access | status | shop_users | active | TEXT! → boolean! | R · Xác minh vai trò và phê duyệt lại | Nâng quyền |
+| ai_audit_logs | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_audit_logs | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_audit_logs | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_audit_logs | channel | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_audit_logs | action | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_audit_logs | target | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_audit_logs | result | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_config_versions | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_config_versions | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_config_versions | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_config_versions | config_hash | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_config_versions | changed_fields | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_settings | key | — | — | TEXT PK | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| ai_settings | value | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| ai_telemetry | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_telemetry | request_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_telemetry | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_telemetry | payload | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| ai_tool_executions | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_tool_executions | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_tool_executions | conversation_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_tool_executions | tool | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_tool_executions | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_tool_executions | result | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_usage | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_usage | day | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_usage | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_usage | kind | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_usage | model | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_usage | reserved | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_usage | input_tokens | Lưu tại F | — | INTEGER | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_usage | output_tokens | Lưu tại F | — | INTEGER | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_usage | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| ai_usage | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_events | channel | Lưu tại F | — | TEXT! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_events | event_id | Lưu tại F | — | TEXT! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_events | conversation_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_events | message_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_events | received | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_events | occurred | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_events | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_events | response_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_events | lease_until | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_outbound | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_outbound | conversation_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_outbound | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_outbound | payload_hash | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_outbound | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_outbound | provider_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| channel_outbound | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| checkout_quotes | id | — | — | TEXT PK | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| checkout_quotes | actor | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| checkout_quotes | payload | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| checkout_quotes | preview | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| checkout_quotes | token_hash | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| checkout_quotes | expires | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| checkout_quotes | created | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| checkout_quotes | order_id | — | — | TEXT | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| conversation_assignments | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| conversation_assignments | conversation_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| conversation_assignments | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| conversation_assignments | action | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| conversation_assignments | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| conversations | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| conversations | user_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| conversations | title | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| conversations | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| customer_chat_messages | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| customer_chat_messages | conversation_id | ai_messages | conversation_id | TEXT! → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| customer_chat_messages | role | ai_messages | role | TEXT! → text! | Q · Bảng trạng thái được duyệt, chặn giá trị lạ | Lệch vòng đời |
+| customer_chat_messages | content | ai_messages | body | TEXT! → text! | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| customer_chat_messages | cards | ai_messages | resources | TEXT! → jsonb! | J · Giải JSON theo schema và từng ID con | Sai hình dạng |
+| customer_chat_messages | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| customer_chat_messages | created | ai_messages | sent_at | TEXT! → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| customer_chat_sessions | id | ai_conversations | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| customer_chat_sessions | user_id | ai_conversations | buyer_id | TEXT → uuid! | B · Chứng minh subject hoặc giữ lịch sử guest | Sai chủ đơn |
+| customer_chat_sessions | guest_hash | — | — | TEXT | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| customer_chat_sessions | channel | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| customer_chat_sessions | external_id | — | — | TEXT | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| customer_chat_sessions | title | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| customer_chat_sessions | status | ai_conversations | state | TEXT! → text! | Q · Bảng trạng thái được duyệt, chặn giá trị lạ | Lệch vòng đời |
+| customer_chat_sessions | human | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| customer_chat_sessions | assigned_to | ai_conversations | assigned_to | TEXT → uuid | R · Xác minh vai trò và phê duyệt lại | Nâng quyền |
+| customer_chat_sessions | cart | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| customer_chat_sessions | created | ai_conversations | created_at | TEXT! → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| customer_chat_sessions | updated | ai_conversations | updated_at | TEXT! → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| customer_chat_sessions | cart_revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| inventory_ledger | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| inventory_ledger | product_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| inventory_ledger | variant_id | stock_moves | variant_id | TEXT! → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| inventory_ledger | delta | stock_moves | quantity | INTEGER! → integer! | K · Chỉ dùng đối chiếu biến động và mốc kiểm | Trừ tồn hai lần |
+| inventory_ledger | balance | stock_moves | physical_balance | INTEGER! → integer! | K · Chỉ dùng đối chiếu biến động và mốc kiểm | Trừ tồn hai lần |
+| inventory_ledger | source | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| inventory_ledger | reference | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| inventory_ledger | reason | stock_moves | note | TEXT! → text | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| inventory_ledger | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| inventory_ledger | idempotency | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| inventory_ledger | created | stock_moves | occurred_at | TEXT! → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| marketing_campaigns | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_campaigns | name | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_campaigns | objective | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_campaigns | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_campaigns | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_campaigns | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_campaigns | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_channel_events | channel | Lưu tại F | — | TEXT! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_channel_events | event_id | Lưu tại F | — | TEXT! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_channel_events | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_channel_state | channel | Lưu tại F | — | TEXT! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_channel_state | external_id | — | — | TEXT! PK | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| marketing_channel_state | last_interaction | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_channel_state | followed | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_channel_state | followed_at | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_consent_events | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_consent_events | user_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_consent_events | channel | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_consent_events | granted | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_consent_events | source | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_consent_events | policy_version | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_consent_events | evidence | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| marketing_consent_events | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | dispatch_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | identity_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | identity_proof | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| marketing_deliveries | consent_id | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | attempts | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | next_attempt | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | lease_until | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | provider_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | error_code | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | started_at | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_deliveries | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_delivery_events | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_delivery_events | delivery_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_delivery_events | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_delivery_events | code | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_delivery_events | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_delivery_reviews | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_delivery_reviews | delivery_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_delivery_reviews | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_delivery_reviews | note | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_delivery_reviews | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | message_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | message_revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | campaign_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | channel | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | snapshot | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | run_at | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | approved_by | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | approved_at | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | sender_scope | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | created_by | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_dispatches | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_identities | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_identities | user_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_identities | channel | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_identities | external_id | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| marketing_identities | verified_at | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_identities | revoked_at | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_identities | proof_event | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_identity_challenges | token_hash | — | — | TEXT PK | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| marketing_identity_challenges | user_id | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| marketing_identity_challenges | channel | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| marketing_identity_challenges | scope | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| marketing_identity_challenges | created_ms | — | — | INTEGER! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| marketing_identity_challenges | expires_ms | — | — | INTEGER! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| marketing_identity_challenges | consumed_at | — | — | TEXT | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| marketing_job_assets | job_id | Lưu tại F | — | TEXT! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_job_assets | attempt | Lưu tại F | — | INTEGER! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_job_assets | position | Lưu tại F | — | INTEGER! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_job_assets | page_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_job_assets | provider_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_job_assets | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_job_events | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_job_events | job_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_job_events | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_job_events | code | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_job_events | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | message_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | message_revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | campaign_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | channel | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | run_at | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | next_attempt | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | attempts | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | lease_until | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | provider_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | error_code | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | created_by | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | page_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | publication_approved_by | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | publication_approved_at | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | dispatched_at | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_jobs | permalink | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | title | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | kind | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | content | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| marketing_messages | product_ids | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | scheduled_at | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | created_by | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | approved_by | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | media_urls | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_messages | promotion_text | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_post_metrics | job_id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_post_metrics | provider_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_post_metrics | comments | Lưu tại F | — | INTEGER | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_post_metrics | reactions | Lưu tại F | — | INTEGER | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_post_metrics | shares | Lưu tại F | — | INTEGER | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_post_metrics | observed_at | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_post_metrics | checked_at | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_post_metrics | error_code | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| marketing_unsubscribe_tokens | token_hash | — | — | TEXT PK | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| marketing_unsubscribe_tokens | identity_id | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| marketing_unsubscribe_tokens | created | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| media_assets | url | shop_media | key | TEXT PK → text! | I · Map nội dung theo hash, kích thước và quyền | Ảnh hỏng, mất URL |
+| media_assets | thumbnail | Mở rộng đề xuất | thumbnail | TEXT! | E · Cần trường mở rộng hoặc bảng liên kết | Mất đặc tính |
+| media_assets | width | shop_media | width | INTEGER! → integer! | O · Kiểm thứ tự hoặc đo lại trên bản đích | Sai album hoặc kích thước |
+| media_assets | height | shop_media | height | INTEGER! → integer! | O · Kiểm thứ tự hoặc đo lại trên bản đích | Sai album hoặc kích thước |
+| media_assets | bytes | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| media_assets | created_by | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| media_assets | created | shop_media | created_at | TEXT! → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| media_assets | deleted_at | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| messages | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| messages | conversation_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| messages | role | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| messages | content | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| messages | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| messages | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_drafts | id | — | — | TEXT PK | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_drafts | conversation_id | — | — | TEXT | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_drafts | actor | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_drafts | payload | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_drafts | preview | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_drafts | total | — | — | INTEGER! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_drafts | token_hash | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_drafts | expires | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_drafts | created | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_drafts | order_id | — | — | TEXT | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_financials | order_id | order_payments | order_id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| order_financials | cogs | order_lines | cogs_micros | INTEGER → bigint | G · Không đủ để suy bình quân hoặc giá vốn dòng | Sai lợi nhuận |
+| order_financials | expense | shop_expenses | amount | INTEGER → integer! | H · Chỉ so số, cần biên nhận và phân bổ | Tạo tiền lần hai |
+| order_financials | cod_received | order_payments | captured | INTEGER → bigint! | H · Chỉ so số, cần biên nhận và phân bổ | Tạo tiền lần hai |
+| order_financials | cod_received_at | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_financials | refund_amount | order_payments | refunded | INTEGER → bigint! | H · Chỉ so số, cần biên nhận và phân bổ | Tạo tiền lần hai |
+| order_financials | refund_recorded_at | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_financials | evidence_ref | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_financials | recorded_by | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_financials | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_financials | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_metadata | order_id | orders | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| order_metadata | note | Mở rộng đề xuất | note | TEXT! | E · Cần trường mở rộng hoặc bảng liên kết | Mất đặc tính |
+| order_metadata | payment_method | order_payments | provider | TEXT! → text! | Q · Bảng trạng thái được duyệt, chặn giá trị lạ | Lệch vòng đời |
+| order_metadata | source | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_metadata | conversation_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_metadata | shipping_fee | orders | delivery_fee | INTEGER → integer! | V · Giữ VND nguyên, kiểm hạn mức và tổng | NULL, làm tròn hoặc tràn |
+| order_metadata | subtotal | orders | subtotal | INTEGER → bigint! | V · Giữ VND nguyên, kiểm hạn mức và tổng | NULL, làm tròn hoặc tràn |
+| order_metadata | actor | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_returns | id | return_cases | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| order_returns | order_id | return_cases | order_id | TEXT! → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| order_returns | status | return_cases | state | TEXT! → text! | Q · Bảng trạng thái được duyệt, chặn giá trị lạ | Lệch vòng đời |
+| order_returns | items | return_lines | quantity | TEXT! → integer! | L · Tách dòng theo variant, lượng và snapshot | Sai tổng hoặc nhận hai lần |
+| order_returns | reason | return_cases | reason | TEXT! → text! | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| order_returns | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_returns | created | return_cases | created_at | TEXT! → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| order_returns | received_at | return_cases | received_at | TEXT → timestamp with time zone | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| order_returns | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_returns | idempotency | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_returns | payload_hash | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| order_returns | receive_key | — | — | TEXT | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| order_returns | receive_hash | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| orders | id | orders | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| orders | user_id | orders | buyer_id | TEXT → uuid! | B · Chứng minh subject hoặc giữ lịch sử guest | Sai chủ đơn |
+| orders | name | orders | address | TEXT! → jsonb! | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| orders | phone | orders | address | TEXT! → jsonb! | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| orders | address | orders | address | TEXT! → jsonb! | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| orders | items | order_lines | snapshot | TEXT! → jsonb! | L · Tách dòng theo variant, lượng và snapshot | Sai tổng hoặc nhận hai lần |
+| orders | total | orders | total | INTEGER! → bigint! | V · Giữ VND nguyên, kiểm hạn mức và tổng | NULL, làm tròn hoặc tràn |
+| orders | status | orders | status | TEXT! → text! | Q · Bảng trạng thái được duyệt, chặn giá trị lạ | Lệch vòng đời |
+| orders | created | orders | placed_at | TEXT! → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| orders | idempotency | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| orders | payload_hash | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| orders | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| orders | completed_at | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| orders | inventory_released | Mở rộng đề xuất | inventory_released | INTEGER! | E · Cần trường mở rộng hoặc bảng liên kết | Mất đặc tính |
+| password_recovery_requests | id | — | — | TEXT PK | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_recovery_requests | user_id | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_recovery_requests | status | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_recovery_requests | created | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_recovery_requests | updated | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_reset_tokens | token_hash | — | — | TEXT PK | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_reset_tokens | user_id | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_reset_tokens | expires | — | — | INTEGER! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_reset_tokens | used_at | — | — | INTEGER | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_reset_tokens | created | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_reset_tokens | issued_by | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| password_reset_tokens | verification | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| platform_ai_budget | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_budget | daily_limit | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_budget | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_provider_versions | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_provider_versions | shop_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_provider_versions | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_provider_versions | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_provider_versions | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_provider_versions | changed_fields | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_provider_versions | config_hash | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_providers | shop_id | — | — | TEXT PK | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| platform_ai_providers | mode | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| platform_ai_providers | base_url | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| platform_ai_providers | model | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| platform_ai_providers | protocol | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| platform_ai_providers | api_key | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| platform_ai_providers | revision | — | — | INTEGER! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| platform_ai_providers | updated | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| platform_ai_reservations | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_reservations | shop_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_reservations | day | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_reservations | reserved | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_reservations | input_tokens | Lưu tại F | — | INTEGER | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_reservations | output_tokens | Lưu tại F | — | INTEGER | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_reservations | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_ai_reservations | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_audit | id | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_audit | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_audit | action | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_audit | target | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_audit | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_audit | result | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_knowledge_approvals | target | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_knowledge_approvals | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_knowledge_approvals | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_knowledge_approvals | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| platform_shop | id | shops | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| platform_shop | name | shops | name | TEXT! → text! | D · Trực tiếp sau kiểm độ dài và hiển thị an toàn | Cắt chuỗi |
+| platform_shop | status | shops | status | TEXT! → text! | Q · Bảng trạng thái được duyệt, chặn giá trị lạ | Lệch vòng đời |
+| product_costs | product_id | Lưu tại F | — | TEXT! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| product_costs | variant_id | variants | id | TEXT! PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| product_costs | unit_cost | variants | avg_cost_micros | INTEGER! → bigint | G · Không đủ để suy bình quân hoặc giá vốn dòng | Sai lợi nhuận |
+| product_costs | receipt_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| product_costs | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| product_images | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| product_images | product_id | product_images | product_id | TEXT! → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| product_images | url | product_images | asset_key | TEXT! → text! | I · Map nội dung theo hash, kích thước và quyền | Ảnh hỏng, mất URL |
+| product_images | thumbnail | Mở rộng đề xuất | thumbnail | TEXT! | E · Cần trường mở rộng hoặc bảng liên kết | Mất đặc tính |
+| product_images | color | Mở rộng đề xuất | color | TEXT | E · Cần trường mở rộng hoặc bảng liên kết | Mất đặc tính |
+| product_images | alt | product_images | alt | TEXT! → text! | D · Trực tiếp sau kiểm độ dài và hiển thị an toàn | Cắt chuỗi |
+| product_images | position | product_images | position | INTEGER! → integer! | O · Kiểm thứ tự hoặc đo lại trên bản đích | Sai album hoặc kích thước |
+| product_knowledge | product_id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| product_knowledge | payload | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| product_knowledge | approved | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| product_knowledge | revision | ai_documents | revision | INTEGER! → integer! | Z · Giữ liên kết phiên bản, tạo nháp mới | Duyệt sai nguồn |
+| product_knowledge | approved_by | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| product_knowledge | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| product_media_flags | product_id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| product_media_flags | is_sample | Mở rộng đề xuất | is_sample | INTEGER! | E · Cần trường mở rộng hoặc bảng liên kết | Mất đặc tính |
+| products | id | products | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| products | name | products | name | TEXT! → text! | D · Trực tiếp sau kiểm độ dài và hiển thị an toàn | Cắt chuỗi |
+| products | sku | products | sku | TEXT! → text! | S · Chuẩn hóa, đối chiếu duy nhất, giữ mã gốc | Va chạm hoa thường |
+| products | category | products | category_id | TEXT! → uuid! | C · Map từ nhãn sang cây và slug đã duyệt | Gộp sai |
+| products | description | products | description | TEXT! → text! | D · Trực tiếp sau kiểm độ dài và hiển thị an toàn | Cắt chuỗi |
+| products | price | products / variants | price / price | INTEGER! → integer! / integer! | V · Giữ VND nguyên, kiểm hạn mức và tổng | NULL, làm tròn hoặc tràn |
+| products | image | products | asset_key | TEXT! → text | I · Map nội dung theo hash, kích thước và quyền | Ảnh hỏng, mất URL |
+| products | variants | variants | options | TEXT! → jsonb! | J · Giải JSON theo schema và từng ID con | Sai hình dạng |
+| products | active | products | status | INTEGER! → text! | Q · Bảng trạng thái được duyệt, chặn giá trị lạ | Lệch vòng đời |
+| products | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| purchase_receipts | id | purchase_receipts | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| purchase_receipts | supplier_id | purchase_orders | supplier_id | TEXT! → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| purchase_receipts | document_no | Mở rộng đề xuất | document_no | TEXT! | E · Cần trường mở rộng hoặc bảng liên kết | Mất đặc tính |
+| purchase_receipts | lines | receipt_lines | accepted | TEXT! → integer! | L · Tách dòng theo variant, lượng và snapshot | Sai tổng hoặc nhận hai lần |
+| purchase_receipts | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| purchase_receipts | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| purchase_receipts | created_by | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| purchase_receipts | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| purchase_receipts | confirmed_by | purchase_receipts | received_by | TEXT → uuid! | R · Xác minh vai trò và phê duyệt lại | Nâng quyền |
+| purchase_receipts | confirmed_at | purchase_receipts | received_at | TEXT → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| purchase_receipts | confirm_key | — | — | TEXT | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| purchase_receipts | payload_hash | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | amount | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | provider | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | environment | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | provider_id | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | create_date | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | pay_date | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_payments | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_refunds | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_refunds | payment_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_refunds | amount | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_refunds | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_refunds | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_refunds | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_refunds | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipment_events | event_id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipment_events | shipment_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipment_events | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipments | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipments | actor | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipments | payload_hash | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipments | status | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipments | tracking_code | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipments | fee | Lưu tại F | — | INTEGER | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipments | event_time | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipments | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sandbox_shipments | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| schema_migrations | version | Lưu tại F | — | INTEGER PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| schema_migrations | applied_at | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| sessions | token | — | — | TEXT PK | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| sessions | user_id | — | — | TEXT | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| sessions | expires | — | — | INTEGER! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| settings | key | — | — | TEXT PK | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| settings | value | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| shipment_events | provider | Lưu tại F | — | TEXT! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| shipment_events | event_id | Lưu tại F | — | TEXT! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| shipment_events | order_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| shipment_events | state | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| shipment_events | created | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| shipments | order_id | shipments | order_id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| shipments | state | shipments | status | TEXT! → text! | Q · Bảng trạng thái được duyệt, chặn giá trị lạ | Lệch vòng đời |
+| shipments | provider | shipments | provider | TEXT! → text! | Q · Bảng trạng thái được duyệt, chặn giá trị lạ | Lệch vòng đời |
+| shipments | tracking_code | shipments | tracking | TEXT! → text! | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| shipments | tracking_url | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| shipments | updated | shipments | updated_at | TEXT! → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| shipments | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| shipments | event_time | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| shop_knowledge | id | Lưu tại F | — | TEXT PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| shop_knowledge | payload | — | — | TEXT! | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| shop_knowledge | approved | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| shop_knowledge | revision | ai_documents | revision | INTEGER! → integer! | Z · Giữ liên kết phiên bản, tạo nháp mới | Duyệt sai nguồn |
+| shop_knowledge | approved_by | Lưu tại F | — | TEXT | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| shop_knowledge | updated | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| suppliers | id | suppliers | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| suppliers | name | suppliers | name | TEXT! → text! | D · Trực tiếp sau kiểm độ dài và hiển thị an toàn | Cắt chuỗi |
+| suppliers | contact | suppliers | contact | TEXT! → text! | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| suppliers | notes | suppliers | note | TEXT! → text! | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| suppliers | revision | Lưu tại F | — | INTEGER! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| suppliers | created | suppliers | created_at | TEXT! → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| tenant_channel_bindings | provider | Lưu tại F | — | TEXT! PK | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| tenant_channel_bindings | external_id | — | — | TEXT! PK | U · Chưa đủ thông tin, cách ly và duyệt từng khóa | Nội dung tự do hoặc riêng tư |
+| tenant_channel_bindings | shop_id | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| tenant_registry | id | shops | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| tenant_registry | slug | shops | slug | TEXT! → text! | S · Chuẩn hóa, đối chiếu duy nhất, giữ mã gốc | Va chạm hoa thường |
+| tenant_registry | name | shops | name | TEXT! → text! | D · Trực tiếp sau kiểm độ dài và hiển thị an toàn | Cắt chuỗi |
+| tenant_registry | status | shops | status | TEXT! → text! | Q · Bảng trạng thái được duyệt, chặn giá trị lạ | Lệch vòng đời |
+| tenant_registry | created | shops | created_at | TEXT! → timestamp with time zone! | T · Giữ mốc gốc và offset, đổi UTC | Sai ngày và kỳ |
+| tenant_registry | created_by | Lưu tại F | — | TEXT! | A · Giữ lịch sử tại nguồn theo thời hạn | Mất dấu vết nếu bỏ |
+| users | id | shop_users | id | TEXT PK → uuid! | M · Map ID theo tenant, site và loại, kiểm FK | Trùng hoặc mồ côi |
+| users | name | shop_users | name | TEXT! → text! | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| users | email | shop_users | email | TEXT! → text! | P · Giảm thiểu, xác minh căn cứ, chuẩn hóa riêng | Riêng tư hoặc mất nghĩa |
+| users | password | — | — | TEXT! | X · Không nhập hoặc phát lại | Lộ bí mật hoặc quyền cũ |
+| users | role | shop_users | role | TEXT! → text! | R · Xác minh vai trò và phê duyệt lại | Nâng quyền |
+
+</details>
+
+<details><summary>Đối chiếu ngược · 98 bảng và kiểu đích theo bằng chứng 021</summary>
+
+| Bảng PostgreSQL | Cột và kiểu | Nguồn có trường liên hệ, nếu có |
+| --- | --- | --- |
+| ai_agent_settings | tenant_id uuid!, agent text!, enabled boolean!, max_tools integer!, version integer!, daily_units integer | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_business_settings | tenant_id uuid!, product_since timestamp with time zone, operations_since timestamp with time zone, version integer! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_campaigns | tenant_id uuid!, id uuid!, run_id uuid!, product_id uuid!, title text!, publish_at timestamp with time zone!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_cart_actions | tenant_id uuid!, conversation_id uuid!, request_key uuid!, input_hash text!, outcome jsonb! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_chunks | tenant_id uuid!, document_id uuid!, revision integer!, position integer!, body text!, normalized text!, search tsvector | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_conversations | tenant_id uuid!, id uuid!, buyer_id uuid!, order_id uuid, assigned_to uuid, state text!, reason text, summary text, revision integer!, next_sequence integer!, created_at timestamp with time zone!, updated_at timestamp with time zone!, expires_at timestamp with time zone! | customer_chat_sessions |
+| ai_document_revisions | tenant_id uuid!, document_id uuid!, revision integer!, title text!, kind text!, audience text!, content text!, format text!, created_by uuid!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_documents | tenant_id uuid!, id uuid!, title text!, kind text!, audience text!, revision integer!, active_revision integer, status text!, created_by uuid!, updated_at timestamp with time zone! | product_knowledge, shop_knowledge |
+| ai_event_deliveries | tenant_id uuid!, event_id uuid!, handler text!, run_id uuid, status text!, code text, handled_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_facebook_pages | tenant_id uuid!, label text!, enabled boolean!, version integer! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_groq_calls | id uuid!, approval_id uuid!, correlation_id uuid!, created_at timestamp with time zone!, reserved_input integer!, reserved_output integer!, state text!, input_tokens integer, output_tokens integer, reasoning_tokens integer, estimated_micros bigint, provider_request_id text, latency_ms integer, error_code text, purpose text!, observation text! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_groq_control | singleton boolean!, enabled boolean!, version integer!, approval_id uuid, approval_reference_hash text, approved_until timestamp with time zone, rpm integer, rpd integer, tpm integer, tpd integer, itpm integer, otpm integer, header_rpd integer, header_tpm integer, remaining_requests integer, remaining_tokens integer, request_reset_at timestamp with time zone, token_reset_at timestamp with time zone, blocked_until timestamp with time zone, health text, consecutive_errors integer!, fixture_tenant_id uuid, fixture_agent text, approved_calls integer!, workflow_mode text, smoke_key_digest text, smoke_fixtures text[]!, grant_key_digest text | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_jobs | tenant_id uuid!, id uuid!, requested_by uuid!, request_id uuid!, tool text!, input jsonb!, idempotency_key text!, input_hash text!, status text!, result jsonb, error_code text, attempts integer!, lease_token uuid, lease_until timestamp with time zone, available_at timestamp with time zone!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_marketing_preferences | tenant_id uuid!, buyer_id uuid!, opted_in boolean!, version integer!, updated_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_messages | tenant_id uuid!, conversation_id uuid!, seq integer!, actor_id uuid, role text!, body text!, resources jsonb!, idempotency_key uuid, sent_at timestamp with time zone! | customer_chat_messages |
+| ai_mock_publications | tenant_id uuid!, run_id uuid!, id uuid!, content text!, channel text!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_model_health | model_id uuid!, window_start timestamp with time zone!, requests integer!, consecutive_errors integer!, open_until timestamp with time zone, last_error text, latency_ms integer, observed_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_model_routes | purpose text!, model_id uuid!, fallback_id uuid, version integer! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_models | id uuid!, provider_key text!, model_id text!, name text!, enabled boolean!, capabilities text[]!, context_tokens integer!, output_tokens integer!, requests_per_minute integer!, input_price bigint!, output_price bigint!, price_version integer!, version integer!, updated_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_notification_reads | tenant_id uuid!, notification_id uuid!, actor_id uuid!, read_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_notifications | tenant_id uuid!, id uuid!, kind text!, priority text!, entity_id uuid!, resource text!, permission text!, dedupe_key text!, title text!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_product_intakes | tenant_id uuid!, product_id uuid!, receipt_id uuid!, variant_id uuid!, run_id uuid!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_providers | key text!, name text!, driver text!, enabled boolean!, secret_ref text, version integer!, updated_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_run_signals | tenant_id uuid!, run_id uuid!, request_id uuid!, kind text!, state text!, step integer!, attempts integer!, error_code text, model_id uuid, updated_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_run_steps | tenant_id uuid!, run_id uuid!, seq bigint!, step integer!, stage text!, tool text, code text, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_runs | tenant_id uuid!, id uuid!, requested_by uuid!, request_id uuid!, kind text!, trigger text!, trigger_id uuid, conversation_id uuid, dedupe_key text!, input_hash text!, input jsonb!, working jsonb!, state text!, step integer!, attempts integer!, tool_calls integer!, agent_version integer, model_id uuid, lease uuid, lease_until timestamp with time zone, available_at timestamp with time zone!, deadline timestamp with time zone!, result jsonb, error_code text, created_at timestamp with time zone!, updated_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_schedules | tenant_id uuid!, id uuid!, actor_id uuid!, title text!, frequency text!, weekday integer!, minute_of_day integer!, timezone text!, missed text!, enabled boolean!, version integer!, last_at timestamp with time zone, next_at timestamp with time zone!, kind text! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_shop_settings | tenant_id uuid!, enabled boolean!, platform_enabled boolean!, inventory_events boolean!, allow_live_aggregates boolean!, allow_fallback boolean!, monthly_cost_micros bigint!, concurrent_limit integer!, retention_days integer!, version integer!, daily_units integer | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_support_requests | tenant_id uuid!, id uuid!, requested_by uuid!, topic text!, run_id uuid, trace_until timestamp with time zone, state text!, assigned_to uuid, version integer!, created_at timestamp with time zone!, updated_at timestamp with time zone!, subject text, priority text!, open_key uuid | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_usage | tenant_id uuid!, job_id uuid!, period_start date!, mode text!, units integer!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_usage_entries | tenant_id uuid!, id uuid!, run_id uuid!, model_id uuid!, request_id uuid!, agent text!, attempt_key text!, period_start date!, reserved integer!, max_cost bigint!, usage_kind text!, units integer, input_tokens integer, output_tokens integer, other_tokens integer, estimated_cost bigint, price_version integer!, latency_ms integer, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_usage_signals | tenant_id uuid!, period_start date!, usage_day date!, agent text!, model_id uuid!, usage_kind text!, units bigint!, input_tokens bigint!, output_tokens bigint!, estimated_cost bigint!, calls integer! | N quản lý riêng hoặc chưa có phép chuyển |
+| ai_workflow_approvals | tenant_id uuid!, id uuid!, run_id uuid!, kind text!, entity_id uuid!, snapshot jsonb!, digest text!, requested_by uuid!, decided_by uuid, reason text, state text!, created_at timestamp with time zone!, expires_at timestamp with time zone!, decided_at timestamp with time zone | N quản lý riêng hoặc chưa có phép chuyển |
+| approvals | tenant_id uuid!, id uuid!, job_id uuid!, product_id uuid!, product_version integer!, snapshot jsonb!, content_hash text!, requested_by uuid!, decided_by uuid, reason text, result jsonb, status text!, expires_at timestamp with time zone!, created_at timestamp with time zone!, decided_at timestamp with time zone | N quản lý riêng hoặc chưa có phép chuyển |
+| atelier_migrations | name text!, sha256 text!, applied_at timestamp with time zone | N quản lý riêng hoặc chưa có phép chuyển |
+| attribute_definitions | tenant_id uuid!, key text!, label text!, choices text[]!, filterable boolean! | N quản lý riêng hoặc chưa có phép chuyển |
+| brands | tenant_id uuid!, name text!, logo text!, eyebrow text!, headline text!, description text!, theme text!, layout text!, accent text!, hero_asset text | N quản lý riêng hoặc chưa có phép chuyển |
+| cart_lines | tenant_id uuid!, buyer_id uuid!, variant_id uuid!, quantity integer!, seen_price integer! | N quản lý riêng hoặc chưa có phép chuyển |
+| carts | tenant_id uuid!, buyer_id uuid!, revision integer! | N quản lý riêng hoặc chưa có phép chuyển |
+| categories | tenant_id uuid!, id uuid!, slug text!, name text!, parent_id uuid | N quản lý riêng hoặc chưa có phép chuyển |
+| checkout_quotes | tenant_id uuid!, id uuid!, buyer_id uuid!, cart_revision integer!, payload jsonb!, expires_at timestamp with time zone!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| commerce_settings | tenant_id uuid!, cod boolean!, online_mock boolean!, manual_shipping boolean!, ghn_mock boolean!, manual_fee integer!, ghn_fee integer!, return_days integer!, return_by_category jsonb!, currency text!, merchant_code text!, merchant_secret text! | N quản lý riêng hoặc chưa có phép chuyển |
+| customer_addresses | tenant_id uuid!, id uuid!, buyer_id uuid!, recipient text!, phone text!, street text!, ward text!, city text!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| domain_outbox | tenant_id uuid!, id uuid!, name text!, entity_id uuid!, dedupe_key text!, payload jsonb!, occurred_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| domains | host text!, tenant_id uuid!, verification text!, registry_id uuid!, primary_host boolean!, kind text!, version integer!, challenge_hash text, challenge_expires_at timestamp with time zone, checked_at timestamp with time zone, dns_result text, revoked_at timestamp with time zone, verified_until timestamp with time zone | N quản lý riêng hoặc chưa có phép chuyển |
+| handoffs | tenant_id uuid!, id uuid!, job_id uuid!, reason text!, context jsonb!, assigned_to uuid, status text!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| order_history | tenant_id uuid!, id uuid!, order_id uuid!, event text!, status text!, note text, actor_id uuid, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| order_lines | tenant_id uuid!, order_id uuid!, variant_id uuid!, snapshot jsonb!, quantity integer!, unit_price integer!, cogs_micros bigint | order_financials, orders |
+| order_payments | tenant_id uuid!, order_id uuid!, provider text!, reference uuid!, status text!, amount bigint!, captured bigint!, refunded bigint!, paid_at timestamp with time zone, reconciled_at timestamp with time zone, reconciliation_ref text, settlement_day date, settlement_tracking text | order_financials, order_metadata |
+| orders | tenant_id uuid!, id uuid!, number text!, buyer_id uuid!, quote_id uuid!, request_key text!, status text!, stock_state text!, hold_until timestamp with time zone, address jsonb!, subtotal bigint!, delivery_fee integer!, total bigint!, currency text!, delivery_method text!, placed_at timestamp with time zone!, delivered_at timestamp with time zone, refund_freight boolean! | order_metadata, orders |
+| payment_inbox | tenant_id uuid!, event_id text!, order_id uuid!, payload_hash text!, outcome text!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| platform_audit | id uuid!, actor_id uuid, request_id uuid, event text!, entity_id uuid!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| platform_sessions | digest text!, user_id uuid!, host text!, expires_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| platform_signals | tenant_id uuid!, queued integer!, running integer!, failures integer!, used integer!, observed_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| platform_users | id uuid!, name text!, email text!, password_hash text!, active boolean! | N quản lý riêng hoặc chưa có phép chuyển |
+| product_images | tenant_id uuid!, product_id uuid!, position integer!, asset_key text!, alt text! | product_images |
+| products | tenant_id uuid!, id uuid!, category_id uuid!, asset_key text, sku text!, name text!, description text!, price integer!, stock integer!, version integer!, status text!, attributes jsonb!, created_at timestamp with time zone! | products |
+| purchase_lines | tenant_id uuid!, purchase_id uuid!, variant_id uuid!, ordered integer!, accepted integer!, rejected integer!, unit_cost integer! | N quản lý riêng hoặc chưa có phép chuyển |
+| purchase_orders | tenant_id uuid!, id uuid!, supplier_id uuid!, state text!, note text!, created_by uuid!, created_at timestamp with time zone! | purchase_receipts |
+| purchase_receipts | tenant_id uuid!, id uuid!, purchase_id uuid!, request_key text!, request_hash text!, extra_cost integer!, note text!, received_by uuid!, received_at timestamp with time zone! | purchase_receipts |
+| quota_periods | tenant_id uuid!, period_start date!, used_units integer!, reserved_units integer!, reserved_cost bigint!, estimated_cost bigint! | N quản lý riêng hoặc chưa có phép chuyển |
+| receipt_lines | tenant_id uuid!, purchase_id uuid!, receipt_id uuid!, variant_id uuid!, accepted integer!, rejected integer!, unit_cost integer!, allocated_micros bigint! | purchase_receipts |
+| refunds | tenant_id uuid!, id uuid!, order_id uuid!, return_id uuid, amount bigint!, approved_by uuid!, reason text!, reference text!, created_at timestamp with time zone!, request_key uuid, request_hash text | N quản lý riêng hoặc chưa có phép chuyển |
+| report_reviews | tenant_id uuid!, start_day date!, end_day date!, actor_id uuid!, reviewed_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| return_cases | tenant_id uuid!, id uuid!, order_id uuid!, state text!, reason text!, decision_note text, approved_by uuid, received_at timestamp with time zone, created_at timestamp with time zone! | order_returns |
+| return_lines | tenant_id uuid!, order_id uuid!, return_id uuid!, variant_id uuid!, quantity integer!, received integer!, restocked integer! | order_returns |
+| saas_backup_checks | id uuid!, scope text!, action text!, checked_at timestamp with time zone!, tables integer!, digest text | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_owner_invites | tenant_id uuid!, digest text!, owner_id uuid!, expires_at timestamp with time zone!, used_at timestamp with time zone | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_payment_replays | tenant_id uuid!, request_key uuid!, payment_id uuid!, recorded_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_periods | tenant_id uuid!, id uuid!, version_id uuid!, previous_id uuid, request_key uuid!, started_on date!, ended_on date!, starts_at timestamp with time zone!, ends_at timestamp with time zone!, kind text! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_plan_versions | id uuid!, plan_id uuid!, version integer!, monthly_vnd bigint!, currency text!, staff_limit integer!, storage_bytes bigint!, ai_units integer!, agents text[]!, custom_domain boolean!, marketing boolean!, reports boolean!, integrations boolean!, support_level text!, grace_days integer!, fixture boolean!, effective_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_plans | id uuid!, code text!, name text!, description text!, available boolean!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_pricing | id uuid!, version integer!, meter text!, rate_micros_vnd bigint!, included_units integer!, allow_overage boolean!, effective_at timestamp with time zone!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_provisioning_keys | request_key uuid!, tenant_id uuid! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_service_payments | tenant_id uuid!, id uuid!, statement_id uuid!, request_key uuid!, amount_vnd bigint!, adapter text!, state text!, event_key uuid, recorded_at timestamp with time zone!, settled_at timestamp with time zone, review_event uuid, review_started_at timestamp with time zone | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_service_requests | tenant_id uuid!, id uuid!, request_key uuid!, requested_by uuid!, kind text!, note text!, state text!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_statement_adjustments | tenant_id uuid!, id uuid!, statement_id uuid!, request_key uuid!, payment_id uuid, kind text!, amount_vnd bigint!, reason text!, acted_by uuid!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_statements | tenant_id uuid!, id uuid!, period_id uuid!, number text!, payer_name text!, pricing_id uuid, amount_vnd bigint!, currency text!, input_hash text!, lines jsonb!, usage_summary jsonb!, issued_at timestamp with time zone!, due_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_subscriptions | tenant_id uuid!, standing text!, next_plan_version uuid, anchor_day integer!, revision integer!, changed_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_support_posts | tenant_id uuid!, id uuid!, ticket_id uuid!, request_key uuid!, actor_role text!, actor_id uuid!, body text!, asset_key text, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| saas_websites | tenant_id uuid!, request_key uuid!, request_hash text!, template text!, lifecycle text!, locale text!, currency text!, billing_timezone text!, version integer!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| settlement_operations | tenant_id uuid!, request_key uuid!, order_id uuid!, return_id uuid, kind text!, account_code text!, amount_vnd bigint!, snapshot_hash text!, transaction_date text, approved_by uuid!, state text!, provider_ref text, transferred_at timestamp with time zone, evidence_ref text, reviewed_by uuid, created_at timestamp with time zone!, updated_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| shipments | tenant_id uuid!, order_id uuid!, provider text!, tracking text!, status text!, dispatched_at timestamp with time zone!, due_at timestamp with time zone!, updated_at timestamp with time zone! | shipments |
+| shop_expenses | tenant_id uuid!, id uuid!, posting_date date!, amount integer!, note text!, actor_id uuid! | order_financials |
+| shop_media | tenant_id uuid!, key text!, bytes bytea!, width integer!, height integer!, created_at timestamp with time zone! | media_assets |
+| shop_sessions | tenant_id uuid!, digest text!, user_id uuid!, host text!, expires_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| shop_themes | tenant_id uuid!, config jsonb!, logo_asset text, version integer!, updated_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| shop_users | tenant_id uuid!, id uuid!, role text!, name text!, email text!, password_hash text!, grants text[]!, active boolean! | account_access, users |
+| shops | id uuid!, slug text!, name text!, industry text!, status text!, ai_limit integer!, created_at timestamp with time zone!, owner_name text | platform_shop, tenant_registry |
+| stock_moves | tenant_id uuid!, id uuid!, variant_id uuid!, kind text!, quantity integer!, held integer!, source_id uuid!, physical_balance integer!, held_balance integer!, unit_cost_micros bigint, note text, actor_id uuid, occurred_at timestamp with time zone! | inventory_ledger |
+| supplier_catalog_intakes | tenant_id uuid!, id uuid!, request_key uuid!, supplier_id uuid!, vendor_sku text!, kind text!, state text!, input jsonb!, digest text!, target_variant uuid, target_product uuid, target_version integer, created_by uuid!, reviewed_by uuid, reason text, version integer!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| supplier_items | tenant_id uuid!, supplier_id uuid!, variant_id uuid!, vendor_sku text!, unit_cost integer! | N quản lý riêng hoặc chưa có phép chuyển |
+| suppliers | tenant_id uuid!, id uuid!, name text!, contact text!, email text, note text!, active boolean!, created_at timestamp with time zone! | suppliers |
+| support_messages | tenant_id uuid!, id uuid!, thread_id uuid!, actor_id uuid!, body text!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| support_threads | tenant_id uuid!, id uuid!, buyer_id uuid!, order_id uuid, subject text!, assigned_to uuid, status text!, updated_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| tenant_assets | tenant_id uuid!, key text!, fixture_file text, purpose text! | N quản lý riêng hoặc chưa có phép chuyển |
+| tenant_audit | tenant_id uuid!, id uuid!, actor_id uuid, request_id uuid, event text!, entity_id uuid!, created_at timestamp with time zone! | N quản lý riêng hoặc chưa có phép chuyển |
+| variants | tenant_id uuid!, id uuid!, product_id uuid!, sku text!, options jsonb!, price integer!, asset_key text, active boolean!, legacy boolean!, on_hand integer!, reserved integer!, reorder_point integer!, avg_cost_micros bigint | product_costs, products |
+
+</details>
+
+<a id="c16"></a>
+
+## Chương 16. Các chức năng trùng lặp, thiếu và không tương thích
+
+**Cổng tương thích trước chuyển** — đọc cùng các CF. Độ ưu tiên dưới đây dựa vào khả năng gây mất dữ liệu, sai tiền hoặc gián đoạn khách.
+
+| Mức / nhóm | Trùng hoặc thiếu | Tác động | Điều kiện gỡ |
+| --- | --- | --- | --- |
+| P0 · phạm vi | Hai registry độc lập. Host và slug không đồng nhất | Truy cập nhầm tenant hoặc nhận cả nền tảng F | Kiểm soát host và shop đồng thời, thử âm bằng hai tenant |
+| P0 · bán hàng | Hai checkout, hai cách trừ tồn và mã yêu cầu | Đơn trùng, âm kho, bán sai giá | Một bộ ghi, bảng đối chiếu lệnh, kiểm tải cạnh tranh, chuyển theo cụm |
+| P0 · danh tính | Hash khác, khách guest, quyền platform | Khóa tài khoản hoặc gắn sai lịch sử | Xác minh lại và hỗ trợ guest trước đổi |
+| P0 · tiền | Sandbox, COD và hoàn không chung sổ | Thu hoặc hoàn lặp | Chứng từ, quy trình chưa rõ, cấm tự gửi lại |
+| P1 · nội dung | Cây danh mục, album, thumbnail, giới hạn ảnh, SKU | Sai giao diện, mất ảnh hoặc URL | Bản đồ URL và tập ảnh chuẩn, so thị giác và tìm kiếm |
+| P1 · chăm sóc | Hai giỏ, hai bộ chat, thiếu phối đồ, consent chi tiết, kênh | Mất bàn giao, gửi sai người | Giữ F ở phần thiếu, chỉ fixture có bằng chứng |
+| P1 · vận hành | Nhãn, phiếu, CSV, trả hàng thay khách, ngày báo cáo | Staff mất công cụ, sai báo cáo | Hồi quy đặc thù, so kỳ và per-order |
+| P2 · ứng dụng | PWA, deep link và WebView riêng | Cache cũ hoặc điều hướng nhầm | Phiên bản cache và thử thiết bị |
+
+Chỉ ngừng phần trùng đã qua nghiệm thu riêng. Giữ đường đọc đơn cũ, liên kết ảnh và thu hồi consent trong toàn bộ thời gian cần thiết. Kể cả khi chuyển sang N, không vô hiệu hóa các shop khác trong F.
+
+<a id="c17"></a>
+
+## Chương 17. Phân tích và đánh giá các phương án tích hợp
+
+### Bốn lựa chọn
+
+- **A · Giữ frontend F, dùng backend N**. Chuyển API và dữ liệu sang N, rút từng service cũ sau nghiệm thu. Tập trung mạnh. Nếu đổi cùng lúc, guest, giỏ, đơn, marketing và phân quyền đều nằm trên đường găng.
+- **B · Adapter giữa hai backend**. F tiếp tục ghi, N đọc qua hợp đồng hẹp hoặc gửi lệnh cho F theo quyền. Dễ kiểm chứng và ngắt kết nối khi chỉ đọc. Giữ lâu sẽ cần hai hệ vận hành, đối soát và xử lý phiên.
+- **C · Chuyển từng phân hệ**. Chọn chủ ghi theo phạm vi, đối chiếu song song phần đọc, chuyển theo đợt. Có thể giữ UI và các ngoại lệ. Tốn công thiết kế khóa chuyển quyền và phục hồi delta.
+- **D · Template riêng của N**. Chuyển bề mặt React Router vào Next và chuẩn WEBSITE_TEMPLATES. Cần chuyển Context, cách điều hướng, CSS, cache và hợp đồng native. Dễ mất đặc thù, chỉ xét nếu sau này chủ shop muốn chuẩn hóa lại trải nghiệm.
+
+Thang 1 bất lợi rõ, 2 nhiều điểm phải xử lý, 3 cân bằng, 4 thuận lợi có điều kiện, 5 phù hợp nhất trên tiêu chí đó. Trọng số bằng nhau để minh bạch, điểm là nhận định kỹ thuật dựa trên các chênh lệch đã nêu. Chi phí phản ánh khối lượng tương đối, hiệu suất là giả thuyết. Không dùng tổng để bỏ qua cổng P0.
+
+| Tiêu chí | A | B | C | D | Lý do chênh lệch |
+| --- | --- | --- | --- | --- | --- |
+| Bảo toàn giao diện | 4 | 5 | 5 | 2 | A thay dữ liệu một lần, D phải chuyển Router và style |
+| Bảo toàn dữ liệu | 2 | 5 | 4 | 2 | B giữ gốc, C đi theo đợt, A/D đòi đủ map sớm |
+| Bảo toàn chức năng | 2 | 5 | 5 | 2 | F đang có guest, marketing, mobile và in |
+| Tập trung quản lý | 5 | 2 | 4 | 5 | B vẫn phụ thuộc nghiệp vụ F, C thu hẹp dần |
+| Ít thay đổi | 2 | 4 | 3 | 1 | D cần chuyển cả bề mặt, B thêm lớp nối |
+| Dễ triển khai | 2 | 3 | 2 | 2 | C có nhiều trạng thái chuyển quyền, B cần vận hành cầu nối |
+| Chi phí tương đối thấp | 3 | 3 | 2 | 2 | C chịu vận hành kép theo đợt, D tốn chuyển UI |
+| Ít rủi ro gián đoạn | 2 | 4 | 4 | 2 | B và C cho dừng theo phạm vi |
+| Bảo mật dễ kiểm soát | 4 | 2 | 3 | 4 | Hai hệ xác thực làm tăng số biên tin cậy |
+| Nhất quán dữ liệu | 5 | 2 | 4 | 5 | C chỉ đạt khi chuyển nguyên cụm và khóa nguồn |
+| Hiệu suất kỳ vọng | 4 | 2 | 3 | 4 | Adapter thêm lần gọi, cần đo thực tế |
+| Dễ bảo trì dài hạn | 4 | 2 | 4 | 4 | B giữ hai backend lâu nhất |
+| Mở rộng tải | 4 | 2 | 4 | 4 | SQLite và worker theo shop cần đo khi giữ F |
+| Khả năng rollback | 2 | 5 | 4 | 2 | B đọc dễ ngắt, C cần delta, A/D đổi đồng loạt |
+| Tiếp nhận site khác | 3 | 5 | 5 | 2 | Registry và hợp đồng B/C dùng lại được |
+| Tổng / 75 | 48 | 51 | 56 | 43 | Không tính điểm riêng cho phương án kết hợp |
+
+Chọn B ở bước kiểm chứng nhờ tính đảo ngược, C làm kế hoạch đích vì bảo toàn đặc thù và tăng tập trung. Dùng A ở miền đã chuyển hoàn toàn. Nếu ưu tiên tuyệt đối việc không đổi hệ thống vận hành F, dừng ở B chỉ đọc và chấp nhận chưa quản lý ghi từ N.
+
+<a id="c18"></a>
+
+## Chương 18. Phương án kiến trúc được đề xuất
+
+**Đích đề xuất** — giữ hai repository và chu kỳ build độc lập. Bộ nối phía server của F có lớp tương thích route cũ. Phía N tách giao diện quản lý site và endpoint nội bộ có scope hẹp khỏi controller dành cho người dùng. Chỉ gọi dịch vụ nghiệp vụ trong transaction đã bind. Không chia sẻ kết nối DB. Một bản ghi liên kết gồm website, tenant, source shop, prefix, host, driver, version, quyền theo miền, epoch ghi và trạng thái.
+
+### S07 · Kiến trúc sau tích hợp đề xuất
+
+```mermaid
+flowchart LR
+ Customer[Khách] --> FWeb[SPA F và native]
+ FWeb --> Facade[API F cùng origin]
+ Facade --> Router[Phân luồng theo shop và miền]
+ Router --> Old[Dịch vụ còn ở F]
+ Old --> FDB[(SQLite F)]
+ Router --> Bridge[Bộ nối server]
+ Bridge --> Gate[Cổng tích hợp N]
+ Owner[Owner và Staff] --> NWeb[Portal N]
+ Admin[Platform Admin] --> NWeb
+ NWeb --> Services[Nest services]
+ Gate --> Services --> PG[(PG có RLS)]
+ PG --> Worker[Worker và outbox]
+ Worker --> In[Inbox F kiểm phiên bản]
+ In --> Cache[Bản đọc F]
+```
+
+### S08 · Thành phần đề xuất và trách nhiệm
+
+```mermaid
+flowchart TB
+ Registry[Registry và scope] --> Guard[Xác minh máy và người]
+ Guard --> Map[ID và schema version]
+ Map --> Command[Command theo chủ ghi]
+ Command --> Tx[Transaction miền]
+ Tx --> Outbox[Outbox cùng transaction]
+ Outbox --> Deliver[Dispatcher]
+ Deliver --> Inbox[Inbox chống lặp]
+ Inbox --> Projection[Bản đọc và cache]
+ Deliver --> Retry[Hẹn lại hoặc cách ly]
+ Retry --> Review[Đối soát và thao tác có duyệt]
+ Projection --> Review
+```
+
+**Các mốc** — M0 F độc lập. M1 N đối chiếu bản đọc F, không có lệnh ghi vào F. M2 N quản lý nội dung và catalog đã duyệt. Tách hẳn trường giá và tồn nếu checkout còn ở F, không để bản sao catalog ghi đè variants.stock. Chỉ công bố mẫu mới sau khi map variant ở cả hai phía và F xác nhận đủ điều kiện bán. M3 chuyển danh tính cần thiết, quyền và cụm mua hàng sau cổng đồng bộ. M4 AI và báo cáo, duy trì phần đặc thù. Mỗi đợt có nút dừng và biên bản. Dữ liệu lịch sử độc lập với chỉ số “đã kết nối”.
+
+<a id="c19"></a>
+
+## Chương 19. Thiết kế Existing Website Onboarding
+
+**Platform Admin → Website → Tạo website mới / Tiếp nhận website đã tồn tại**. Giữ nguyên FN166 cho nhánh tạo. Nhánh tiếp nhận dùng hồ sơ đề xuất tách khỏi shops trước khi duyệt. Phiên bản đầu chỉ có driver Fashion. Hợp đồng lõi gồm discovery, đọc catalog, map, health và khả năng theo miền. Tránh trình cắm thực thi mã tùy ý.
+
+### S09 · Website Onboarding đề xuất
+
+```mermaid
+flowchart TD
+ Choose[Website] --> New[Tạo mới bằng provision]
+ Choose --> Draft[Tiếp nhận và khai báo]
+ Draft --> Verify[Quyền shop và hostname]
+ Verify --> Discover[Hợp đồng và năng lực]
+ Discover --> Scope[Phạm vi và map]
+ Scope --> Dry[Dry-run cô lập]
+ Dry --> Preview[Xem chênh lệch]
+ Preview --> Decision{Phê duyệt}
+ Decision -->|Chưa đạt| Scope
+ Decision -->|Đúng bản xem trước| Bind[Tạo hoặc liên kết tenant]
+ Bind --> Shadow[Kết nối chỉ đọc]
+ Shadow --> Check[Kiểm chứng và theo dõi]
+ Check --> Handover[Bàn giao theo phạm vi]
+```
+
+| Bước | Thao tác | Đầu ra hoặc điều kiện dừng |
+| --- | --- | --- |
+| ON01 | Khai báo website | ID hồ sơ, nguồn F, shop mặc định hay slug, người chịu trách nhiệm |
+| ON02 | Xác minh quyền | Chủ nền tảng và chủ shop chứng minh quyền quản trị nguồn riêng |
+| ON03 | Xác nhận hostname | Chuẩn hóa host và prefix, xác minh bằng chứng host, chặn trùng hoặc chồng lấn |
+| ON04 | Loại website | F SPA, phiên bản schema, native và route cần giữ |
+| ON05 | Phương thức kết nối | Driver Fashion, chỉ đọc, scope và giới hạn đã duyệt |
+| ON06 | Kiểm API | Kiểm hợp đồng bằng fixture. Kết nối thật cần duyệt riêng |
+| ON07 | Khảo sát | Khả năng đọc, ghi, lỗi, version, ảnh và guest |
+| ON08 | Phạm vi | Danh sách cho phép và chủ ghi theo CF |
+| ON09 | Ánh xạ | Liên kết kiểu, ID, SKU, trạng thái và tham chiếu |
+| ON10 | Tương thích | Không bỏ qua P0, lưu cảnh báo |
+| ON11 | Dry-run | Tenant giả và snapshot mẫu, không gắn DB gốc |
+| ON12 | Xem trước | Tổng, chênh lệch, ngoại lệ và dấu băm |
+| ON13 | Phê duyệt | Người có quyền khác người đề nghị, đúng hash và thời hạn |
+| ON14 | Tạo hoặc liên kết tenant | Khóa chống tạo lặp, cấm tự gắn tenant demo, kiểm ràng buộc chủ |
+| ON15 | Kết nối | Cấp quyền đọc hẹp và ghi audit |
+| ON16 | Kiểm đồng bộ | So snapshot, chặn ghi khi gap |
+| ON17 | Giám sát | Health, lag, quyền, hàng đợi và đối soát |
+| ON18 | Bàn giao | Owner xác nhận URL, quyền, chức năng và cách dừng |
+
+Đề xuất external_sites, site_links, integration_scopes, external_ids, integration_runs, integration_inbox và integration_deliveries là cấu trúc mới. Tách metadata quản trị khỏi staging tenant có RLS. Chống lặp theo request và hash. Hết hạn bằng chứng, đổi cấu hình, scope hay snapshot thì yêu cầu duyệt lại. Có trạng thái PAUSED, REVOKED và DETACHED độc lập với tình trạng gói SaaS.
+
+<a id="c20"></a>
+
+## Chương 20. Phân định quyền sở hữu dữ liệu
+
+**Source of Truth đề xuất**. F là nơi ghi đến khi từng mốc được ký. N giữ dữ liệu SaaS độc lập từ đầu. Mọi quyền dưới đây vẫn phải qua RBAC, không cho người dùng ghi trực tiếp DB.
+
+| Nhóm dữ liệu | Nguồn chính trước | Nguồn chính sau | Quyền ghi | Quyền đọc | Đồng bộ |
+| --- | --- | --- | --- | --- | --- |
+| Website | F | F mã và URL, N liên kết | Vận hành F giữ deploy, Admin N giữ registry | Owner xem trạng thái | Health và kiểm version |
+| Tên miền | Chủ domain F | Chủ domain, N lưu xác minh | Chủ domain, Admin duyệt binding | Cổng định tuyến | Challenge và tái xác minh |
+| Thương hiệu | F | N cho trường đã duyệt, F giữ CSS | Owner N, thiết kế F riêng | Công khai phần đã duyệt | Phát phiên bản và làm mới cache |
+| Sản phẩm và danh mục | F | N từ M2 | Người có quyền catalog và người duyệt | F và staff, lọc trạng thái | Outbox theo version |
+| SKU | F | N từ M2 | N sau đối chiếu map | F qua ID map | Xác nhận đã map trước bán |
+| Giá | F | N từ M3 | N theo phê duyệt | F công khai theo phiên bản | Event và đọc lại khi báo giá |
+| Kho | F | N từ M3 | N nhận, điều chỉnh, đặt, trả | F chỉ số có thể bán | Số dư tuyệt đối, kiểm lại đồng bộ |
+| Nhà cung cấp và phiếu nhập | F | N cùng kho | Người có quyền mua và nhận | Kho và owner | Nhập mới một lần, lịch sử F |
+| Khách hàng | F | N cho hồ sơ đã liên kết | Khách hoặc nhân sự có quyền | Chính chủ và staff được cấp | Đọc theo nhu cầu, không phát PII |
+| Tài khoản | F | Một IdP mỗi subject, N sau kích hoạt | IdP đang sở hữu | BFF chỉ nhận claim tối thiểu | Đổi phiên và thu hồi cũ |
+| Nhân viên | F | N cho việc đã chuyển | Owner cấp grant N | Chính chủ và quản lý | Không đồng bộ mật khẩu |
+| Giỏ hàng | F trình duyệt và chat | F giữ nháp guest, N giỏ buyer | Khách theo loại giỏ | Chính chủ | Nhập có xác nhận, không ghép tự động |
+| Đơn hàng | F | N đơn mới, F lịch sử | N tạo và xử lý đơn mới | Khách đúng đơn và staff | Tra theo key, event trạng thái |
+| Thanh toán và COD | F | N cho đơn mới | Người có quyền sau đối soát | Finance, khách xem trạng thái | Chứng từ, tra cứu, không replay |
+| Vận chuyển | F | N cho đơn mới | N theo lệnh hợp lệ | F chỉ tracking được cấp | Event theo vận đơn |
+| Đổi trả | F | N với đơn N | Khách yêu cầu, người có quyền xử lý | Chính chủ và staff | Case và số lượng thực nhận |
+| Hoàn tiền | F | N theo chứng từ mới | Người được duyệt hoàn | Finance và khách theo phạm vi | Sổ riêng, idempotency |
+| CSKH | F | N cho chat mới sau M4 | Người nhận hoặc bot, lần lượt | Khách và người được phân | Chuyển giao có xác nhận |
+| Marketing | F | F chứng cứ cũ, N bản Mock | Chỉ tạo nháp được duyệt | Owner | Không phát ra kênh thật |
+| AI | F | N cho run mới M4 | N theo quota và grant | Theo audience | SSE, số đo đã khử nhận diện |
+| Tài chính | F | N kỳ mới, F kỳ cũ | Finance theo kỳ và sổ | Owner đúng tenant | So tổng theo kỳ, loại trùng |
+| Media | F | N quản lý asset mới, F giữ bản gốc | Một chủ cho mỗi key | Theo công bố và quyền | Hash, alias URL, cache |
+| SaaS Billing | N, chưa có gói F được duyệt | N | Admin và Owner theo quy trình N | Theo tenant | Không đồng bộ sang sổ đơn |
+
+**Khóa chuyển quyền** — Mỗi miền có epoch tăng dần, lệnh phải mang đúng epoch đang mở. Tạm ngưng nhận ghi, rút hết lệnh đang xử lý và công việc nền, khóa cả UI, API, tool, cron và callback ghi cũ. So lại phiên bản, mở duy nhất một bên khi cả hai xác nhận. Mất liên lạc thì giữ khóa, không tự bầu nguồn mới. Callback vẫn lưu bằng chứng chờ xử lý theo chủ đơn. Đơn F còn mở phải hoàn tất trước hoặc có phân bổ kho riêng đã kiểm. Trả muộn của đơn cũ chỉ được tác động tồn mới qua chứng từ điều chỉnh duy nhất do N duyệt. Không cho F sửa ngược tồn N.
+
+<a id="c21"></a>
+
+## Chương 21. Kế hoạch Data Migration
+
+### Kế hoạch di chuyển có điều kiện
+
+Các bước chỉ thực hiện trong giai đoạn được phê duyệt. Ưu tiên fixture, bản sao được phép và đã giảm thiểu dữ liệu. Khi nhập thử cần K/V nguồn ổn định, manifest checksum, batch_id, version mapping, watermark, nhật ký loại trừ và sổ liên kết, tách riêng theo tenant.
+
+### S10 · Data Migration đề xuất
+
+```mermaid
+flowchart LR
+ Snapshot[Snapshot nhất quán] --> Restore[Restore cô lập]
+ Restore --> Verify[Schema và hash]
+ Verify --> Stage[Staging tenant]
+ Stage --> Map[Chuẩn hóa và map]
+ Map --> Reject[Cách ly bất thường]
+ Map --> Dry[Nhập thử theo phụ thuộc]
+ Dry --> Compare[So số lượng, tiền, tồn và FK]
+ Compare --> Isolation[RLS, chạy lại và rollback]
+ Isolation --> Gate{Duyệt}
+ Gate -->|Chưa| Stage
+ Gate -->|Đạt| Plan[Đề nghị cửa sổ chuyển riêng]
+```
+
+| ID | Công việc | Tiêu chí hoàn tất |
+| --- | --- | --- |
+| DM01 | Kiểm kê | Mỗi DB, shop, tệp, bản ghi và luồng đang mở có chủ |
+| DM02 | Sao lưu | Khôi phục được SQLite nhất quán cùng WAL liên quan, media, registry, N và cấu hình tách bí mật |
+| DM03 | Đối chiếu cấu trúc | Xác nhận version thực tế từng DB, hash DDL, mã, hợp đồng và migration áp dụng |
+| DM04 | Mapping | Chốt từng trường theo ch.15, ghi rõ trường cấm |
+| DM05 | Validation | Kiểm JSON, kiểu, số âm, bắt buộc, enum và giới hạn |
+| DM06 | Chuẩn hóa | Tên, case, Unicode, TZ, tiền và đơn vị theo quy tắc đã duyệt |
+| DM07 | Trùng | Cách ly email, slug, ảnh, SKU, số chứng từ và khóa lệnh trùng |
+| DM08 | Map ID | Dành ID bền, duy nhất theo nguồn, kiểm ánh xạ ngược |
+| DM09 | Map tenant | Chỉ một shop vào tenant cô lập, không lấy tenant từ payload |
+| DM10 | Map SKU | Map category, mẫu, variant, size và màu, giữ variant cũ trong snapshot |
+| DM11 | Tài khoản | Map subject khi xác minh. Loại hash, phiên và quyền nền tảng |
+| DM12 | Đơn | Map dòng, giao, trả, thu và hoàn theo đơn gốc. Đơn lịch sử chỉ đối chiếu |
+| DM13 | Ảnh | Hash gốc, tập dẫn xuất, quyền, alt, URL cũ và tình trạng tệp thiếu |
+| DM14 | Nhập thử | Nạp theo thứ tự dưới, transaction từng lô, lưu reject có lý do và số đếm |
+| DM15 | Số lượng | Nguồn = nhận + loại theo chính sách + cách ly. Quan hệ 1:n so thêm số phần tử |
+| DM16 | Tiền | Tổng từng đơn và từng kỳ, tách phí, COD đã thu và đã về, hoàn, COGS, SaaS |
+| DM17 | Kho | Tồn đầu + biến động = tồn cuối. Khả dụng = vật lý − giữ, so từng SKU |
+| DM18 | Quan hệ | Không orphan hoặc FK sai tenant. So cả tham chiếu trong JSON và ảnh |
+| DM19 | RLS | Thử bằng role ứng dụng với bind và thiếu bind, không cấp bypass |
+| DM20 | Chéo tenant | Cùng ID ngoài ở hai shop không đọc, ghi, tải ảnh hoặc nhận sự kiện chéo |
+| DM21 | Lặp | Chạy lại cùng batch rồi ngắt giữa lô. Không tăng dòng, số tiền, tồn hay phát sự kiện trùng |
+| DM22 | Rollback | Phục hồi bản sao, áp delta hợp lệ, so lại checksum, số dư, phiên và quyền |
+
+**Thứ tự nạp** — sau khi chuẩn bị map, khởi tạo liên kết thử và tenant → danh tính quản trị mới, danh mục, thuộc tính, NCC, tài nguyên → mẫu và SKU → liên kết ảnh, kiểm kê mở đầu → hồ sơ khách được phép → lịch sử tách riêng theo đơn, dòng, vận đơn, trả, tiền → cấu hình đã duyệt và bản nháp tri thức. Lập lại FK trước khi công nhận lô. Không dùng migration N cũ làm nơi chèn logic. Khi snapshot biến đổi, bắt delta có thứ tự hoặc khóa ghi và trích lại, không chỉ dựa vào updated_at. Bất kỳ chênh lệch tiền, tồn hoặc quyền chưa giải thích đều dừng chuyển.
+
+<a id="c22"></a>
+
+## Chương 22. Thiết kế API Adapter và đồng bộ
+
+### Hợp đồng đề xuất, chưa có trong FN
+
+| Giao diện nội bộ gợi ý | Dữ liệu vào → ra | Kiểm soát |
+| --- | --- | --- |
+| GET /integration/v1/capabilities | site đã xác minh → phiên bản và scope | Không trả cấu hình bí mật, không tự dò URL |
+| GET /integration/v1/catalog | cursor, snapshot, filter → mẫu và SKU có version | Chỉ đọc trường đã duyệt, lọc công khai theo vai trò |
+| POST /integration/v1/quotes | subject, cart revision, dòng và địa chỉ → quoteId, tổng, hạn | Kiểm giá, phí và lượng ở chủ ghi |
+| POST /integration/v1/orders | subject, quoteId, key → mã và trạng thái | Hợp đồng mới bọc checkout, xác nhận rõ ràng |
+| GET /integration/v1/requests/{key} | actor và key → kết quả đã biết hoặc đang kiểm tra | Không tiết lộ đơn người khác |
+| POST /integration/v1/events | event đã ký → biên nhận bền | Webhook nội bộ có inbox và kiểm lặp |
+| GET /integration/v1/changes | watermark và miền → delta có thứ tự | Bù khoảng trống, không hồi sinh bản đã xóa |
+| GET /integration/v1/health | scope giám sát → độ mới, lỗi tổng hợp | Phân biệt sẵn sàng phục vụ với tiến trình còn sống |
+
+Lệnh dùng REST đồng bộ khi cần xác nhận. Tra mã nguồn qua site và subject do máy chủ xác thực. Gói có schemaVersion, siteId, epoch, source, kind, entityId, revision, eventId, causationId, correlationId, occurredAt và payload tối thiểu. Dùng phiên bản hợp đồng lớn cho thay đổi phá vỡ, từ chối version chưa hỗ trợ. Mỗi bản ghi miền và outbox cùng giao dịch. Kiểm tra domain_outbox từng loại sự kiện, bổ sung phần thiếu trước khi dựa vào nó. Hàng đợi bền PostgreSQL và worker, chưa cần mua dịch vụ. F cần inbox bền cho projection hoặc đọc trực tiếp.
+
+- **Dữ liệu đọc** — catalog, giá, thông báo kho và trạng thái đơn qua sự kiện. Cache theo site, audience, projection version và variant. Xóa cả trang danh mục khi thay giá, ảnh hoặc trạng thái. Nội dung công khai cũ chỉ hiển thị nếu còn trong hạn đã thống nhất, không dùng để xác nhận đơn. Tài khoản, thanh toán và quyền đọc theo yêu cầu, không cache dùng chung.
+- **Idempotency** — unique theo site, epoch, miền, actor và key cùng dấu băm nội dung chuẩn. Duy trì chỉ mục tra cứu xuyên epoch cho yêu cầu đang mở. Cùng key và cùng nội dung trả lại kết quả, khác nội dung báo 409. N checkout.ts có recoverOrder theo buyer/key và so quoteId. Cần bọc thêm cho guest, tra nguồn cũ khi đổi epoch. Không tạo key thay thế cho lần bấm lại.
+- **Thứ tự** — inbox unique(site, source, eventId). Bản cũ bỏ qua có audit, cùng revision khác hash cách ly, nhảy số dừng theo entity và tải bù snapshot. Không phát lại event nhận được như thay đổi gốc. Biên nhận sau commit. Khi không có webhook dùng polling theo watermark và đối soát định kỳ. Retry có backoff tăng dần, jitter và trần chỉ cho đọc, chuyển event chống lặp hoặc lỗi chắc chắn trước xử lý. Hết lượt đưa dead letter để xem, phục hồi bằng cùng mã.
+- **Lỗi** — trả code, correlationId, retryable, trạng thái kiểm tra và thông báo Việt. 400/422 sửa dữ liệu, 401 đăng nhập, 403 từ chối, 404 ẩn tài nguyên ngoài phạm vi, 409 tải bản mới, 423 tạm khóa, 429 tôn trọng thời gian chờ. Timeout hoặc 5xx sau gửi lệnh có thể đã commit. Chuyển UNKNOWN và chỉ tra cứu. Chưa rõ kết quả hoặc chưa có chứng từ thì cấm phát lại giao dịch. Không fallback sang backend còn lại.
+
+### S11 · Product Synchronization và giá sau M3, đề xuất
+
+```mermaid
+sequenceDiagram
+ participant O as Owner
+ participant N as Catalog N
+ participant W as Worker
+ participant F as Adapter F
+ participant C as Khách
+ O->>N: Sửa giá với version và quyền duyệt
+ N->>N: Khóa phiên bản, ghi giá và outbox
+ N-->>O: Đã ghi, chờ storefront nhận
+ W->>F: Version mới của mẫu và SKU
+ F->>F: Kiểm inbox, cập nhật bản đọc, xóa cache
+ F-->>W: Xác nhận version
+ C->>F: Mở mẫu
+ F-->>C: Giá cùng phiên bản hoặc báo đang cập nhật
+```
+
+### S12 · Inventory Synchronization đề xuất
+
+```mermaid
+sequenceDiagram
+ participant S as Kho hoặc checkout
+ participant N as Chủ kho N
+ participant F as Store F
+ S->>N: Chứng từ và key
+ N->>N: Khóa variant, kiểm khả dụng và ghi move
+ N-->>F: Số dư vật lý, giữ, khả dụng và revision
+ alt Đúng thứ tự
+ F->>F: Thay số dư công khai, không trừ thêm
+ else Thiếu bản
+ F->>N: Tải số dư mới theo ID
+ N-->>F: Snapshot có watermark
+ end
+ F->>N: Kiểm lại khi khách mua
+```
+
+### S13 · Order Processing đề xuất
+
+```mermaid
+sequenceDiagram
+ participant C as Khách
+ participant F as Store F
+ participant N as Checkout N
+ participant S as Staff N
+ C->>F: Giỏ và địa chỉ
+ F->>N: Xác minh subject và lấy quote
+ N-->>F: Báo giá còn hiệu lực
+ F-->>C: Giá, phí và hạn
+ C->>F: Xác nhận một lần
+ F->>N: Quote và key bền
+ N->>N: Khóa giỏ và SKU, ghi đơn, hold, outbox
+ alt Nhận kết quả
+ N-->>F: Mã đơn
+ else Đứt phản hồi
+ F->>N: Tra cứu cùng buyer và key
+ N-->>F: Mã đơn hoặc trạng thái đang kiểm
+ end
+ S->>N: Xử lý bước hợp lệ có grant
+ N-->>F: Trạng thái mới theo revision
+ F-->>C: MyOrders theo đúng chủ đơn
+```
+
+### S14 · Payment, COD và hoàn thử đề xuất
+
+```mermaid
+sequenceDiagram
+ participant F as Store F
+ participant N as Sổ đơn N
+ participant M as Fixture
+ participant R as Finance
+ F->>N: Tra đơn đúng actor
+ M->>N: Sự kiện thu thử có ID
+ N->>N: Inbox, so mã đơn, tiền, trạng thái
+ R->>N: Chứng từ COD và ngày chuyển
+ N->>N: Kiểm đã giao, captured và tham chiếu
+ alt Khớp
+ N-->>F: Trạng thái thu đã đối soát
+ R->>N: Duyệt hoàn theo case và số tối đa
+ N->>N: Ghi đúng một lần sau xác nhận
+ else Chưa rõ
+ N-->>R: Tạm giữ, chỉ tra chứng từ
+ end
+```
+
+### S15 · Shipping đề xuất
+
+```mermaid
+sequenceDiagram
+ participant S as Staff
+ participant N as Orders N
+ participant G as Vận chuyển giả lập
+ participant F as MyOrders F
+ S->>N: Xác nhận, chuẩn bị, đóng gói
+ S->>N: Bàn giao có tracking
+ N->>N: Kiểm bước, ghi vận đơn và biến động kho
+ G->>N: Sự kiện theo mã vận đơn
+ N->>N: So thứ tự, mã sự kiện và trạng thái
+ N-->>F: Chiếu trạng thái và thông tin cho phép
+ F->>N: Tra riêng nếu thiếu bước
+ N-->>S: Đã giao hoặc phải xử lý giao thất bại
+```
+
+### S16 · Error Recovery đề xuất
+
+```mermaid
+sequenceDiagram
+ participant F as Nguồn lệnh
+ participant N as Chủ giao dịch
+ participant R as Người đối soát
+ F->>N: Lệnh có key
+ Note over F,N: Không nhận được kết quả
+ F->>F: Lưu UNKNOWN, ngăn gửi lại
+ F->>N: Chỉ tra cứu với cùng key
+ alt Đã ghi
+ N-->>F: Kết quả gốc
+ else Thiếu bằng chứng
+ F->>R: Cách ly và chuyển hồ sơ
+ R->>N: So sổ, chứng từ và watermark
+ R-->>F: Kết luận có duyệt hoặc tiếp tục khóa
+ end
+```
+
+<a id="c23"></a>
+
+## Chương 23. Thiết kế tích hợp tám AI Agent
+
+**Đề xuất M4** — dùng profile của N, giữ giao diện chat F. Groq Free Plan, openai/gpt-oss-20b, ngân sách API 0 VNĐ/tháng, không paid fallback. Facebook Mock, ATELIER_AI_EGRESS=disabled, fixture cho toàn bộ giai đoạn thử được đề xuất. Không dùng khóa từng xuất hiện trong chat. Không chuyển provider cũ. Không tự gọi live kể cả khi tìm thấy cấu hình.
+
+| Agent / mã N | Bề mặt | Nguồn và công cụ cho phép đề xuất | Hạn chế và ca cần chứng minh |
+| --- | --- | --- | --- |
+| AI Sales · SHOPPING | Storefront F | Catalog công khai, giá và tồn theo variant, gợi ý phối đồ, giỏ của chủ thể | Không tự đặt, luôn báo lại khi giá thay đổi |
+| AI Customer Service · SUPPORT | Storefront và Staff Inbox | Đơn thuộc khách, chính sách đã duyệt, yêu cầu hỗ trợ | Không lộ đơn người khác, bàn giao có xác nhận |
+| AI Product · PRODUCT | Staff có grant và Owner | Mẫu, ảnh, size, tri thức, tạo nháp | Cấm xuất bản khi thiếu duyệt hoặc sai version |
+| AI Marketing · MARKETING | Owner, staff được cấp | Sản phẩm công khai, chiến dịch nháp và lịch Mock | Không gửi, tôn trọng opt-out |
+| AI Operations · OPERATIONS | Staff và Owner | Đọc tồn, đơn và ngoại lệ theo quyền | Đề xuất xử lý, không tự giao, hủy, điều kho |
+| AI Supplier Assistant · SUPPLIER | Mua hàng và Owner | NCC, SKU nhà cung cấp, đề nghị nhập | Không tự tạo đơn mua hoặc xác nhận nhận hàng |
+| AI Analytics · ANALYTICS | Owner và người có quyền báo cáo | Số tổng hợp đúng kỳ, cảnh báo thiếu vốn | Không bịa lợi nhuận, không gửi số liệu thật ra ngoài |
+| AI Owner Assistant · OWNER | Shop Owner Dashboard | Tổng hợp riêng shop, dẫn chứng nguồn và tác vụ chờ | Không mở cho staff mặc định, không tự duyệt |
+
+Cổng N dựng tenant từ link đã xác thực, xác minh actor, conversation và channel trong cùng transaction. Guest chưa có danh tính hỗ trợ thì chỉ cho tư vấn công khai qua fixture, không tra đơn. Tìm sản phẩm có filter tenant và trạng thái công bố. Trước khi trả giá, đọc lại SKU và version, công cụ chỉ nhận schema định trước. Không cho mô hình tự chỉ định tenant, URL, SQL hoặc cấp quyền. Lệnh quan trọng tạo đề nghị gồm snapshot, người đề nghị, thời hạn, hash và người duyệt độc lập. Đổi nguồn thì hủy hiệu lực duyệt.
+
+Dùng FN035–043 cùng ai-platform/dialogues.ts, tools.ts, orchestrator.ts, ledger.ts, usage-limits.ts và registry.ts làm điểm khảo sát. Thêm map phiên chat và thứ tự thẻ. Ghi một reservation cho mỗi attempt, đo usage theo tenant, agent, mục đích và kỳ, giải phóng hoặc đối soát phần chưa rõ. Kiểm trần tổ chức, shop, Agent và entitlement. Khi hết quota, trả thông báo hoặc chuyển người. Không đổi sang dịch vụ trả tiền. Hết 30 ngày dọn nội dung, bản chiếu, tệp tạm và ngữ cảnh liên quan, kiểm dọn lại sau restore. Audit giữ mã hành động và kết quả tối thiểu, không lưu prompt thô.
+
+### S17 · AI Conversation đề xuất
+
+```mermaid
+sequenceDiagram
+ participant C as Khách F
+ participant F as Adapter
+ participant N as Gateway N
+ participant T as Tool theo tenant
+ participant H as Staff
+ C->>F: Câu hỏi và conversation
+ F->>N: Xác thực site và subject, key tin
+ N->>N: Kiểm quota, quyền và conversation
+ N->>T: Tra SKU hoặc chính sách đã duyệt
+ T-->>N: Dữ kiện và phiên bản
+ N-->>F: SSE từ fixture, thẻ và sequence
+ F-->>C: Hiển thị đúng phiên
+ opt Khách cần người hoặc vượt quyền
+ N->>H: Bàn giao ngữ cảnh tối thiểu
+ H-->>N: Nhận xử lý, dừng bot
+ N-->>F: Trạng thái bàn giao
+ F-->>C: Hiển thị người tiếp nhận
+ end
+```
+
+<a id="c24"></a>
+
+## Chương 24. Thiết kế xác thực và phân quyền
+
+### Hai danh tính bắt buộc
+
+Máy chủ F chứng minh site bằng client riêng. Người dùng chứng minh quyền trên từng tài nguyên. Quyền hiệu lực là giao của scope site, realm, quyền người dùng, tenant, chủ đối tượng, trạng thái và phê duyệt. Không chấp nhận tenant_id hoặc role tự khai từ trình duyệt. N cần cơ chế ủy quyền giới hạn, chưa thấy sẵn trong FN. Không truyền cookie đăng nhập giữa hai ứng dụng.
+
+F server/services/password-service.mjs dùng scryptSync với salt dạng chuỗi hex và lưu hai phần. N apps/api/src/auth.ts dùng định dạng scrypt-v1, salt bytes, N=32768, r=8, p=1. Tránh sao chuyển hash, mật khẩu hoặc phiên. Đề xuất khách đăng nhập lại ở F, xác minh kênh sở hữu rồi kích hoạt hoặc đặt lại ở N bằng mã ngắn hạn một lần ràng buộc site và mục đích. Gặp tài khoản N có sẵn cần chứng minh cả hai. Không có kênh an toàn thì chuyển hỗ trợ có duyệt, không cấp qua email trùng. Thu hồi mã sau dùng, đổi session ID và hủy phiên cũ khi cắt. Giữ F làm IdP cho phần chưa chuyển. Luồng FN194 chỉ dành cho Owner.
+
+| F | Đích đề xuất N | Quyền cần hạn chế |
+| --- | --- | --- |
+| Guest | Subject tạm theo site có bằng chứng hoặc giữ F | Chỉ giỏ và đơn của phiên, không gắn theo số điện thoại |
+| customer | CUSTOMER sau xác minh | Chỉ hồ sơ, địa chỉ, đơn và hội thoại sở hữu |
+| warehouse | STAFF theo đề nghị có duyệt | INVENTORY, PURCHASE, SHIPPING theo việc. Không tự có FINANCE hoặc REFUNDS |
+| support | STAFF xử lý khách | HANDOFF, ORDERS, RETURNS hoặc CUSTOMERS khi cần, thu hẹp theo phân công |
+| owner | Owner được mời và xác minh | Giới hạn tenant, phê duyệt quan trọng riêng |
+| platform_admin | Không map tự động | Quản trị N cấp riêng, không thừa kế từ F |
+| Tài khoản khóa | Giữ chặn | Không kích hoạt lại thông qua liên kết |
+
+### S18 · Authentication sau liên kết, đề xuất
+
+```mermaid
+sequenceDiagram
+ participant U as Người dùng
+ participant F as BFF F
+ participant G as Cổng N
+ participant A as Auth và quyền N
+ participant D as PG
+ U->>F: Cookie cùng origin và yêu cầu
+ F->>F: Xác minh phiên, CSRF và shop
+ F->>G: Chứng minh client và ủy quyền ngắn hạn
+ G->>A: So site, epoch, scope và subject
+ A->>D: Bind tenant và tra liên kết
+ alt Được phép và đúng chủ
+ A-->>G: Quyền tối thiểu
+ G->>D: Lệnh miền trong giao dịch đã bind
+ G-->>F: DTO đã lọc
+ else Thiếu điều kiện
+ G-->>F: Từ chối, lưu mã audit
+ end
+ F-->>U: Phản hồi cùng origin
+```
+
+<a id="c25"></a>
+
+## Chương 25. Phân tích bảo mật
+
+**Kiểm tra thiết kế và biện pháp phòng ngừa**. Đọc tĩnh server/middleware/access.mjs, server/runtime/worker-context.mjs, server/routes/channel-routes.mjs, apps/web/src/app/api/[...parts]/route.ts, apps/api/src/auth.ts, db.ts và schema. Chưa có kiểm định an toàn kết nối hoặc kiểm thử động. Các kiểm soát sau là điều kiện đề xuất.
+
+| Mã | Ranh giới | Yêu cầu và cách nghiệm thu |
+| --- | --- | --- |
+| SEC01 | Định danh site | Đối chiếu host chuẩn, prefix, shop, phiên bản chứng minh và tenant đích. Sai một thành phần thì dừng |
+| SEC02 | Credential | Cấp client server riêng mỗi site và môi trường sau duyệt, chỉ scope cần thiết. Bí mật nằm ở kho bí mật, cấu hình chỉ giữ tham chiếu. Xoay có thời hạn giao nhau, audit theo key ID. Thu hồi ngay, hủy phiên máy và kiểm lệnh đang chờ |
+| SEC03 | Tenant và RLS | Mọi giao dịch tenant bind qua db.ts, dùng role ứng dụng, áp FORCE cho bảng tenant mới. Kiểm các bảng global riêng. Không cấp truy cập DB cho F |
+| SEC04 | RBAC và API | Kiểm lại grant, trạng thái shop, quyền trên ID, giới hạn đọc trường và điều kiện phê duyệt tại service |
+| SEC05 | Cookie và session | Giữ host-only, HttpOnly, Secure trên TLS, SameSite phù hợp, giới hạn thời gian, đổi khi nâng quyền. Path chỉ hỗ trợ định tuyến |
+| SEC06 | CORS và CSRF | Dùng cùng origin, không wildcard có credential. So Origin, anti-CSRF và method cho thao tác ghi. Không chỉ dựa vào header client F |
+| SEC07 | XSS | Mã hóa theo ngữ cảnh, kiểm URL và nội dung HTML/Markdown trong chat, album, marketing. Chính sách tài nguyên phù hợp |
+| SEC08 | SSRF | Danh sách host đích được phê duyệt, chặn redirect ngoài phạm vi, không nhận URL tùy ý từ giao diện. Local fixture chỉ cho đúng đích nội bộ thử |
+| SEC09 | Webhook và replay | Ký thân thô, method, path, thời điểm, nonce, site, audience và eventId. Xác thực trước phân tích, từ chối hết hạn và sai chữ ký. Lặp cùng sự kiện hợp lệ chỉ trả biên nhận cũ |
+| SEC10 | Giới hạn tải | Hạn mức theo site, actor và loại lệnh. Hạn chế kích thước, số stream, thời gian chờ và lượng tác vụ tồn |
+| SEC11 | Dữ liệu cá nhân | Giảm thiểu trường, che log, tách bản sao, mã hóa truyền và lưu, hạn truy cập. Chưa xác định quyền xử lý thì không nhập |
+| SEC12 | Media | Kiểm byte thật, kích thước sau giải mã, loại tệp, xóa metadata không cần thiết ở bản công khai, kiểm quyền phục vụ theo tenant |
+| SEC13 | Audit | Mã liên hệ, actor kỹ thuật, người duyệt, phiên bản, loại việc, kết quả và thời gian. Không ghi cookie, body hoặc dữ liệu nhận dạng |
+| SEC14 | AI | Giới hạn công cụ, lọc tri thức theo audience và shop. Không đưa dữ liệu tenant khác, nội dung riêng hoặc credential vào prompt |
+| SEC15 | Chuỗi phụ thuộc | Xác minh lại các phát hiện B/13,32–33, rà lockfile và giấy phép trước đóng gói, ghi ngoại lệ có người chịu trách nhiệm |
+
+Đề xuất kênh TLS xác thực hai đầu hoặc định danh máy có chữ ký do hệ thống tin cậy cấp, khóa riêng theo chiều. Khi nghi lộ, pause site, thu hồi, đối soát lệnh chưa rõ, cấp mới sau phê duyệt. Không để frontend giữ bí mật. Kiểm tra trên fixture cô lập, không dò hệ thống đang vận hành.
+
+<a id="c26"></a>
+
+## Chương 26. Thiết kế giao diện quản lý website đã tiếp nhận
+
+### Màn hình dự kiến
+
+| Vai trò / vị trí | Nội dung | Thao tác và phản hồi |
+| --- | --- | --- |
+| Platform Admin · /admin → Website | Loại mới hoặc đã tiếp nhận, tenant, source shop, host/prefix, driver, trạng thái, lần khớp cuối | Tạo mới, tiếp nhận, mở chi tiết. Tránh dùng nhãn “hoạt động” khi chỉ đọc |
+| Wizard | Nhận diện → quyền → tương thích → phạm vi → dữ liệu → xem trước → duyệt | Lưu nháp, quay lại, liệt kê trường loại và lý do chặn. Khi đổi scope đánh dấu cần duyệt lại |
+| Chi tiết liên kết | Nguồn ghi từng miền, revision đã nhận, backlog, lag, lỗi, credential hết hạn và lịch sử | Pause, đối soát, làm mới bản đọc, xoay hoặc thu hồi có duyệt. Không có nút gửi lại tiền |
+| Owner · /owner | Xem storefront, catalog, tình trạng công bố, kho, đơn, tiền, quota | Phân biệt đã lưu N, F đã nhận, chờ đồng bộ và lỗi. Ghi bị khóa phải nêu nơi còn sở hữu |
+| Staff · /staff | Công việc theo grant, nguồn đơn, bước kế, vận đơn và handoff | Khóa thao tác khi stale, không hiện chức năng ngoài phạm vi |
+| Khách F | Giữ Store, Cart, MyOrders và SalesChat | Giữ dữ liệu nhập khi lỗi, thông báo giá thay đổi, kiểm tra đơn đang xử lý qua mã, chuyển người |
+
+Dùng nhãn văn bản ngoài màu, điều hướng bàn phím, focus rõ, vùng thông báo trạng thái và mô tả lỗi gắn với trường. Hộp xác nhận hành động quan trọng nêu shop, phạm vi, phiên bản và tác động. Bảng dài có lọc, phân trang, xem trên màn hình nhỏ. Thông tin tư vấn kỹ thuật chỉ dùng mã tham chiếu đã lọc. Giữ URL và thương hiệu cả trong trang lỗi, kiểm focus sau trở về từ xác thực.
+
+<a id="c27"></a>
+
+## Chương 27. Kế hoạch kiểm thử tích hợp
+
+**32 kịch bản đề xuất, tất cả CHƯA CHẠY**. Không tính kiểm thử lịch sử vào kết quả tích hợp. Dùng bộ mẫu có shop mặc định và slug khác, hai actor khác quyền, bộ biến thể trùng mã giữa tenant, ảnh nhỏ/lớn, tồn cuối, đơn đã thu và đơn chưa rõ. Chạy trên cụm cô lập, không dùng trial hoặc tài khoản thật. Dùng đồng hồ fixture cho hạn, hạn mức và retention.
+
+| ID | Kịch bản | Thao tác | Kỳ vọng bắt buộc | Bằng chứng cần lưu |
+| --- | --- | --- | --- | --- |
+| IT01 | Onboarding | Admin tiếp nhận một slug, lặp lại cùng request và thử host trùng | Một liên kết, không tạo shop lần hai, host trùng bị chặn | Registry và audit |
+| IT02 | Thương hiệu | So ảnh 375 và 1440 px cùng mẫu trước và sau | Tên, màu, gallery, URL, back và focus giữ đúng, mọi sai khác có duyệt | Ảnh fixture và route |
+| IT03 | Danh sách site | Lọc website ngoài, mở chi tiết, pause và xem lại | Đúng tenant, hostname, nguồn ghi và trạng thái | Ảnh Admin, audit |
+| IT04 | Owner | Owner A sửa nội dung A và thử xem B | Chỉ A thay đổi, B giữ nguyên | Grant và hash shop |
+| IT05 | Staff | Dùng tài khoản kho, support, người bị thu hồi | Chỉ hành động đã cấp, không lộ báo cáo, quyền cũ hết hiệu lực | Ma trận quyền |
+| IT06 | Sản phẩm | Tạo mẫu, SKU, ảnh, duyệt và công bố ở N | F chỉ thấy mẫu đã duyệt, đúng ảnh màu và mã biến thể | ID map và version |
+| IT07 | Giá và tồn | Thay giá và số khả dụng khi F đang mở giỏ | F cập nhật revision, quote cũ phải xác nhận lại | Bản chiếu và quote |
+| IT08 | Tài khoản | Đăng ký hợp lệ, thử trùng, kích hoạt và dùng lại mã | Đúng shop, không gộp ngầm, mã một lần, phiên bị thu hồi hết hiệu lực | Kết quả đã che |
+| IT09 | Giỏ | Guest thêm, đổi cỡ, đăng nhập, đồng thời mở chat | Không mất dòng, không gộp ngầm, tách giỏ chat | Cart revision |
+| IT10 | Đặt hàng | Thử buyer và guest, đổi phí, quá hạn, 40/41/50 dòng | Đúng quote và tiền, từ chối rõ khi chưa hỗ trợ, không cắt dòng | Mã thử và snapshot |
+| IT11 | Đúng một lần | Bấm đôi, gửi đồng thời cùng khóa và thay payload | Một đơn, một tập hold, cùng kết quả hoặc 409 khi thay nội dung | Đếm theo key |
+| IT12 | Tồn kho | Hai khách tranh SKU cuối, hủy, hết hold, giao thất bại và nhận lại | Không âm, không giải phóng hoặc nhập lại hai lần | Sổ move và số dư |
+| IT13 | Staff xử lý | Thử bước sai rồi xác nhận, chuẩn bị và đóng gói | Sai bước bị chặn, lịch sử có actor và trình tự | order_history |
+| IT14 | Khách theo dõi | Chuyển giao, giao thành công hoặc thất bại, làm mới MyOrders | Chỉ đúng khách thấy tracking và tình trạng mới | Ảnh và chuỗi event |
+| IT15 | Đổi trả và hoàn | Yêu cầu một phần, nhận hàng lỗi, hoàn lặp và vượt mức | Không vượt lượng bán hoặc tiền thu, hàng lỗi không tự nhập | Case, move và refunds |
+| IT16 | AI tư vấn | Hỏi mẫu trùng tên hai shop, màu hết, giá mới và phối đồ | Thẻ và câu trả lời chỉ từ F, có nguồn, không gọi live | Fixture và trace lọc |
+| IT17 | AI bàn giao | Khách yêu cầu người, staff nhận rồi chat tiếp | Một người nhận, bot ngừng, giữ đúng context | Handoff và sequence |
+| IT18 | Doanh thu | So đơn hoàn, chênh COD, đơn thiếu giá vốn và ngày giáp kỳ | Khớp quy tắc được duyệt, thiếu dữ kiện có cảnh báo | Bảng tổng theo kỳ |
+| IT19 | Quota và dịch vụ | Gần hết quota, hai run, thay entitlement Mock | Không vượt trần, không phát sinh phí, Admin thấy đúng tenant | Usage và ledger SaaS |
+| IT20 | Cách ly | Hai tenant cùng external ID, kiểm API, ảnh, worker, SSE và giao dịch thiếu bind | Không đọc hoặc ghi chéo, không lộ metadata | Kết quả role ứng dụng |
+| IT21 | Đứt kết nối | Ngắt sau commit trước ACK, khởi động lại consumer | Tra được cùng đơn, không mất hoặc gửi lại tiền, gap được bù | Inbox, outbox, audit |
+| IT22 | Khôi phục | Thử tách trước và sau ghi mới, restore bản lưu và delta | F độc lập, thu hồi client, tiền và kho khớp, giữ mọi giao dịch mới | Biên bản restore |
+| IT23 | Hồi quy F | Chạy node:test, Chrome, PWA, CSV, nhãn, consent và native trên bản sao | Luồng cũ cần giữ qua kiểm thử, mục chưa chạy ghi riêng | So từng ca cũ và mới |
+| IT24 | Ba shop demo N | Dùng bản sao bep, nep, moc, so trước và sau tiếp nhận shop thứ tư | Host, owner, giá, kho, dữ liệu, quota từng shop giữ nguyên | Hash nghiệp vụ và Edge |
+| IT25 | Hợp đồng | Kiểm 152 dòng A, 204 FN theo phạm vi, mã lỗi, trang cuối, sort và SSE | Mỗi tuyến có kết quả hoặc lý do loại, trang không trùng hoặc thiếu | Bảng kết quả theo ID |
+| IT26 | Di chuyển | Chạy hai lần và ngắt giữa lô có SKU trùng, FK thiếu, ảnh hỏng | Cách ly đúng, không nhân bản, tổng kiểm khớp | Manifest và biên bản DM |
+| IT27 | Đồng bộ | Đảo thứ tự, lặp event, cùng version khác hash, dừng worker | Không ghi đè mới hơn, không vòng lặp, có dead letter và khôi phục | Watermark và lag |
+| IT28 | Tiền | Sự kiện COD trùng, sai số, callback fixture muộn, UNKNOWN | Không ghi thu lặp, không cấn trừ SaaS, tra chứng từ trước đóng | Sổ đơn và đối soát |
+| IT29 | Bảo mật | Kiểm cookie, CSRF, scope máy, chữ ký, nonce, hết hạn và thu hồi trên fixture | Từ chối sai phạm vi, nhật ký không có bí mật | Biên bản SEC |
+| IT30 | Hiệu năng | So baseline độc lập và qua adapter cùng bộ mẫu, tải và cấu hình | Ghi độ trễ p50/p95/p99, lỗi, queue, bộ nhớ, SSE. Ngưỡng cần duyệt trước nghiệm thu | Kết quả đo lặp |
+| IT31 | Tám Agent | Kiểm từng vai trò và công cụ, lỗi provider, quá quota, hết 30 ngày | Đúng grant, không tự duyệt, dọn đủ bản sao, không paid fallback | Trace và TTL fixture |
+| IT32 | Accessibility | Dùng bàn phím, đọc màn hình, zoom, focus modal và báo lỗi | Đi hết mua, xác nhận, bàn giao và dừng bằng bàn phím, không mất focus | Biên bản thủ công |
+
+Chạy unit cho map, validation và state trước contract rồi integration trên DB riêng, sau đó E2E, tải, hồi quy và diễn tập phục hồi. Ghi commit hai bên, version adapter và mapping, môi trường, fixture hash, trình duyệt, múi giờ, thời gian, kết quả thực tế và lỗi. Giữ bằng chứng đã lọc gắn ID. Không ghi PASS khi chỉ có HTTP 2xx. Điều kiện dừng gồm mọi truy cập sai tenant, lệch tiền hoặc tồn, trùng giao dịch, mất chức năng bắt buộc, restore lỗi, chạm dịch vụ thật hay chưa có chấp thuận.
+
+<a id="c28"></a>
+
+## Chương 28. Rủi ro, giới hạn, chi phí và rollback
+
+### Triển khai thử biệt lập
+
+Kiểm tra metadata cục bộ ngày 14/12/2026. Ở lần kiểm tra khoảng 11:34 thấy hai node.exe không khớp dấu hiệu dự án trong tham số tiến trình, chưa thấy postgres.exe hoặc java.exe trong truy vấn. Không thấy listener tại 3001, 5173, 3700, 4370, 55470 và nhóm cổng ví dụ bên dưới khi kiểm tra. Ảnh chụp tức thời không xác nhận trạng thái máy khác, container hay quyền sử dụng cổng về sau.
+
+| Thành phần | Bằng chứng cấu hình cũ | Đề xuất thử sau duyệt |
+| --- | --- | --- |
+| F | vite.config.ts 127.0.0.1:5173 → 3001 cho API thường và /s. server/index.mjs đọc PORT, HOST và DB_PATH | Bản build riêng qua Express 3801 và dữ liệu mẫu tách biệt. Nếu cần Vite dùng 5381 và proxy thử riêng |
+| N | Trial 3700, API 4370, PostgreSQL 55470 và .atelier/trial do chủ nền tảng tự chạy | Web 3800, API 4380, DB 55480, role và worker chỉ cho cụm mới |
+| Proxy | deploy/Caddyfile.production.example trỏ 3000, giới hạn body 1.570.000 byte | Proxy thử TLS 8443 loopback, CA thử riêng, tách host và giới hạn upload theo route |
+| Host | F dùng prefix, N theo host | fashion-lab.localhost, shop-lab.localhost, admin-lab.localhost. Kiểm allowlist, không dùng hostname thật |
+| Media và queue | Thư mục uploads F, PostgreSQL N, worker | Volume mới, cache scope site, không trỏ đường dẫn dùng chung |
+| Giám sát | A005, FN134, FN187–188 | Kiểm health nội bộ, chặn egress, đo heartbeat, lag, độ mới, pending, lỗi và UNKNOWN theo site |
+
+### S19 · Deployment thử đề xuất, port minh họa
+
+```mermaid
+flowchart TB
+ Client[Trình duyệt thử] --> Edge[TLS loopback 8443]
+ subgraph Lab[Cụm thử tách biệt, không egress]
+ Edge -->|fashion-lab| F[Express và SPA 3801]
+ Edge -->|shop-lab và admin-lab| Web[Next 3800]
+ F --> FS[(SQLite và uploads mẫu)]
+ F -->|API máy nội bộ| API[Nest 4380]
+ Web --> API
+ API --> PG[(PostgreSQL 55480)]
+ Worker[Worker thử] --> PG
+ Worker --> F
+ Worker --> Mock[Fixture nội bộ]
+ end
+```
+
+Giữ /api của F ở origin F và /api N đi qua BFF N. Không proxy chung theo prefix duy nhất. Lọc header do client cấp, đặt lại host đã xác minh và tách kênh máy. Giữ kết nối SSE qua proxy, đo buffering và timeout. Không khởi tạo dịch vụ với biến môi trường thật. Kiểm port lần nữa trước khi chạy, tránh dùng script mặc định trỏ trial. Chi phí chưa định lượng gồm phát triển adapter, làm sạch dữ liệu, lưu trữ song song, vận hành và kiểm native/TLS. Thiếu số giao dịch, dung lượng thực, lưu lượng và giá hạ tầng nên chưa ước tính tiền hay lịch. Không phát sinh chi phí trong phiên phân tích.
+
+### Dừng và rollback
+
+- **Trước ghi mới** — ngừng consumer, thu hồi client, bỏ định tuyến thử, giữ bằng chứng. Xác minh F hoạt động với DB và media gốc. Giữ tenant N bị cô lập, không xóa dữ liệu để “hoàn tác”.
+- **Sau ghi mới** — ngừng nhận lệnh, giữ callback trong inbox, chốt watermark từng miền, bảo toàn hai snapshot và toàn bộ delta. Kiểm đơn, thanh toán, giao, hoàn và tồn đang dở. Chuyển ngược trên bản sao bằng map đã thử, bao gồm đơn mới và số dư. Không dùng restore cũ để phủ lên giao dịch mới. Với dữ liệu F không biểu diễn được, giữ N xử lý đến khi hoàn tất và cung cấp lịch sử chỉ đọc hoặc tiếp tục đóng ghi. Không tự bật hai nguồn cùng lúc.
+- **Điều kiện mở lại** — chứng minh F nhận đủ delta, kiểm số lượng, tổng tiền, ảnh, quyền, tồn, liên kết đơn, cache và phiên. Chủ nền tảng duyệt đổi epoch, khóa N rồi mở F, thu hồi quyền, kiểm độc lập và giám sát. Nếu chưa có đường phục hồi tài khoản sau chuyển, giữ IdP cũ đến khi diễn tập xong. RPO, RTO và cửa sổ dừng cần đo và phê duyệt. Không bảo đảm rollback toàn phần trước diễn tập.
+
+### S20 · Rollback đề xuất
+
+```mermaid
+flowchart TD
+ Pause[Đóng ghi, giữ bằng chứng và callback] --> Delta{Đã có ghi mới tại N}
+ Delta -->|Chưa| Check[Kiểm F độc lập]
+ Delta -->|Có| Snapshot[Chốt hai snapshot và delta]
+ Snapshot --> Translate[Ánh xạ ngược trên bản sao]
+ Translate --> Match{Khớp tiền, kho, quyền và lịch sử}
+ Match -->|Chưa| Hold[Cách ly, tra cứu, chưa mở ghi]
+ Hold --> Translate
+ Match -->|Đạt| Check
+ Check --> Approve{Duyệt chuyển lại}
+ Approve -->|Có| Switch[Khóa N, đổi epoch, mở F]
+ Switch --> Revoke[Thu hồi client và theo dõi]
+ Approve -->|Chưa| Stop[Giữ dừng]
+```
+
+<a id="c29"></a>
+
+## Chương 29. Kế hoạch triển khai chi tiết
+
+**71 công việc đề xuất**. Tất cả đang chờ phê duyệt, chưa tạo migration, chưa cài bộ nối. Mỗi nhóm có thể tách nhỏ sau khi biết quy mô dữ liệu. Mã phụ thuộc T chỉ điều kiện kỹ thuật tối thiểu. Kiểm thử cục bộ sau từng thay đổi, nhóm 7 là kiểm tổng hợp. Mọi mốc chuyển trong danh sách chỉ trên cụm thử. Cho phép trải nghiệm riêng không cấp phép vận hành thực hoặc phát hành.
+
+### Nhóm 1. Bảo toàn hai dự án
+
+| ID | Phụ thuộc | Việc và đầu ra cần chứng minh |
+| --- | --- | --- |
+| T01 | DUYỆT | Đọc lại báo cáo, lập biên bản phạm vi, shop, người duyệt và ngoại lệ |
+| T02 | T01 | So Git hai kho, bảo toàn untracked và checkpoint riêng sau khi được phép |
+| T03 | T02 | Sao lưu mã và ref, kiểm hash bản giải nén độc lập |
+| T04 | T02 | Sao lưu SQLite nhất quán, PG, media, registry và cấu hình tách bí mật |
+| T05 | T03, T04 | Tạo cụm cô lập, role, host, port và fixture không egress |
+| T06 | T05 | Diễn tập restore, so manifest, xác nhận đường về độc lập |
+| T07 | T06 | Chụp baseline UI, API, luồng đặc thù và ba shop mẫu |
+
+### Nhóm 2. Mở rộng Atelier-Next
+
+| ID | Phụ thuộc | Việc và đầu ra cần chứng minh |
+| --- | --- | --- |
+| T08 | T07 | Thiết kế schema mới cho registry ngoài, khóa duy nhất, RLS và audit |
+| T09 | T08 | Xác minh quyền nguồn, hostname, prefix và tạo map tenant thử |
+| T10 | T08 | Quản lý cấu hình driver, phiên bản, scope, epoch và client server |
+| T11 | T09, T10 | Bổ sung wizard ON01–18, tách provision và phê duyệt hash |
+| T12 | T10 | Xây inbox, outbox delivery, kiểm lặp, gap và checkpoint sự kiện |
+| T13 | T12 | Bảng theo dõi lag, health, lỗi, cách ly, pause và thu hồi |
+| T14 | T11, T13 | Kiểm chuyển quyền, chặn ghi cả hai phía khi mất kết nối, thử detach |
+
+### Nhóm 3. Chuẩn bị dữ liệu
+
+| ID | Phụ thuộc | Việc và đầu ra cần chứng minh |
+| --- | --- | --- |
+| T15 | T14 | Chốt từng cột DM, phân loại bí mật, chứng từ và các trường phải giữ |
+| T16 | T15 | Bộ kiểm tra nguồn, JSON, slug, trùng, tiền, ngày và quan hệ |
+| T17 | T16 | Tạo external_ids và tra cứu ngược theo site, tenant, loại và ID |
+| T18 | T17 | Map ảnh màu, thumbnail, hash, alt, định dạng và URL |
+| T19 | T17 | Map subject, guest, SKU, đơn, trạng thái và receipt |
+| T20 | T18, T19 | Viết công cụ nhập thử theo lô, manifest và reject, không phát tác dụng ngoài |
+| T21 | T20 | Dry-run hai lượt, ngắt giữa lô, kiểm RLS, số lượng và FK |
+| T22 | T21 | Đối chiếu từng SKU, tổng đơn, COD, phí, hoàn và giá vốn |
+| T23 | T22 | Kiểm reverse delta, phục hồi và ký biên bản DM01–22 |
+
+### Nhóm 4. Kết nối Atelier-Fashion
+
+| ID | Phụ thuộc | Việc và đầu ra cần chứng minh |
+| --- | --- | --- |
+| T24 | T23 | Dựng adapter đọc ở F và endpoint N, schema lỗi, scope, health |
+| T25 | T24 | Thử M1 đối chiếu snapshot có version. Không ghi nguồn |
+| T26 | T25 | Thiết kế phiên máy và người, khách kích hoạt, liên kết và reset fixture |
+| T27 | T26 | Thử guest, chặn trùng tài khoản, map staff và khóa tài khoản |
+| T28 | T25 | Đồng bộ mẫu, danh mục, SKU, thuộc tính, album và trạng thái công bố |
+| T29 | T28 | Kiểm cache, phân trang, tìm kiếm và tương đương UI trước M2 |
+| T30 | T27, T29 | Xây hồ sơ khách, địa chỉ và hai giỏ có kiểm phiên bản |
+| T31 | T29 | Map NCC, nhập, điều chỉnh và giữ kho, đối chiếu số dư |
+| T32 | T30, T31 | Tích hợp quote, giá, xác nhận đơn và recover theo key |
+| T33 | T32 | Thanh toán thử, COD, đối soát và hàng đợi UNKNOWN |
+| T34 | T32 | Vận chuyển thử, trạng thái, nhãn và phiếu, tra đơn cũ |
+| T35 | T33, T34 | Hủy, kiểm nhận trả, nhập lại và hoàn thử có duyệt |
+| T36 | T35 | Diễn tập chuyển nguyên cụm M3, khóa nguồn cũ và thử rollback |
+| T37 | T29 | Bảo toàn marketing, opt-out, lịch và CSV. Cấm phát thật |
+
+### Nhóm 5. Tích hợp AI
+
+| ID | Phụ thuộc | Việc và đầu ra cần chứng minh |
+| --- | --- | --- |
+| T38 | T36 | Hợp đồng chat, SSE, usage, quota, phê duyệt, TTL và audit fixture |
+| T39 | T38 | Sales tra SKU, phối đồ, giá và giỏ đúng shop |
+| T40 | T38 | Customer Service kiểm chủ đơn, chuyển người và ngừng bot |
+| T41 | T38 | Product tạo nháp và kiểm version trước khi duyệt |
+| T42 | T37, T38 | Marketing dùng nội dung đã duyệt với Facebook Mock |
+| T43 | T38 | Operations đọc đúng số tồn và báo bất thường |
+| T44 | T38 | Supplier Assistant so chứng từ nhập và đề nghị mua |
+| T45 | T38 | Analytics phân tích kỳ có đủ dữ kiện và cảnh báo thiếu vốn |
+| T46 | T38 | Owner Assistant khóa theo role, trình việc cần duyệt |
+
+### Nhóm 6. Hoàn thiện quản trị
+
+| ID | Phụ thuộc | Việc và đầu ra cần chứng minh |
+| --- | --- | --- |
+| T47 | T14, T25 | Admin liệt kê site, trạng thái đồng bộ và xem chi tiết lỗi |
+| T48 | T29, T47 | Owner quản lý thương hiệu, công bố và truy vết storefront |
+| T49 | T36, T47 | Staff Portal bám quyền từng bước và nguồn đơn |
+| T50 | T36, T45 | Bảng doanh thu, chi phí và lợi nhuận theo định nghĩa đã duyệt |
+| T51 | T38, T47 | Gói SaaS thử, quota, trạng thái dịch vụ và đối chiếu usage riêng |
+| T52 | T48, T49, T50, T51 | Rà audit, thông báo, accessibility và màn hình dừng kết nối |
+
+### Nhóm 7. Kiểm thử
+
+| ID | Phụ thuộc | Việc và đầu ra cần chứng minh |
+| --- | --- | --- |
+| T53 | T16, T24 | Unit test quy đổi, trạng thái, hash và khóa |
+| T54 | T29, T53 | Contract test API, SSE, upload, lỗi và phân trang |
+| T55 | T23, T53 | Migration test DM, chạy lặp, kiểm bản lưu và FK |
+| T56 | T36, T54, T55 | Integration test mua, COD, giao, trả, hoàn trên cụm riêng |
+| T57 | T52, T56 | Tenant isolation test shop thứ tư, worker và các route riêng tư |
+| T58 | T57 | Security test phòng vệ, thu hồi credential và tách realm |
+| T59 | T56 | Synchronization test mất kết nối, lặp, sai thứ tự, khôi phục queue |
+| T60 | T39, T40, T41, T42, T43, T44, T45, T46, T51 | Kiểm định tám Agent bằng fixture, quota, retention và bàn giao |
+| T61 | T58, T59, T60 | E2E Chrome và Edge, UI di động, native theo điều kiện và accessibility |
+| T62 | T37, T61 | Regression test hai kho, ba shop mẫu, marketing, URL và báo cáo |
+| T63 | T62 | Đo tải, độ trễ, queue và tiêu chí vận hành đã thống nhất |
+| T64 | T63 | Rollback test trước và sau ghi, chốt sai lệch và điều kiện dừng |
+
+### Nhóm 8. Bàn giao chạy thử
+
+| ID | Phụ thuộc | Việc và đầu ra cần chứng minh |
+| --- | --- | --- |
+| T65 | T64 | Kiểm tra hồ sơ IT, xử lý lỗi và duyệt cho chạy thử riêng |
+| T66 | T65 | Chuẩn bị cách start/stop hai dự án thử, xác nhận chủ nền tảng tự khởi động |
+| T67 | T66 | Xác nhận F hiện trong Admin và map đúng một tenant |
+| T68 | T67 | Thử quản lý từ N và đối chiếu từng thay đổi trên F |
+| T69 | T68 | Chủ shop kiểm giao diện, URL, giỏ, đơn, trạng thái và chat |
+| T70 | T69 | Hướng dẫn trải nghiệm, thu phản hồi, ghi yêu cầu chỉnh sửa |
+| T71 | T70 | Cập nhật báo cáo tích hợp và hồ sơ tổng hợp sau triển khai, dừng chờ ý kiến |
+
+Khi đủ điều kiện thử, trình tự vận hành trên cụm mới là kiểm manifest và egress → DB fixture → API và worker → web N → F và proxy → health → kiểm liên kết và tenant âm → kiểm catalog, giá, giỏ, đơn, trạng thái, chat và quota. Khi dừng, ngắt nhận lệnh, lưu watermark, thoát worker sau đối soát, đóng proxy và ứng dụng thử rồi dừng DB riêng. Không chạy lệnh trial thay cho cụm này.
+
+<a id="c30"></a>
+
+## Chương 30. Checklist, quyết định cần phê duyệt và kết luận
+
+**Chưa triển khai.** Danh sách này độc lập với 62 ID của MASTER_CHECKLIST.csv. Lựa chọn ở cột đề nghị là cơ sở thảo luận. Chưa có lựa chọn nào được tự áp dụng.
+
+| Quyết định | Cần chủ nền tảng chọn | Đề nghị | Nếu chọn khác |
+| --- | --- | --- | --- |
+| D01 | Kiến trúc | B chỉ đọc rồi C chuyển từng miền | A cần đạt ngang chức năng ngay. D cần chấp nhận chuyển UI. B dài hạn giữ hai backend |
+| D02 | Phạm vi quản lý | M1 danh mục chỉ đọc rồi M2 nội dung, M3 cụm giao dịch, M4 AI và báo cáo | Có thể dừng sau M1 hoặc M2, công bố rõ phạm vi chưa chuyển |
+| D03 | Giữ nguyên | Brand, SPA, URL, ảnh, guest, giỏ, PWA, native, CSV, in và opt-out | Chỉ bỏ tính năng khi xác nhận cụ thể và có phương án cho liên kết cũ |
+| D04 | Chuyển giao | Chốt giá, SKU, trạng thái, guest, nhập, COD, hủy, trả, hoàn và ngày báo cáo trước khi đổi chủ ghi | Giữ nghiệp vụ chưa đạt tại F, hoãn cả cụm khi có phụ thuộc tồn |
+| D05 | Tài khoản | Giữ F tạm thời, kích hoạt lại sau xác minh, cấp lại quyền | Có thể giữ IdP F lâu hơn nếu duyệt phương thức ủy quyền. Không nhập mật khẩu |
+| D06 | Dữ liệu cũ | F giữ lịch sử có hạn theo chính sách, N chỉ nhận dữ liệu cần thiết và số mở đã khớp | Nhập thêm lịch sử cần schema riêng, quyền xử lý và đối soát, không replay |
+| D07 | Backend F | Giữ làm cổng, phục vụ chức năng còn thiếu và rollback | Rút từng module khi hết giao dịch mở, đã restore thử và có phê duyệt |
+| D08 | AI | Dùng 8 Agent fixture, giữ thẻ tư vấn và bàn giao | Có thể hoãn chuyển AI, không tự mở Groq Live hoặc kênh thật |
+| D09 | Tiếp nhận website ngoài | Chỉ một shop F. Xác nhận mặc định hay slug, hostname, chủ shop và tenant đích riêng | Shop khác hoặc driver khác cần hồ sơ và cho phép riêng |
+
+### Cổng phê duyệt
+
+- [ ] D01–D09 được chủ nền tảng xác nhận, ghi mốc và phạm vi cho phép triển khai thử.
+- [ ] Xác nhận quyền dữ liệu, thời hạn lưu, phân công người duyệt, ngưỡng tải, gián đoạn và mục tiêu phục hồi.
+- [ ] Trước thay đổi, kiểm lại Git, checkpoint, bản sao và restore độc lập. Không lấy kết quả tĩnh thay cho biên bản.
+- [ ] Trước chuyển quyền, hoàn tất DM, SEC và IT áp dụng, không có sai lệch chưa giải quyết, không ảnh hưởng ba shop demo.
+- [ ] Trước bàn giao, chủ nền tảng xác nhận cụm và phạm vi chạy thử, nhận hướng dẫn dừng và phục hồi.
+
+**BLOCKED** — chưa xác định shop nguồn, quyền kiểm soát, mapping và chính sách chuyển. Chưa xác minh dữ liệu hàng, hash từng tệp media, backup khôi phục được, schema DB N đang chạy, môi trường thật, parity UI/native, credential, tải, hợp đồng đầu cuối và rollback có delta. Việc đọc tĩnh không thay thế kiểm chứng hành vi từng hàm. Mọi dịch vụ thật, egress, chi phí, migration và triển khai ngoài phạm vi. Không có yêu cầu cung cấp bí mật qua chat.
+
+Kết luận khả thi có điều kiện. Có thể kiểm chứng kết nối đọc trước bằng driver Fashion giới hạn và số liệu mẫu sau duyệt. Việc tiếp nhận toàn bộ đòi hỏi giải quyết các cổng P0, giữ các tính năng riêng và chứng minh chỉ một nguồn ghi. Không sửa hồ sơ gốc, checklist, Git, mã nghiệp vụ hoặc DB trong giai đoạn này. Chưa bắt đầu quy trình phát hành.
+
+**ĐÃ HOÀN THÀNH PHÂN TÍCH HOẶC GHI RÕ PHẠM VI CHƯA XÁC MINH — CHỜ CHỦ NỀN TẢNG PHÊ DUYỆT PHƯƠNG ÁN KẾT NỐI.**
+
+
+---
+
+# Phần triển khai trên dữ liệu mẫu · 14/12/2026
+
+**Phạm vi bàn giao kỹ thuật**. Chủ nền tảng đã duyệt phát triển B+C trong lab. Fashion vẫn giữ giá, kho, toàn bộ giao dịch, phiên khách và AI trên website. Next có thể đọc danh mục và nhận quyền sửa một tập trường nội dung có giới hạn. Bản giao được giữ ở READ_ONLY. Chưa đủ điều kiện nghiệm thu toàn chuỗi M0–M4. Những câu “chưa triển khai” trong chương 01–30 là lịch sử trước khi được duyệt. Bảng dưới đây dẫn đến phần cập nhật.
+
+- [31. Quyết định D01–D09](#lab31)
+- [32. Baseline trước triển khai](#lab32)
+- [33. Quá trình triển khai T01–T71](#lab33)
+- [34. Môi trường tích hợp cô lập](#lab34)
+- [35. Database và Data Migration](#lab35)
+- [36. API Adapter và đồng bộ](#lab36)
+- [37. Existing Website Onboarding](#lab37)
+- [38. Tích hợp tám AI Agent](#lab38)
+- [39. Giao diện quản lý](#lab39)
+- [40. Kết quả IT01–IT32](#lab40)
+- [41. Kết quả DM01–DM22 và SEC01–SEC15](#lab41)
+- [42. Hiệu năng và rollback](#lab42)
+- [43. Hướng dẫn chạy thử](#lab43)
+- [44. Công việc còn lại](#lab44)
+- [45. Nhật ký triển khai và chỉnh sửa](#lab45)
+
+<a id="lab31"></a>
+
+## Chương 31. Quyết định D01–D09
+
+| Quyết định | Phạm vi áp dụng |
+|---|---|
+| D01 | B+C. Giữ Express, SPA và hai kho Git. Dùng adapter phía máy chủ và chuyển theo miền. |
+| D02 | Duyệt thử synthetic M0 đến M4 theo cổng. Không cho phép chuyển quyền thật. |
+| D03 | Giữ URL, hình ảnh, giỏ web và chat, guest, PWA, native, CSV, in chứng từ, opt-out và các luồng riêng tại F. Chưa nghiệm thu thiết bị. |
+| D04 | Giá, kho, giữ, checkout, đơn, thanh toán, COD, giao, hủy, trả, hoàn cùng một nguồn ghi. Chưa mở quyền đó cho N. |
+| D05 | F xác thực. Khi đủ điều kiện, xác minh và kích hoạt lại, cấp lại quyền. Cấm nhập mật khẩu, session, cookie, reset token, tự gộp email hoặc nâng thành quản trị nền tảng. |
+| D06 | F giữ lịch sử. Chỉ đối chiếu số dư được duyệt, không phát lại sự kiện, chuyển hội thoại, consent hay dữ liệu cá nhân. |
+| D07 | Giữ backend cũ, giao diện, API tương thích, lịch sử và khả năng hoạt động độc lập. |
+| D08 | Tám Agent chỉ Mock và fixture. Groq Free Plan, openai/gpt-oss-20b, 0 VNĐ/tháng, không paid fallback, Facebook Mock, 30 ngày, chuyển người và duyệt hành động quan trọng. |
+| D09 | **BLOCKED**. Chưa chọn nguồn, đích, chủ thể, quyền, hostname hay phạm vi thật. |
+
+### Phiếu D09
+
+Kiểm kê chỉ đọc metadata registry và trạng thái tại data/shop.sqlite. Có một mục mặc định hoạt động và không thấy slug bổ sung trong registry đã kiểm. Đây là ứng viên nên xác minh đầu tiên vì là mục duy nhất quan sát được. Không suy rộng sang máy chủ khác. Không truy vấn nội dung kinh doanh. Định danh fashion-fixture là do lab tạo trên SQLite mới.
+
+| Nội dung | Giá trị xác minh được | Cần chủ nền tảng xác nhận |
+|---|---|---|
+| Shop nguồn | 1 mục active trong registry cục bộ | Đây có phải nguồn muốn tiếp nhận hay còn nguồn khác |
+| Shop mặc định hoặc slug | default đang active | Chọn rõ shop và prefix được phép |
+| Hostname | Chưa xác minh hostname thật | Tên miền và chứng minh kiểm soát |
+| Chủ shop | Chưa xác định | Xác nhận qua kênh bảo mật |
+| Quyền quản lý | Chưa có bằng chứng ủy quyền | Thẩm quyền và người duyệt |
+| Tenant đích | Chưa chỉ định. Loại cả ba demo | Tenant riêng được phép |
+| Phạm vi dữ liệu | Chỉ synthetic | Danh sách trường và mục đích xử lý |
+| Điều kiện kết nối | Chưa duyệt thật | Backup, phục hồi, ngưỡng, chính sách, lệnh riêng |
+
+Không mở đường DNS, API bên ngoài, sandbox, egress AI, gửi tin, thu tiền, mua tài nguyên, push hoặc phát hành.
+
+<a id="lab32"></a>
+
+## Chương 32. Baseline trước triển khai
+
+| Kho | Đầu phiên, nhánh main | Kiểm kê và phạm vi |
+|---|---|---|
+| F | d480e1fd053387ec567cde4cd56376bfc50f0a93, origin | 970 tệp tracked. React, Vite, Express, SQLite. Kiểm fixture 470 cột. 232 tệp, 44.141 dòng, 152 API và 67 bảng thuộc kiểm kê chương 02–06. |
+| N | 155dbf556b5a0e3e2f7ad238086df25b6286debe, mã e5b29aa | 672 tracked. 0.6.0-rc.3, Node 24.19, npm 11.17, Next.js, NestJS, Worker. B0 xác nhận 98 bảng, 81 FORCE RLS, 021. 204 thao tác thuộc danh mục cũ. |
+
+Git đã kiểm branch, refs, trạng thái và log hai kho. Không kéo remote, sửa ref lưu trữ hoặc đưa tệp prompt và tệp lạ của Fashion vào commit. Bản phân tích ở ngoài index ban đầu được sao lưu nguyên tệp và đưa vào hồ sơ với phần bổ sung. SHA-256 của 442.184 byte đầu là 344c09f3428f140e379983b88f50c7b4e6da0a4c8eb9aba5b9d803f6e6bcdc67. Không đổi lockfile hay thay phiên bản dependency. Chưa kiểm định lại nguồn advisories trực tuyến.
+
+Trong .atelier/integration-lab/backup có next.bundle (9AE796B5EB1D09741976BE76C4EC78BAFDB4B8FE0B6091B1015A8E8DDCA52329), fashion.bundle (6FBF696359ECDFF97BEC34CAE27E9B600638DDFBD796E4C2BF24ADC1F1791A5C), hash.json và bản clone kiểm tra. Bundle lấy toàn bộ ref ban đầu. Khi cần, kiểm SHA và git bundle verify rồi clone sang thư mục mới, chạy git fsck và so HEAD. Không khôi phục chồng lên mã hiện tại.
+
+Thực thi lại trước adapter trên bản sao với dữ liệu tái tạo. F chạy 164/164 Node và 79/79 Chrome sau khi sửa đường dẫn SPA trong thư mục ẩn. N đạt 227/227 Vitest và 35/35 Edge. Bằng chứng lần lượt ở fashion.test, fashion2.ui, next.test và next.ui. Số liệu checklist 62 ID tiếp tục thuộc CSV, không cộng T vào tiến độ RC.3.
+
+<a id="lab33"></a>
+
+## Chương 33. Quá trình triển khai T01–T71
+
+Giữ ID, công việc và phụ thuộc chương 29. Mỗi kết quả dưới đây chỉ áp dụng cho lát cắt có bằng chứng. Các dòng sau phụ thuộc chưa hoàn tất là phần phát triển độc lập. Không dùng kết quả kỹ thuật đó để duyệt cổng trước hoặc chuyển miền. T09 chỉ xét định danh cố định, T21 chỉ xét staging, T24–25 chỉ xét danh mục, T66–67 chỉ xét khả năng khởi động và quan sát. Nghiệm thu chính thức mọi miền thật còn chờ. D09 là điều kiện ngoài danh sách 71 ID.
+
+**Kết quả theo dòng** gồm 19 PASS FIXTURE, 47 IN PROGRESS, 4 BLOCKED, 1 NOT TESTED, 0 FAIL chưa xử lý và 0 PASS toàn phạm vi. Lỗi của các lượt trước được giữ tại chương 45. Không tính IN PROGRESS thành đạt. Các ký hiệu bằng chứng dẫn tới mã và hiện vật trong bảng sau. Đường dẫn tương đối của hiện vật bắt đầu từ .atelier/integration-lab.
+
+| Ký hiệu | Tệp và phép kiểm |
+|---|---|
+| B0 | scripts/integration/baseline.mjs, baseline-1797243349685/baseline.json và ảnh. Hai hệ thống độc lập. |
+| L | package.json, scripts/integration-lab.mjs, scripts/integration/{cluster,environment}.mjs. Manifest build.json và log start. |
+| DB | db/integration/022_fashion_fixture.sql và 023_staging.sql. Không thuộc chuỗi db/migrations thông thường. |
+| F | Fashion server/index.mjs, server/integration-lab.mjs, server/database/initialize.mjs, tests/integration-lab.test.mjs. |
+| G | apps/api/src/main.ts và integration/{controller,driver}.ts cùng cấp. DTO, quyền và chữ ký. |
+| W | apps/api/src/worker.ts, apps/api/src/integration/service.ts. Lệnh có thứ tự và đối soát. |
+| U | apps/web/src/components/fashion-bridge.tsx, fashion-bridge.module.css, saas/wizard.tsx, apps/web/src/lib/portal.tsx. |
+| A | tests/integration/bridge.mjs, checks-1797243799735/checks.json. Lần đầu có duyệt, các lần sau dùng liên kết đã tồn tại. |
+| B | Cùng script, checks-1797244868783/checks.json trên Edge. Bản tách trên Chrome tại withdraw/.atelier/integration-lab/checks-1797245176261/checks.json. |
+| D | scripts/integration/batch.mjs, next/.atelier/bridge/import-179724489*.json và import-179724490*.json. |
+| R | tests/integration/rehearsal.mjs. Hai giao dịch hoàn tác ở withdraw/.atelier/integration-lab/rehearsal-1797245166274.json và rehearsal-1797245174432.json. |
+| H | tests/integration/measure.mjs, perf-1797245356449.json. |
+| RN, RF | Hồi quy Next, Fashion tại chương 40. Dữ liệu tổng hợp đã lọc tại docs/completion/evidence/integration-lab.json. |
+
+| ID | Công việc | Phụ thuộc | Trạng thái triển khai | Kết quả fixture | Nghiệm thu | Blocker | Bằng chứng và phạm vi | Bước tiếp theo |
+|---|---|---|---|---|---|---|---|---|
+| T01 | Đọc lại báo cáo, lập biên bản phạm vi, shop, người duyệt và ngoại lệ | DUYỆT | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | D01–08 ghi tại ch.31, registry đọc tối thiểu | Chờ hồ sơ D09 cho nguồn thật |
+| T02 | So Git hai kho, bảo toàn untracked và checkpoint riêng sau khi được phép | T01 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | Git ch.32, bảo toàn tệp ngoài index | So lại trước lần tiếp nhận mới |
+| T03 | Sao lưu mã và ref, kiểm hash bản giải nén độc lập | T02 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | Bản sao bundle và clone ch.32 | Tạo bản mới khi đổi phạm vi |
+| T04 | Sao lưu SQLite nhất quán, PG, media, registry và cấu hình tách bí mật | T02 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | B0, bản sao có khóa tách rời và ảnh mẫu | Chưa cấp phép sao lưu shop thật |
+| T05 | Tạo cụm cô lập, role, host, port và fixture không egress | T03, T04 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | L, bốn port riêng và cấu hình riêng | Giữ nguyên thư mục lab |
+| T06 | Diễn tập restore, so manifest, xác nhận đường về độc lập | T05 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | B0, kiểm mã băm ảnh và khởi động F sau restore | Kiểm thêm cụm có chứng từ sau tích hợp |
+| T07 | Chụp baseline UI, API, luồng đặc thù và ba shop mẫu | T06 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | B0, RF, RN gồm giao diện và nghiệp vụ cũ | Thiết bị thật chưa thử |
+| T08 | Thiết kế schema mới cho registry ngoài, khóa duy nhất, RLS và audit | T07 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | DB, 9 bảng mới, RLS và FK trong R | Kiểm lại trước đề xuất đưa vào schema chính |
+| T09 | Xác minh quyền nguồn, hostname, prefix và tạo map tenant thử | T08 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | A, đúng một nguồn cố định, tenant thứ tư | D09 khóa xác minh ngoài lab |
+| T10 | Quản lý cấu hình driver, phiên bản, scope, epoch và client server | T08 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | G, driver v1 cố định, HMAC từng phiên | Kho khóa và vòng đời nhiều client chưa có |
+| T11 | Bổ sung wizard ON01–18, tách provision và phê duyệt hash | T09, T10 | IN PROGRESS | IN PROGRESS | NOT TESTED | T09, T10 và phần còn thiếu | A, U, ch.37 duyệt chéo và replay | Thiếu khám phá động, bàn giao và ký nhận |
+| T12 | Xây inbox, outbox delivery, kiểm lặp, gap và checkpoint sự kiện | T10 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | F, W, B kiểm lặp, thứ tự và biên nhận nội dung | Không áp dụng event này cho tiền |
+| T13 | Bảng theo dõi lag, health, lỗi, cách ly, pause và thu hồi | T12 | IN PROGRESS | IN PROGRESS | NOT TESTED | T12 và phần còn thiếu | U, W có lag, lỗi, pause, revoke, detach | Thiếu probe định kỳ, cảnh báo và xử lý DEAD |
+| T14 | Kiểm chuyển quyền, chặn ghi cả hai phía khi mất kết nối, thử detach | T11, T13 | IN PROGRESS | IN PROGRESS | NOT TESTED | T11, T13 và phần còn thiếu | F, B khóa nội dung và trả quyền | Cần diễn tập ngắt cứng và mọi kênh ghi |
+| T15 | Chốt từng cột DM, phân loại bí mật, chứng từ và các trường phải giữ | T14 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | R phân loại đủ 470 trường theo ch.15 | Rà lại giá trị khi có nguồn được phép |
+| T16 | Bộ kiểm tra nguồn, JSON, slug, trùng, tiền, ngày và quan hệ | T15 | IN PROGRESS | IN PROGRESS | NOT TESTED | T15 và phần còn thiếu | R từ chối 10 mẫu sai | Thiếu trục thời gian và chứng từ |
+| T17 | Tạo external_ids và tra cứu ngược theo site, tenant, loại và ID | T16 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | R, DB kiểm map lại và ID đích ổn định | Bổ sung các loại ngoài catalog khi duyệt |
+| T18 | Map ảnh màu, thumbnail, hash, alt, định dạng và URL | T17 | IN PROGRESS | IN PROGRESS | NOT TESTED | T17 và phần còn thiếu | B, G kiểm hash ảnh và thumbnail, sửa alt | Thiếu ảnh riêng và đổi album theo màu |
+| T19 | Map subject, guest, SKU, đơn, trạng thái và receipt | T17 | IN PROGRESS | IN PROGRESS | NOT TESTED | T17 và phần còn thiếu | Ch.15 và R cho mẫu, đơn Next tạm | Thiếu subject, guest và đồ thị chứng từ nguồn |
+| T20 | Viết công cụ nhập thử theo lô, manifest và reject, không phát tác dụng ngoài | T18, T19 | IN PROGRESS | IN PROGRESS | NOT TESTED | T18, T19 và phần còn thiếu | D, nạp vào vùng chờ có checkpoint | Chưa nạp bảng giao dịch |
+| T21 | Dry-run hai lượt, ngắt giữa lô, kiểm RLS, số lượng và FK | T20 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | D và R kiểm ngắt lô, replay, FK, RLS | Phạm vi staging danh mục |
+| T22 | Đối chiếu từng SKU, tổng đơn, COD, phí, hoàn và giá vốn | T21 | IN PROGRESS | IN PROGRESS | NOT TESTED | T21 và phần còn thiếu | D so từng mẫu, R kiểm tiền một đơn | Chưa so mọi SKU với sổ tài chính và vốn |
+| T23 | Kiểm reverse delta, phục hồi và ký biên bản DM01–22 | T22 | IN PROGRESS | IN PROGRESS | NOT TESTED | T22 và phần còn thiếu | B0, B, D hoàn tác danh mục | Thiếu reverse delta giao dịch và ký DM |
+| T24 | Dựng adapter đọc ở F và endpoint N, schema lỗi, scope, health | T23 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | G, F, B adapter hai chiều giới hạn | Chỉ giao thức fixture, không mở quyền ngoài |
+| T25 | Thử M1 đối chiếu snapshot có version. Không ghi nguồn | T24 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | A, B so 6 mẫu và 18 biến thể | Chưa nghiệm thu nguồn thật |
+| T26 | Thiết kế phiên máy và người, khách kích hoạt, liên kết và reset fixture | T25 | IN PROGRESS | IN PROGRESS | NOT TESTED | T25 và phần còn thiếu | F, G cấp khóa máy mỗi phiên và thu hồi | Cần kích hoạt lại và thu hồi phiên người dùng |
+| T27 | Thử guest, chặn trùng tài khoản, map staff và khóa tài khoản | T26 | IN PROGRESS | IN PROGRESS | NOT TESTED | T26 và phần còn thiếu | RF, B giữ guest F, Staff chỉ xem | Chưa ánh xạ quyền và tài khoản liên hệ thống |
+| T28 | Đồng bộ mẫu, danh mục, SKU, thuộc tính, album và trạng thái công bố | T25 | IN PROGRESS | IN PROGRESS | NOT TESTED | T25 và phần còn thiếu | B sửa tên, nhóm, mã mẫu, mô tả, alt và nhãn hàng | Thiếu tạo mới, thuộc tính, album và duyệt công bố |
+| T29 | Kiểm cache, phân trang, tìm kiếm và tương đương UI trước M2 | T28 | IN PROGRESS | IN PROGRESS | NOT TESTED | T28 và phần còn thiếu | B, RF kiểm phân trang và tìm kiếm | Chưa so mọi URL, cache, ảnh và focus sau sửa |
+| T30 | Xây hồ sơ khách, địa chỉ và hai giỏ có kiểm phiên bản | T27, T29 | IN PROGRESS | IN PROGRESS | NOT TESTED | T27, T29 và phần còn thiếu | RF giỏ gốc, R địa chỉ và giỏ Next riêng | Thiếu hợp đồng chuyển giỏ có xác nhận |
+| T31 | Map NCC, nhập, điều chỉnh và giữ kho, đối chiếu số dư | T29 | IN PROGRESS | IN PROGRESS | NOT TESTED | T29 và phần còn thiếu | R nhà cung cấp, phiếu, giữ và hoàn tồn | Chưa nối sổ kho F |
+| T32 | Tích hợp quote, giá, xác nhận đơn và recover theo key | T30, T31 | IN PROGRESS | IN PROGRESS | NOT TESTED | T30, T31 và phần còn thiếu | R quote và recover theo key nội bộ | Thiếu guest và API đặt từ F |
+| T33 | Thanh toán thử, COD, đối soát và hàng đợi UNKNOWN | T32 | IN PROGRESS | IN PROGRESS | NOT TESTED | T32 và phần còn thiếu | R COD và chứng từ lặp | Thiếu đối soát UNKNOWN xuyên hệ |
+| T34 | Vận chuyển thử, trạng thái, nhãn và phiếu, tra đơn cũ | T32 | IN PROGRESS | IN PROGRESS | NOT TESTED | T32 và phần còn thiếu | R giao thủ công, RF in tại nguồn | Thiếu tracking hai chiều |
+| T35 | Hủy, kiểm nhận trả, nhập lại và hoàn thử có duyệt | T33, T34 | IN PROGRESS | IN PROGRESS | NOT TESTED | T33, T34 và phần còn thiếu | R hủy, trả, giới hạn hoàn | Chưa nối quản lý chứng từ muộn |
+| T36 | Diễn tập chuyển nguyên cụm M3, khóa nguồn cũ và thử rollback | T35 | BLOCKED | BLOCKED | BLOCKED | T30–35 và rollback sau ghi chưa đủ | DB chặn chuyển commerce khỏi Fashion | Kiểm lại sau khi gỡ phụ thuộc |
+| T37 | Bảo toàn marketing, opt-out, lịch và CSV. Cấm phát thật | T29 | IN PROGRESS | IN PROGRESS | NOT TESTED | T29 và phần còn thiếu | RF, nguồn vẫn giữ toàn bộ consent, CSV và lịch | Cần đối chiếu lại sau khi nối giao dịch |
+| T38 | Hợp đồng chat, SSE, usage, quota, phê duyệt, TTL và audit fixture | T36 | IN PROGRESS | IN PROGRESS | NOT TESTED | T36 và phần còn thiếu | R, H hai hợp đồng chat riêng | T36, chưa có SSE chuyển tiếp |
+| T39 | Sales tra SKU, phối đồ, giá và giỏ đúng shop | T38 | IN PROGRESS | IN PROGRESS | NOT TESTED | T38 và phần còn thiếu | R SHOPPING đọc giá, RF chat giỏ | Cần thẻ và phối đồ trong cùng phiên F |
+| T40 | Customer Service kiểm chủ đơn, chuyển người và ngừng bot | T38 | IN PROGRESS | IN PROGRESS | NOT TESTED | T38 và phần còn thiếu | R SUPPORT tra đơn và yêu cầu người | Cần nhận cuộc và dừng bot xuyên hệ |
+| T41 | Product tạo nháp và kiểm version trước khi duyệt | T38 | IN PROGRESS | IN PROGRESS | NOT TESTED | T38 và phần còn thiếu | R PRODUCT chờ phê duyệt | Cần đồng bộ bản nháp và version |
+| T42 | Marketing dùng nội dung đã duyệt với Facebook Mock | T37, T38 | IN PROGRESS | IN PROGRESS | NOT TESTED | T37, T38 và phần còn thiếu | R MARKETING kiểm entitlement và chờ duyệt | Cần lịch chiến dịch F, không gửi thật |
+| T43 | Operations đọc đúng số tồn và báo bất thường | T38 | IN PROGRESS | IN PROGRESS | NOT TESTED | T38 và phần còn thiếu | R OPERATIONS kiểm tồn | Cần cảnh báo theo sự kiện F |
+| T44 | Supplier Assistant so chứng từ nhập và đề nghị mua | T38 | IN PROGRESS | IN PROGRESS | NOT TESTED | T38 và phần còn thiếu | R SUPPLIER tra phiếu nhập | Cần đề xuất liên kết nhà cung cấp |
+| T45 | Analytics phân tích kỳ có đủ dữ kiện và cảnh báo thiếu vốn | T38 | IN PROGRESS | IN PROGRESS | NOT TESTED | T38 và phần còn thiếu | R ANALYTICS chạy báo cáo | Chờ kiểm dữ kiện thiếu vốn và đối chiếu kỳ |
+| T46 | Owner Assistant khóa theo role, trình việc cần duyệt | T38 | IN PROGRESS | IN PROGRESS | NOT TESTED | T38 và phần còn thiếu | R OWNER đọc hoạt động | Cần tổng hợp nhiệm vụ tại portal kết nối |
+| T47 | Admin liệt kê site, trạng thái đồng bộ và xem chi tiết lỗi | T14, T25 | IN PROGRESS | IN PROGRESS | NOT TESTED | T14, T25 và phần còn thiếu | U, B site, trạng thái, quyền và nhật ký | Bổ sung chi tiết sự cố và lọc nhiều site |
+| T48 | Owner quản lý thương hiệu, công bố và truy vết storefront | T29, T47 | IN PROGRESS | IN PROGRESS | NOT TESTED | T29, T47 và phần còn thiếu | U, B Owner sửa nội dung đã khóa | Chưa công bố mẫu mới |
+| T49 | Staff Portal bám quyền từng bước và nguồn đơn | T36, T47 | IN PROGRESS | IN PROGRESS | NOT TESTED | T36, T47 và phần còn thiếu | U, B Staff xem danh mục, bị từ chối sửa | Chưa có xử lý đơn F |
+| T50 | Bảng doanh thu, chi phí và lợi nhuận theo định nghĩa đã duyệt | T36, T45 | BLOCKED | BLOCKED | BLOCKED | T36, T45 và định nghĩa tài chính chưa duyệt | R chỉ báo cáo thử trong giao dịch | Kiểm lại sau khi gỡ phụ thuộc |
+| T51 | Gói SaaS thử, quota, trạng thái dịch vụ và đối chiếu usage riêng | T38, T47 | IN PROGRESS | IN PROGRESS | NOT TESTED | T38, T47 và phần còn thiếu | R hạn mức, hai loại quyền gói thử | Cần hóa đơn Mock và đối chiếu quota tới trần |
+| T52 | Rà audit, thông báo, accessibility và màn hình dừng kết nối | T48, T49, T50, T51 | IN PROGRESS | IN PROGRESS | NOT TESTED | T48, T49, T50, T51 và phần còn thiếu | U thông báo lỗi, xác nhận và nhật ký | Thiếu kiểm bàn phím, AT và bàn giao |
+| T53 | Unit test quy đổi, trạng thái, hash và khóa | T16, T24 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | F và R kiểm hash, kiểu, trạng thái và epoch | Duy trì bộ kiểm khi mở thêm miền |
+| T54 | Contract test API, SSE, upload, lỗi và phân trang | T29, T53 | IN PROGRESS | IN PROGRESS | NOT TESTED | T29, T53 và phần còn thiếu | B, F, H hợp đồng danh mục, lỗi và SSE gốc | Thiếu upload, download và SSE tích hợp |
+| T55 | Migration test DM, chạy lặp, kiểm bản lưu và FK | T23, T53 | IN PROGRESS | IN PROGRESS | NOT TESTED | T23, T53 và phần còn thiếu | D, B0, R | Chưa khép DM22 với giao dịch |
+| T56 | Integration test mua, COD, giao, trả, hoàn trên cụm riêng | T36, T54, T55 | BLOCKED | BLOCKED | BLOCKED | T36, T54 và T55 chưa đạt xuyên hệ | R mô phỏng dịch vụ nghiệp vụ trong Next | Kiểm lại sau khi gỡ phụ thuộc |
+| T57 | Tenant isolation test shop thứ tư, worker và các route riêng tư | T52, T56 | IN PROGRESS | IN PROGRESS | NOT TESTED | T52, T56 và phần còn thiếu | B, R quyền API và external_ids | Cần cùng ID ở site khác, SSE, media và worker |
+| T58 | Security test phòng vệ, thu hồi credential và tách realm | T57 | IN PROGRESS | IN PROGRESS | NOT TESTED | T57 và phần còn thiếu | Ch.41 kiểm chữ ký, nonce, scope và RLS | Cần đóng các SEC còn lại |
+| T59 | Synchronization test mất kết nối, lặp, sai thứ tự, khôi phục queue | T56 | IN PROGRESS | IN PROGRESS | NOT TESTED | T56 và phần còn thiếu | F và B xử lý lặp, gap, epoch và lệnh chưa rõ | Cần crash worker giữa commit và ACK, khôi phục DEAD |
+| T60 | Kiểm định tám Agent bằng fixture, quota, retention và bàn giao | T39, T40, T41, T42, T43, T44, T45, T46, T51 | IN PROGRESS | IN PROGRESS | NOT TESTED | T39, T40, T41, T42, T43, T44, T45, T46, T51 và phần còn thiếu | R cả tám workflow với hai cấu hình | Đã thử hết hạn, còn thiếu quota đồng thời và lỗi provider |
+| T61 | E2E Chrome và Edge, UI di động, native theo điều kiện và accessibility | T58, T59, T60 | IN PROGRESS | IN PROGRESS | NOT TESTED | T58, T59, T60 và phần còn thiếu | RN, RF, B màn hình và viewport | Thiếu kiểm native, công nghệ hỗ trợ và keyboard toàn luồng |
+| T62 | Regression test hai kho, ba shop mẫu, marketing, URL và báo cáo | T37, T61 | IN PROGRESS | IN PROGRESS | NOT TESTED | T37, T61 và phần còn thiếu | RN, RF xem kết quả ch.40 | Còn hồi quy sau khi hoàn tất M2–4 |
+| T63 | Đo tải, độ trễ, queue và tiêu chí vận hành đã thống nhất | T62 | IN PROGRESS | IN PROGRESS | NOT TESTED | T62 và phần còn thiếu | H mẫu cục bộ và tài nguyên | Chờ tải đồng thời, queue và ngưỡng |
+| T64 | Rollback test trước và sau ghi, chốt sai lệch và điều kiện dừng | T63 | IN PROGRESS | IN PROGRESS | NOT TESTED | T63 và phần còn thiếu | B, B0, R phục hồi nội dung và transaction | Cần delta đơn đã cam kết và kiểm mất ACK khi tách |
+| T65 | Kiểm tra hồ sơ IT, xử lý lỗi và duyệt cho chạy thử riêng | T64 | IN PROGRESS | IN PROGRESS | NOT TESTED | T64 và phần còn thiếu | Ch.40–42 ghi mức bằng chứng | Chưa đủ điều kiện duyệt tổng thể |
+| T66 | Chuẩn bị cách start/stop hai dự án thử, xác nhận chủ nền tảng tự khởi động | T65 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | L build, start, health và stop riêng | Chỉ dùng cho thử kỹ thuật |
+| T67 | Xác nhận F hiện trong Admin và map đúng một tenant | T66 | IMPLEMENTED | PASS FIXTURE | NOT TESTED | Không có trong phép thử đã nêu | B, U hiển thị đúng nguồn và tenant | Kiểm lại cùng chủ nền tảng |
+| T68 | Thử quản lý từ N và đối chiếu từng thay đổi trên F | T67 | IN PROGRESS | IN PROGRESS | NOT TESTED | T67 và phần còn thiếu | B đã so giá trị từ N trên F | Không mở quyền giá, kho hoặc nhận đơn |
+| T69 | Chủ shop kiểm giao diện, URL, giỏ, đơn, trạng thái và chat | T68 | BLOCKED | BLOCKED | BLOCKED | Chờ chủ nền tảng trải nghiệm | Kịch bản ở ch.43 | Kiểm lại sau khi gỡ phụ thuộc |
+| T70 | Hướng dẫn trải nghiệm, thu phản hồi, ghi yêu cầu chỉnh sửa | T69 | NOT STARTED | NOT TESTED | NOT TESTED | T69 và phần còn thiếu | Mẫu phản hồi ch.44 | Chưa có phản hồi để xử lý |
+| T71 | Cập nhật báo cáo tích hợp và hồ sơ tổng hợp sau triển khai, dừng chờ ý kiến | T70 | IN PROGRESS | IN PROGRESS | NOT TESTED | T70 và phần còn thiếu | Ch.31–45 và hồ sơ tổng hợp | Cập nhật tiếp khi T69–70 có kết quả |
+
+<a id="lab34"></a>
+
+## Chương 34. Môi trường tích hợp cô lập
+
+L dùng hai bản sao riêng tại next và fashion. Node chỉ nhận danh sách biến môi trường hệ thống cần thiết, tắt telemetry, DNS ứng dụng, AI egress, xuất bản và gửi tin. Không nạp .env, không cấu hình khóa nhà cung cấp. Đây là cách ly ở cấp cấu hình ứng dụng và loopback, chưa chứng minh bằng tường lửa hệ điều hành. Đối chiếu SHA-256 các tệp thuộc danh sách build trước khi khởi động. Cổng đã có tiến trình sẽ khiến lệnh start dừng. Không tự chiếm cổng.
+
+| Thành phần | Địa chỉ và dữ liệu riêng |
+|---|---|
+| N Web | 127.0.0.1 cổng 3800. Host admin-lab.localhost hoặc shop-lab.localhost. Cache tại bản sao. |
+| N API, worker | 4380, worker Mock riêng không mở thêm listener. Khóa máy ngẫu nhiên trong bộ nhớ, đổi mỗi lần start. |
+| PostgreSQL | 55480, next/.atelier/bridge/pgdata, role ứng dụng atelier_app trong cụm mới, tách migrator. |
+| F | fashion-lab.localhost cổng 3801. fashion/work/bridge/shop.sqlite và uploads cùng thư mục. SPA dùng dist của bản sao. |
+| Đối chứng | 3802 chỉ lúc đo H. Không dùng Vite hoặc proxy TLS cho luồng chính. |
+| Diễn tập tách | withdraw/.atelier/integration-lab, bản sao riêng của fixture gồm dữ liệu thử và cấu hình lab riêng tư. Chạy luân phiên, không dùng làm backup phân phối. |
+
+Thứ tự là kiểm đường dẫn và cổng, tạo DB, nạp fixture, API, worker, Web, Express, kiểm health. Lệnh stop báo hiệu đúng phiên, ngừng Web và API, cho worker thời gian dừng, đóng Express rồi PG. Watermark chốt theo từng ACK. Không bảo đảm mọi tác vụ đang mở đã xong khi dừng cưỡng bức. Chờ số lệnh chờ và chưa rõ về 0 hoặc đối soát trước. Không xóa dữ liệu khi stop.
+
+<a id="lab35"></a>
+
+## Chương 35. Database và Data Migration
+
+022 thêm external_sites, site_links, integration_scopes, external_ids, integration_runs, integration_inbox, integration_deliveries. 023 thêm integration_batches, integration_items. Tổng 107 bảng và 90 FORCE RLS ở lab. Giữ 021 ở hệ thống thông thường. Tất cả bảng mới dùng tenant_id và policy current_tenant(). Khóa ghép site có tenant, UNIQUE trên host và prefix, cặp driver và nguồn, mỗi tenant một site trong phiên bản này. Khóa ngoài sai trả 23503, ghi sai tenant bị chặn 42501. SQLite fixture bổ sung lab_writer, lab_received, lab_revocation và trigger chặn cập nhật trái quyền.
+
+R đọc 470 dòng của 67 bảng chương 15 và kiểm tên đích cho các quy tắc có đích xác định. Các mã A, E, U, X được loại khỏi phép tra cột tự động, giữ nguyên ý nghĩa tại chương 15. Phép kiểm không xác nhận giá trị thực hoặc chuyển được 470 trường. Mỗi site dùng 36 ID dành riêng cho sản phẩm, biến thể và tài sản theo loại. Khóa ảnh là hash nội dung. Không gán ID này cho tài khoản hay đơn. Bộ kiểm từ chối ID trùng hoặc sai định dạng, số tồn âm, URL riêng, SKU trống, giá lẻ, trường bí mật, màu ảnh sai, sai nguồn và variant dùng lại ID.
+
+D khóa theo lô, nhận snapshot READ_ONLY không đổi, so vùng chờ từng đối tượng gồm giá, tồn và ảnh. Chạy dry rồi interrupt, stage, stage, undo. Tiến độ 0→1, 1→6, 6→6, sau đó ROLLED_BACK. Lô hoàn tác giữ dấu vết, không tự kích hoạt lại. Không tạo đơn, phát webhook hay gọi dịch vụ từ bộ nhập. Trở về bản trước khi có nghiệp vụ mới cần đối soát riêng. Chưa có công cụ reverse delta cho đơn đã cam kết.
+
+<a id="lab36"></a>
+
+## Chương 36. API Adapter và đồng bộ
+
+Gateway N dùng /v1/integration phía Nest và /api/integration qua Web. Client không truyền tenant. Controller chỉ đăng ký trong cấu hình lab và driver kiểm mode, egress, cổng, hostname, DB cùng slug. Trình duyệt không nhận khóa máy.
+
+| Route tương đối | Quyền và hợp đồng |
+|---|---|
+| GET admin | Platform Admin xem phiên, snapshot, scope, queue, audit và preview còn hạn |
+| POST preview | Platform Admin gửi đúng source, host, prefix và driver v1. Trả ID và hash bản đọc |
+| POST approve | Quản trị viên khác gửi id và digest. Đọc lại, kiểm hạn, khóa advisory và liên kết idempotent |
+| POST control | Admin gửi action, epoch và digest. sync, lock, release, pause, resume, recover, revoke, detach theo trạng thái |
+| GET shop | Owner và Staff đúng shop xem trạng thái. Khi tạm dừng hoặc đã tách chỉ trả trạng thái |
+| POST brand | Owner gửi brand, epoch, digest trong ACTIVE |
+| POST content | Owner gửi product, name, category, description, tùy chọn sku, alt cùng epoch và digest. Từ chối giá, tồn hoặc trường lạ |
+
+F nhận POST /internal/fashion-v1 chỉ từ đích cố định 127.0.0.1:3801, không cho Origin trình duyệt. Ký HMAC-SHA256 trên method, path, thời gian, nonce và thân thô. Chênh thời gian tối đa 30 giây, nhớ nonce 61 giây trong tiến trình, ký cả phản hồi. Giới hạn đầu vào 16 KB. Đích cố định, không theo redirect. Các lệnh snapshot, receipt, deliver và revoke đều dùng kết nối này.
+
+LOCK và RELEASE tăng epoch, đóng băng quyền nội dung đến khi xác minh ACK và snapshot. EDIT và BRAND giữ epoch. Chỉ một lệnh chưa ACK. SQLite ghi thay đổi, seq và biên nhận trong cùng transaction. Bản lặp cùng hash trả seq cũ. Sai hash, gap hoặc sai epoch không được áp dụng. Worker kiểm lại trường đã thay đổi rồi chốt inbox và watermark. Lỗi kết nối lùi theo cấp số nhân có jitter, tối đa năm lần cho lệnh nội dung idempotent rồi UNKNOWN. Admin phải tra receipt trước khi khôi phục cùng event. Sai phiên hoặc thứ tự giữ khóa. DEAD cần điều tra, không có nút bỏ qua. Không có lệnh thanh toán trong hàng đợi này. Đồng bộ từ F dùng snapshot chủ động, chưa có webhook đẩy liên tục.
+
+<a id="lab37"></a>
+
+## Chương 37. Existing Website Onboarding
+
+Lựa chọn “Tạo website mới” tiếp tục theo quy trình cung cấp cũ. “Tiếp nhận website đã tồn tại” là luồng riêng. ON01–18 là các bước kiểm soát, giao diện gộp bước, không yêu cầu nhập 18 màn hình. Phạm vi này chỉ nhận một hồ sơ thử có sẵn.
+
+| ID | Mục tiêu | Hiện thực và giới hạn |
+|---|---|---|
+| ON01 | Khai báo website | Chọn fixture cố định trên WebsiteCenter |
+| ON02 | Xác minh quyền | Chữ ký hai chiều xác nhận tiến trình, chưa chứng minh chủ shop thật |
+| ON03 | Xác nhận hostname | Đúng host và prefix /, kiểm unique |
+| ON04 | Loại website | Chỉ kiểu Fashion v1 |
+| ON05 | Phương thức kết nối | Loopback server với server |
+| ON06 | Kiểm API | Snapshot có xác minh, timeout 2,8 giây |
+| ON07 | Khảo sát | Schema cố định cho sản phẩm công khai, chưa tự khám phá |
+| ON08 | Phạm vi | Chỉ đọc trước, hiển thị giới hạn quyền |
+| ON09 | Ánh xạ | Xem trước ID, lưu map khi duyệt |
+| ON10 | Tương thích | Zod strict, số lượng, màu, ảnh và SKU |
+| ON11 | Dry-run | Đọc thử và kiểm hợp đồng, staging chi tiết chạy riêng sau liên kết |
+| ON12 | Xem trước | Xem ảnh, nhãn, giá tham khảo và SHA-256 |
+| ON13 | Phê duyệt | Hai tài khoản quản trị, cùng digest, tối đa 15 phút, đọc lại cấu hình v1 và nội dung |
+| ON14 | Tạo hoặc liên kết tenant | Liên kết tenant thứ tư đã tạo trước |
+| ON15 | Kết nối | Một site READ_ONLY, cấm thêm site thứ hai |
+| ON16 | Kiểm đồng bộ | Đối chiếu lại qua sync, kiểm watermark |
+| ON17 | Giám sát | Màn hình hàng đợi, độ trễ, audit và quyền |
+| ON18 | Bàn giao | Hướng dẫn chương 43, chờ xác nhận của chủ nền tảng |
+
+<a id="lab38"></a>
+
+## Chương 38. Tích hợp tám AI Agent
+
+Kiểm R dùng dữ liệu từ snapshot của F làm đầu vào các service hiện hữu trong N. Không đưa khóa hay dữ liệu người dùng vào prompt. Cả hai thử nghiệm dùng atelier_app cho nghiệp vụ, cùng một giao dịch có tenant binding. Kịch bản Professional tạm đổi phiên bản gói TRIAL ở bước chuẩn bị bằng role tạo fixture rồi hạ về atelier_app. ROLLBACK hủy toàn bộ sau mỗi lần. Kịch bản Business sau đó xác nhận Marketing vẫn bị chặn. Không thay gói shop bàn giao.
+
+| Vai trò | Công cụ đã thử | Workflow Professional | Giới hạn |
+|---|---|---|---|
+| Sales | catalog.price | COMPLETED | Chưa chuyển thẻ và giỏ từ chat F |
+| CSKH | order.status | COMPLETED | Đơn giả lập của buyer N |
+| Product | product.draft | WAITING_APPROVAL | Không tự đăng |
+| Marketing | product.draft | WAITING_APPROVAL | Business trả FORBIDDEN, không gửi |
+| Operations | stock.sku | COMPLETED | Một SKU trong giao dịch |
+| Supplier Assistant | purchases.read | COMPLETED | Phiếu thử |
+| Analytics | finance.report | COMPLETED | Chưa phê duyệt chính sách tài chính |
+| Owner Assistant | owner.activity | COMPLETED | Tác vụ nội bộ |
+
+Kiểm profile và công cụ tách khỏi lượt chạy workflow. Dùng enqueueRun, claimAutomation, workClaimed qua lớp truy cập ràng buộc cùng transaction. Khi khách yêu cầu người, WAITING chuyển HUMAN do Owner tiếp quản. Nhận lần hai bị từ chối, tin tiếp theo không tạo run. Kiểm ngày hết hạn 30 ngày, mô phỏng quá hạn, gọi retentionTick và xác nhận không còn hội thoại và tin nhắn đó. Chưa chứng minh xóa mọi bản sao ở các hệ thống khác. Sổ usage của R ghi Professional 235 đơn vị, Business 175, chi phí ước tính 0, tổng bằng các dòng usage, không giữ dư, từ chối thêm một đơn vị khi trần bằng số đã dùng. Chưa đo tranh chấp quota từ hai client. Chưa chuyển chat F sang N.
+
+<a id="lab39"></a>
+
+## Chương 39. Giao diện quản lý
+
+Admin xem đúng một site, nguồn, host, prefix, driver, site ID, tenant, quyền, trạng thái, thời điểm đọc, pending, failed, UNKNOWN, lag và nhật ký. Owner chỉ có thể sửa khi ACTIVE và không còn lệnh mở. Staff xem danh mục, khách không được xem API quản trị. Web dùng panel riêng cho shop-lab, không mở portal bán hàng Next cho shop này. Ba shop mẫu giữ portal gốc.
+
+F vẫn hiển thị React SPA từ API cùng origin. Đã đổi rồi hoàn nguyên shopName, tên, mô tả, SKU mẫu và alt ảnh bìa. Trường nhóm được gửi trong DTO, chưa chứng minh đổi giữa tất cả nhóm. Ảnh gốc, vị trí trong album, biến thể, công bố, giá, kho và đơn vẫn do F nắm. Khi đang khóa, thao tác quản lý gộp nhiều trường trên F có thể bị chặn cả biểu mẫu. Chỉ sửa ở đúng hệ thống đang nắm quyền. Kiểm giao diện tại 375, 768, 1024 và 1440 px qua ảnh cục bộ, chưa có phê duyệt so ảnh thủ công.
+
+<a id="lab40"></a>
+
+## Chương 40. Kết quả IT01–IT32
+
+**Cách đọc hồ sơ kiểm thử**. Mỗi dòng dùng điều kiện và phiên bản chung dưới đây cộng với mã lệnh và bằng chứng ở chương 33. Mục tiêu, thao tác và kỳ vọng lấy nguyên từ chương 27. IN PROGRESS có kiểm một phần, BLOCKED thiếu điều kiện thực thi xuyên hệ, PASS FIXTURE chỉ đạt ở cấu hình nêu tại dòng. Mọi ca vẫn chờ nghiệm thu thật. Lỗi và hồi quy của từng mã lệnh ở bảng dưới và chương 45, không có kết quả tự đánh giá của chủ shop.
+
+- Mã giao F 2d2ad18, N cd26e0a gồm mã 5720df5. Driver fashion-v1, mapping 1. Manifest build cuối decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016. Windows, Node 24, local loopback, không cấu hình nhà cung cấp thật. Bản kiểm cũ và bản mới phân biệt bằng build trong JSON. Không gán toàn bộ các suite cũ cho commit mới.
+- B cuối trên Edge ở checks-1797245331691/checks.json. SHA-256 JSON danh mục trước B là 63c3425d10c26ab44e03043d4cd468622a68f68900c24faf042eddf75529ffe4. Sau thử có tăng revision, digest bản staging d801717247436e724e639ca2f1f264a8d478a667d70753f7b986480cdd5182db. R và D dùng digest f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a. Mỗi lần tạo mới dùng UUID riêng. Tệp JSON tổng hợp giữ mã băm từng phiên và đường dẫn. Các bộ cũ tạo dữ liệu riêng, không có cùng một fixture hash.
+- RN thực hiện npm.cmd run test:core trong bản sao N đạt 227/227 tại regression-next.log. npm.cmd run test:e2e đạt 35/35 Edge tại regression-edge.log. node --test tests/ops/preflight.test.mjs đạt 2/2 tại preflight4.log. Hai suite đầy đủ chạy trước lần bổ sung tra biên nhận, B kiểm lại luồng chịu tác động sau đó.
+- RF chạy node --test tests/*.test.mjs trong bản sao F đạt 166/166 tại fashion-166.log sau sửa bootstrap. node node_modules/@playwright/test/cli.js test --output=work/test-results-4 đạt 79/79 Chrome tại regression-final-chrome.log sau sửa fixture phân trang. Phiên Chrome này đã mở server trước sửa bootstrap. Bản Chrome tích hợp sau sửa có kiểm tách độc lập.
+- A chạy node tests/integration/bridge.mjs khi chưa có site. B chạy node tests/integration/bridge.mjs content recovery ở READ_ONLY. Biến thể Chrome thêm withdraw, có bảo vệ thư mục, chỉ dùng trên bản sao tách. R chạy node tests/integration/rehearsal.mjs professional rồi bỏ đối số để kiểm Business. D chạy lệnh chương 43. H chạy node tests/integration/measure.mjs. B0 chạy node scripts/integration/baseline.mjs từ bản sao N khi cụm chính đã dừng.
+
+Kết quả 3 PASS FIXTURE, 23 IN PROGRESS và 6 BLOCKED. Chưa có nghiệm thu tổng hợp.
+
+| ID | Mục tiêu | Thao tác yêu cầu | Kỳ vọng | Bằng chứng | Đã quan sát | Giới hạn | Kết quả |
+|---|---|---|---|---|---|---|---|
+| IT01 | Onboarding | Admin tiếp nhận một slug, lặp lại cùng request và thử host trùng | Một liên kết, không tạo shop lần hai, host trùng bị chặn | A | Sai nguồn, host, prefix, driver, digest và tự duyệt bị từ chối. Duyệt lặp cùng site, preview khi trùng bị chặn | Chỉ shop mẫu prefix gốc, chưa có slug thật | PASS FIXTURE |
+| IT02 | Thương hiệu | So ảnh 375 và 1440 px cùng mẫu trước và sau | Tên, màu, gallery, URL, back và focus giữ đúng, mọi sai khác có duyệt | B0+B | Có ảnh trước và sau, tên và nội dung đã trả lại | Chưa duyệt khác biệt và kiểm focus từng trạng thái | IN PROGRESS |
+| IT03 | Danh sách site | Lọc website ngoài, mở chi tiết, pause và xem lại | Đúng tenant, hostname, nguồn ghi và trạng thái | B | Admin xem đúng site, pause ẩn snapshot phía shop, resume khôi phục | Chưa có bộ lọc nhiều site | IN PROGRESS |
+| IT04 | Owner | Owner A sửa nội dung A và thử xem B | Chỉ A thay đổi, B giữ nguyên | B | Owner sửa đúng mẫu, owner demo nhận 404 và băm dữ liệu demo không đổi | Chỉ nhóm trường được chuyển | PASS FIXTURE |
+| IT05 | Staff | Dùng tài khoản kho, support, người bị thu hồi | Chỉ hành động đã cấp, không lộ báo cáo, quyền cũ hết hiệu lực | B | Staff xem được và sửa bị 403 | Thiếu phân tách kho, hỗ trợ và thu hồi phiên | IN PROGRESS |
+| IT06 | Sản phẩm | Tạo mẫu, SKU, ảnh, duyệt và công bố ở N | F chỉ thấy mẫu đã duyệt, đúng ảnh màu và mã biến thể | B | SKU cũ cập nhật và khôi phục, trùng bị 409 | Chưa tạo mẫu, duyệt và công bố | IN PROGRESS |
+| IT07 | Giá và tồn | Thay giá và số khả dụng khi F đang mở giỏ | F cập nhật revision, quote cũ phải xác nhận lại | B | Chặn trường giá 400, xác nhận tồn và giá không đổi | Quyền giao dịch thuộc F | BLOCKED |
+| IT08 | Tài khoản | Đăng ký hợp lệ, thử trùng, kích hoạt và dùng lại mã | Đúng shop, không gộp ngầm, mã một lần, phiên bị thu hồi hết hiệu lực | RF | Đăng ký và phiên gốc chạy độc lập | Chưa triển khai liên kết danh tính | BLOCKED |
+| IT09 | Giỏ | Guest thêm, đổi cỡ, đăng nhập, đồng thời mở chat | Không mất dòng, không gộp ngầm, tách giỏ chat | RF | Giỏ cũ và chat chạy trong suite gốc | Chưa kiểm chuyển giỏ xuyên hệ | IN PROGRESS |
+| IT10 | Đặt hàng | Thử buyer và guest, đổi phí, quá hạn, 40/41/50 dòng | Đúng quote và tiền, từ chối rõ khi chưa hỗ trợ, không cắt dòng | R | Buyer Next với một dòng và COD | Thiếu guest và ranh giới số dòng | BLOCKED |
+| IT11 | Đúng một lần | Bấm đôi, gửi đồng thời cùng khóa và thay payload | Một đơn, một tập hold, cùng kết quả hoặc 409 khi thay nội dung | R | Phát lại cùng key, recover đúng ID | Chưa bấm đồng thời qua cầu nối | IN PROGRESS |
+| IT12 | Tồn kho | Hai khách tranh SKU cuối, hủy, hết hold, giao thất bại và nhận lại | Không âm, không giải phóng hoặc nhập lại hai lần | R | Giữ 1, hủy nhả 1, nhập lại sau trả | Thiếu tranh SKU cuối và hết hạn | IN PROGRESS |
+| IT13 | Staff xử lý | Thử bước sai rồi xác nhận, chuẩn bị và đóng gói | Sai bước bị chặn, lịch sử có actor và trình tự | R | Chuỗi trạng thái nội bộ do Owner thực hiện | Chưa chuyển luồng Staff | BLOCKED |
+| IT14 | Khách theo dõi | Chuyển giao, giao thành công hoặc thất bại, làm mới MyOrders | Chỉ đúng khách thấy tracking và tình trạng mới | RF+R | Theo dõi ở từng hệ thống riêng | Chưa đẩy trạng thái về MyOrders | BLOCKED |
+| IT15 | Đổi trả và hoàn | Yêu cầu một phần, nhận hàng lỗi, hoàn lặp và vượt mức | Không vượt lượng bán hoặc tiền thu, hàng lỗi không tự nhập | R | Chặn vượt tiền, hai lệnh hoàn cùng khóa có một chứng từ | Chưa đủ hàng lỗi và hoàn từng phần | IN PROGRESS |
+| IT16 | AI tư vấn | Hỏi mẫu trùng tên hai shop, màu hết, giá mới và phối đồ | Thẻ và câu trả lời chỉ từ F, có nguồn, không gọi live | R | SHOPPING chạy Mock và kiểm giá | Thiếu thẻ trong SPA và mẫu trùng tên | IN PROGRESS |
+| IT17 | AI bàn giao | Khách yêu cầu người, staff nhận rồi chat tiếp | Một người nhận, bot ngừng, giữ đúng context | R+H | HUMAN một người, bot không chạy tiếp, F có SSE riêng | Chưa chuyển ngữ cảnh giữa hai hệ thống | IN PROGRESS |
+| IT18 | Doanh thu | So đơn hoàn, chênh COD, đơn thiếu giá vốn và ngày giáp kỳ | Khớp quy tắc được duyệt, thiếu dữ kiện có cảnh báo | R | Có báo cáo nội bộ cho fixture | Chưa có chính sách kỳ và dữ liệu giáp kỳ | BLOCKED |
+| IT19 | Quota và dịch vụ | Gần hết quota, hai run, thay entitlement Mock | Không vượt trần, không phát sinh phí, Admin thấy đúng tenant | R | Chặn quota, kiểm đúng entitlement, 0 chi phí | Chưa kiểm 2 run tranh trần và giao diện theo kỳ | IN PROGRESS |
+| IT20 | Cách ly | Hai tenant cùng external ID, kiểm API, ảnh, worker, SSE và giao dịch thiếu bind | Không đọc hoặc ghi chéo, không lộ metadata | B+R | Cách ly 3 demo, mất bind không thấy ID, chặn FK và sai tenant | Thiếu hai site trùng ID, SSE và media riêng tư | IN PROGRESS |
+| IT21 | Đứt kết nối | Ngắt sau commit trước ACK, khởi động lại consumer | Tra được cùng đơn, không mất hoặc gửi lại tiền, gap được bù | B+F | Khôi phục UNKNOWN trước commit và replay sau mở lại SQLite | Chưa ngắt cứng giữa commit và ACK của đơn | IN PROGRESS |
+| IT22 | Khôi phục | Thử tách trước và sau ghi mới, restore bản lưu và delta | F độc lập, thu hồi client, tiền và kho khớp, giữ mọi giao dịch mới | B0+B | Restore độc lập, trả nội dung, thu hồi và detach bản sao | Thiếu delta sau đơn đã ghi | IN PROGRESS |
+| IT23 | Hồi quy F | Chạy node:test, Chrome, PWA, CSV, nhãn, consent và native trên bản sao | Luồng cũ cần giữ qua kiểm thử, mục chưa chạy ghi riêng | RF | 166 Node, 79 Chrome, kiểm PWA, marketing và nghiệp vụ cũ | Thiếu native | IN PROGRESS |
+| IT24 | Ba shop demo N | Dùng bản sao bep, nep, moc, so trước và sau tiếp nhận shop thứ tư | Host, owner, giá, kho, dữ liệu, quota từng shop giữ nguyên | B0+B | Ba demo đúng số sản phẩm và đơn, hash host, owner, giá, tồn, ai_limit giữ nguyên qua thao tác | Giới hạn trên fixture, chưa so mọi sổ usage | PASS FIXTURE |
+| IT25 | Hợp đồng | Kiểm 152 dòng A, 204 FN theo phạm vi, mã lỗi, trang cuối, sort và SSE | Mỗi tuyến có kết quả hoặc lý do loại, trang không trùng hoặc thiếu | A+B+H | Kiểm lỗi, snapshot, bộ lọc, hai trang và SSE gốc | Chưa phân loại kết quả chạy từng tuyến ngoài phạm vi | IN PROGRESS |
+| IT26 | Di chuyển | Chạy hai lần và ngắt giữa lô có SKU trùng, FK thiếu, ảnh hỏng | Cách ly đúng, không nhân bản, tổng kiểm khớp | D+R | Ngắt, tiếp tục, replay và phát hiện dữ liệu sai trong kiểm DTO/FK | Chưa cách ly lô hỗn hợp ở mức bản ghi | IN PROGRESS |
+| IT27 | Đồng bộ | Đảo thứ tự, lặp event, cùng version khác hash, dừng worker | Không ghi đè mới hơn, không vòng lặp, có dead letter và khôi phục | F+B | Chặn gap, xung đột hash, epoch và lặp | Chưa kiểm crash worker và kích hoạt lại dead-letter | IN PROGRESS |
+| IT28 | Tiền | Sự kiện COD trùng, sai số, callback fixture muộn, UNKNOWN | Không ghi thu lặp, không cấn trừ SaaS, tra chứng từ trước đóng | R | Đối soát COD hai lần trong transaction | Thiếu callback muộn và UNKNOWN tiền | IN PROGRESS |
+| IT29 | Bảo mật | Kiểm cookie, CSRF, scope máy, chữ ký, nonce, hết hạn và thu hồi trên fixture | Từ chối sai phạm vi, nhật ký không có bí mật | F+A+B | Chữ ký, hết hạn, nonce, sai quyền, thu hồi | Chưa kiểm TLS và tất cả biến thể CSRF | IN PROGRESS |
+| IT30 | Hiệu năng | So baseline độc lập và qua adapter cùng bộ mẫu, tải và cấu hình | Ghi độ trễ p50/p95/p99, lỗi, queue, bộ nhớ, SSE. Ngưỡng cần duyệt trước nghiệm thu | H | Đã đo hai tiến trình F và SSE, xem ch.42 | Chưa có phân vị lag và ngưỡng | IN PROGRESS |
+| IT31 | Tám Agent | Kiểm từng vai trò và công cụ, lỗi provider, quá quota, hết 30 ngày | Đúng grant, không tự duyệt, dọn đủ bản sao, không paid fallback | R | 8 workflow Mock, chi phí, trần và dọn hội thoại | Thiếu lỗi provider và toàn chuỗi AI F | IN PROGRESS |
+| IT32 | Accessibility | Dùng bàn phím, đọc màn hình, zoom, focus modal và báo lỗi | Đi hết mua, xác nhận, bàn giao và dừng bằng bàn phím, không mất focus | RF+RN+B | Bộ cũ kiểm bàn phím, tương phản, viewport. Panel mới có ảnh | Chưa kiểm trình đọc màn hình và zoom toàn hành trình | IN PROGRESS |
+
+<a id="lab41"></a>
+
+## Chương 41. Kết quả DM01–DM22 và SEC01–SEC15
+
+DM có 10 PASS FIXTURE, 9 IN PROGRESS, 3 BLOCKED. SEC có 3 PASS FIXTURE, 9 IN PROGRESS, 1 BLOCKED, 2 NOT TESTED. Chỉ kiểm phòng vệ trong cụm mẫu. Các yêu cầu của từng dòng vẫn được giữ nguyên để lần kiểm sau thấy rõ phần chưa đóng.
+
+| ID | Mục tiêu | Tiêu chí gốc | Bằng chứng | Quan sát và phần thiếu | Trạng thái |
+|---|---|---|---|---|---|
+| DM01 | Kiểm kê | Mỗi DB, shop, tệp, bản ghi và luồng đang mở có chủ | B0 | Kiểm kê mẫu F và ba demo N. Chưa kiểm chứng từ đang mở | IN PROGRESS |
+| DM02 | Sao lưu | Khôi phục được SQLite nhất quán cùng WAL liên quan, media, registry, N và cấu hình tách bí mật | B0 | SQLite, ảnh và PG trước liên kết phục hồi được. Khóa PG riêng | PASS FIXTURE |
+| DM03 | Đối chiếu cấu trúc | Xác nhận version thực tế từng DB, hash DDL, mã, hợp đồng và migration áp dụng | B0+R+L | 470 cột, 021 và hai DDL lab kiểm checksum, 107 bảng | PASS FIXTURE |
+| DM04 | Mapping | Chốt từng trường theo ch.15, ghi rõ trường cấm | R | 470 dòng phân loại ch.15. Đối chiếu cấu trúc, chưa duyệt chuyển thực | PASS FIXTURE |
+| DM05 | Validation | Kiểm JSON, kiểu, số âm, bắt buộc, enum và giới hạn | R | 10 mẫu sai bị chặn. Chưa bao phủ toàn bộ JSON cũ | IN PROGRESS |
+| DM06 | Chuẩn hóa | Tên, case, Unicode, TZ, tiền và đơn vị theo quy tắc đã duyệt | G | Chỉ VND nguyên và enum fixture. Thiếu quy ước TZ nghiệp vụ | BLOCKED |
+| DM07 | Trùng | Cách ly email, slug, ảnh, SKU, số chứng từ và khóa lệnh trùng | R+B | Chặn SKU và ID trùng. Chưa nhập email, số chứng từ | IN PROGRESS |
+| DM08 | Map ID | Dành ID bền, duy nhất theo nguồn, kiểm ánh xạ ngược | D+R | 36 cặp ID ổn định, tìm ngược target khi so từng item | PASS FIXTURE |
+| DM09 | Map tenant | Chỉ một shop vào tenant cô lập, không lấy tenant từ payload | A+B | Tenant cố định và từ chối demo | PASS FIXTURE |
+| DM10 | Map SKU | Map category, mẫu, variant, size và màu, giữ variant cũ trong snapshot | B+D | 6 mẫu, 18 biến thể, giữ size, màu và ID | PASS FIXTURE |
+| DM11 | Tài khoản | Map subject khi xác minh. Loại hash, phiên và quyền nền tảng | G | Không có dữ liệu xác minh, loại trường bí mật | BLOCKED |
+| DM12 | Đơn | Map dòng, giao, trả, thu và hoàn theo đơn gốc. Đơn lịch sử chỉ đối chiếu | R | Chỉ sinh đơn mới tạm trong Next. Không phát lại lịch sử | BLOCKED |
+| DM13 | Ảnh | Hash gốc, tập dẫn xuất, quyền, alt, URL cũ và tình trạng tệp thiếu | G+B | So byte ảnh demo, alt và thumbnail, chưa thử mất tệp | IN PROGRESS |
+| DM14 | Nhập thử | Nạp theo thứ tự dưới, transaction từng lô, lưu reject có lý do và số đếm | D | Theo từng sản phẩm và tiến độ, có đường reject | PASS FIXTURE |
+| DM15 | Số lượng | Nguồn = nhận + loại theo chính sách + cách ly. Quan hệ 1:n so thêm số phần tử | D | 6 nhận, 0 loại và 0 cách ly trong lô hợp lệ. 18 biến thể | PASS FIXTURE |
+| DM16 | Tiền | Tổng từng đơn và từng kỳ, tách phí, COD đã thu và đã về, hoàn, COGS, SaaS | R | COD, phí và hoàn một mẫu. Chưa đối soát theo kỳ | IN PROGRESS |
+| DM17 | Kho | Tồn đầu + biến động = tồn cuối. Khả dụng = vật lý − giữ, so từng SKU | D+R | So snapshot 18 biến thể, chỉ diễn tập biến động một SKU | IN PROGRESS |
+| DM18 | Quan hệ | Không orphan hoặc FK sai tenant. So cả tham chiếu trong JSON và ảnh | R | Chặn FK và quan hệ màu sai. Chưa phủ chứng từ | IN PROGRESS |
+| DM19 | RLS | Thử bằng role ứng dụng với bind và thiếu bind, không cấp bypass | R+B | Role ứng dụng có bind, thiếu bind và bind khác | PASS FIXTURE |
+| DM20 | Chéo tenant | Cùng ID ngoài ở hai shop không đọc, ghi, tải ảnh hoặc nhận sự kiện chéo | B | Ba demo không thấy mapping. Chưa có site thứ hai cùng ID | IN PROGRESS |
+| DM21 | Lặp | Chạy lại cùng batch rồi ngắt giữa lô. Không tăng dòng, số tiền, tồn hay phát sự kiện trùng | D | Lặp sau khi ngắt, không nhân bản, không ghi vào sổ bán hàng | PASS FIXTURE |
+| DM22 | Rollback | Phục hồi bản sao, áp delta hợp lệ, so lại checksum, số dư, phiên và quyền | B0+B+D | Phục hồi, hoàn tác staging và nội dung. Thiếu delta sau giao dịch | IN PROGRESS |
+
+| ID | Mục tiêu | Tiêu chí gốc | Bằng chứng | Quan sát và phần thiếu | Trạng thái |
+|---|---|---|---|---|---|
+| SEC01 | Định danh site | Đối chiếu host chuẩn, prefix, shop, phiên bản chứng minh và tenant đích. Sai một thành phần thì dừng | A | Host, prefix, source và driver cố định, proof phiên lab | PASS FIXTURE |
+| SEC02 | Credential | Cấp client server riêng mỗi site và môi trường sau duyệt, chỉ scope cần thiết. Bí mật nằm ở kho bí mật, cấu hình chỉ giữ tham chiếu. Xoay có thời hạn giao nhau, audit theo key ID. Thu hồi ngay, hủy phiên máy và kiểm lệnh đang chờ | B+F | Khóa phiên mới, thu hồi bền. Chưa có overlap rotation và vault | IN PROGRESS |
+| SEC03 | Tenant và RLS | Mọi giao dịch tenant bind qua db.ts, dùng role ứng dụng, áp FORCE cho bảng tenant mới. Kiểm các bảng global riêng. Không cấp truy cập DB cho F | R+DB | 9 bảng mới FORCE, role ứng dụng, chặn mất hoặc sai bind | PASS FIXTURE |
+| SEC04 | RBAC và API | Kiểm lại grant, trạng thái shop, quyền trên ID, giới hạn đọc trường và điều kiện phê duyệt tại service | B | Kiểm admin, owner, staff, customer. Thiếu phiên bị thu hồi giữa lệnh | IN PROGRESS |
+| SEC05 | Cookie và session | Giữ host-only, HttpOnly, Secure trên TLS, SameSite phù hợp, giới hạn thời gian, đổi khi nâng quyền. Path chỉ hỗ trợ định tuyến | L | HTTP loopback, chưa kiểm Secure trên TLS | NOT TESTED |
+| SEC06 | CORS và CSRF | Dùng cùng origin, không wildcard có credential. So Origin, anti-CSRF và method cho thao tác ghi. Không chỉ dựa vào header client F | F+G | Cấm Origin tại cổng máy, trình duyệt qua cùng origin. Thiếu bộ CSRF liên tuyến | IN PROGRESS |
+| SEC07 | XSS | Mã hóa theo ngữ cảnh, kiểm URL và nội dung HTML/Markdown trong chat, album, marketing. Chính sách tài nguyên phù hợp | U | Chưa kiểm toàn diện các ngữ cảnh kết xuất | NOT TESTED |
+| SEC08 | SSRF | Danh sách host đích được phê duyệt, chặn redirect ngoài phạm vi, không nhận URL tùy ý từ giao diện. Local fixture chỉ cho đúng đích nội bộ thử | A+G | Đích cố định, không redirect, không lấy URL từ UI | PASS FIXTURE |
+| SEC09 | Webhook và replay | Ký thân thô, method, path, thời điểm, nonce, site, audience và eventId. Xác thực trước phân tích, từ chối hết hạn và sai chữ ký. Lặp cùng sự kiện hợp lệ chỉ trả biên nhận cũ | F | Kiểm chữ ký, nonce, hết hạn và replay. Chưa có audience đa site hoặc webhook thật | IN PROGRESS |
+| SEC10 | Giới hạn tải | Hạn mức theo site, actor và loại lệnh. Hạn chế kích thước, số stream, thời gian chờ và lượng tác vụ tồn | G+W | Giới hạn kích thước, timeout, một lệnh mở. Thiếu tải theo actor | IN PROGRESS |
+| SEC11 | Dữ liệu cá nhân | Giảm thiểu trường, che log, tách bản sao, mã hóa truyền và lưu, hạn truy cập. Chưa xác định quyền xử lý thì không nhập | G+R | DTO whitelist và dữ liệu mẫu. Chưa đánh giá mã hóa lưu trữ, phân loại và xóa toàn bộ | IN PROGRESS |
+| SEC12 | Media | Kiểm byte thật, kích thước sau giải mã, loại tệp, xóa metadata không cần thiết ở bản công khai, kiểm quyền phục vụ theo tenant | B+F | Giới hạn đường dẫn và WebP, kiểm hash. Chưa có kiểm metadata và kích thước sau giải mã | IN PROGRESS |
+| SEC13 | Audit | Mã liên hệ, actor kỹ thuật, người duyệt, phiên bản, loại việc, kết quả và thời gian. Không ghi cookie, body hoặc dữ liệu nhận dạng | G+W | Audit preview, duyệt, điều khiển, ACK. Cần rà chuỗi đối chiếu từng event | IN PROGRESS |
+| SEC14 | AI | Giới hạn công cụ, lọc tri thức theo audience và shop. Không đưa dữ liệu tenant khác, nội dung riêng hoặc credential vào prompt | R | Từ chối công cụ ngoài allowlist, tenant bound. Thiếu test rò giữa hai chat | IN PROGRESS |
+| SEC15 | Chuỗi phụ thuộc | Xác minh lại các phát hiện B/13,32–33, rà lockfile và giấy phép trước đóng gói, ghi ngoại lệ có người chịu trách nhiệm | Ch.32 | Chưa có nguồn cảnh báo đã cập nhật ngoại tuyến và rà giấy phép. Không truy cập dịch vụ ngoài | BLOCKED |
+
+<a id="lab42"></a>
+
+## Chương 42. Hiệu năng và rollback
+
+Đo H cuối ở perf-1797245356449.json trên cùng máy. Hai Express cùng mã, một bên độc lập với SQLite mới và một bên đăng ký ở READ_ONLY. So tên, giá, tồn trước khi đo, khởi động nóng 12 lượt mỗi bên, sau đó đo tuần tự. Mỗi phép SSE gồm tạo hội thoại và yêu cầu gặp người, kiểm sự kiện kết thúc của F. Không gọi Groq. Số mẫu SSE nhỏ, p95 và p99 trùng cực đại.
+
+| Đường đọc | n | p50 ms | p95 ms | p99 ms | lượt/s | lỗi |
+|---|---:|---:|---:|---:|---:|---:|
+| Danh mục trực tiếp | 150 | 15,32 | 17,25 | 18,57 | 74,47 | 0 |
+| Danh mục F đã liên kết | 150 | 15,32 | 17,33 | 18,74 | 74,70 | 0 |
+| SSE trực tiếp | 5 | 31,56 | 56,99 | 56,99 | 30,91 | 0 |
+| SSE F đã liên kết | 5 | 31,15 | 55,02 | 55,02 | 31,39 | 0 |
+
+RAM working set cuối của F trực tiếp 82.718.720 byte và F liên kết 84.140.032 byte. CPU tích lũy tăng tương ứng 0,094 và 0,172 giây trong cửa sổ đo. Lượt trước perf-1797244976987.json có p95 danh mục 6,31 so với 19,09 ms. Dao động lớn giữa các lượt, chưa kết luận tương đương. Đây là chi phí đường đọc storefront khi có đăng ký, chưa đo tải đồng thời, phân vị qua adapter, CPU worker, backlog hay trễ đồng bộ dưới tải. Không đặt ngưỡng nghiệm thu.
+
+**Phục hồi đã thực hiện**. B0 sao lưu SQLite theo thư viện F và phục hồi sang đích mới, so hash tệp WebP, mở lại F độc lập và kiểm catalog. PG trước tích hợp phục hồi 94 bảng trong phạm vi backup và 10 tài sản, kiểm 2/4/4 sản phẩm cùng mỗi shop 1 đơn ở bep/moc/nep. Không suy rộng thành phục hồi đủ 107 bảng. B đã xác minh ghi nội dung, sửa ngược, trả quyền, đối chiếu mọi trường trừ revision. Bản sao riêng sau đó pause, revoke và detach. N chặn lệnh cũ và F vẫn đọc đúng sản phẩm. R dùng rollback transaction cho giao dịch chưa commit. Chưa có diễn tập chuyển giao đơn đã commit, chưa có RPO, RTO hay reverse delta tiền và tồn. Vì vậy giữ M3 đóng.
+
+<a id="lab43"></a>
+
+## Chương 43. Hướng dẫn chạy thử
+
+### Khởi động và dừng
+
+Dùng PowerShell trên máy hiện tại, Node 24 và npm 11. Bản sao đã có dependency và đã build. Bắt đầu với start. Nếu thay mã hoặc khởi tạo lại bản sao riêng, khi đang dừng chạy `npm.cmd run integration:build` từ N. Launcher clone cục bộ nếu chưa có thư mục, khi thiếu node_modules dùng npm ci offline từ cache. Nếu cache thiếu, dừng để chuẩn bị gói cục bộ, không tự tải ngoài. Giữ cả hai repository đúng vị trí.
+
+```powershell
+Set-Location D:\Atelier-Next
+npm.cmd run integration:start
+```
+
+Chờ LAB READY, giữ cửa sổ này. Trong PowerShell khác tại cùng thư mục, kiểm tra bằng `npm.cmd run integration:health`. Khi dùng xong chạy `npm.cmd run integration:stop` rồi chờ cửa sổ đầu xác nhận đã dừng. Nếu cần lưu log phiên, chuyển hướng stdout và stderr vào tệp mới riêng trong .atelier/integration-lab. Không chia sẻ file cấu hình hoặc log thô. Không dùng launcher trial để thử kết nối.
+
+| Vai trò | Địa chỉ | Cách dùng |
+|---|---|---|
+| Khách F | http://fashion-lab.localhost:3801/shop | Xem ảnh, tìm mẫu, thử giỏ và chat F |
+| Platform | http://admin-lab.localhost:3800/admin | Đăng nhập admin, chọn Website, tìm Atelier-Fashion |
+| Duyệt độc lập | http://admin-lab.localhost:3800/admin | Dùng reviewer trong hồ sơ trình duyệt khác nếu chưa liên kết |
+| Chủ shop | http://shop-lab.localhost:3800/owner | Đăng nhập owner, làm mới panel sau khi quyền đổi |
+| Nhân viên | http://shop-lab.localhost:3800/staff | Đăng nhập staff trong hồ sơ khác, kiểm chỉ đọc |
+
+Mở tệp riêng `.atelier\integration-lab\next\.atelier\bridge\lab-accounts.json` bằng trình soạn thảo cục bộ, chọn mục tương ứng để lấy thông tin đăng nhập. Không dán vào chat, ảnh hoặc Git. fashion dành cho trang quản trị gốc của bản sao F. Chủ động dùng tài khoản khác nhau giữa các trình duyệt.
+
+1. M0 mở trang Fashion và ghi lại tên thương hiệu, mã mẫu, giá và ảnh bìa. Không cần tạo đơn.
+2. M1 khi đã READ_ONLY, bấm Đối chiếu lại. Đếm 6 sản phẩm, 18 biến thể. Với một cụm hoàn toàn mới, chọn Tiếp nhận website đã tồn tại, Kiểm tra và xem trước. Reviewer so nguồn, hash, ảnh, tích xác nhận và duyệt trong 15 phút. Không làm lại trên cụm đã có liên kết.
+3. Thử M2 giới hạn. Admin chọn Chuyển nội dung sang Next, xác nhận và chờ ACTIVE. Owner làm mới, sửa tên hoặc mô tả, ghi lại giá trị ban đầu. Chờ ACK, tải lại F, kiểm tên, SKU, ảnh, giá và tồn. Staff không có nút sửa. Nếu có UNKNOWN, dùng Tra biên nhận và khôi phục lệnh nội dung. Nếu DEAD hoặc chưa khớp, dừng ghi, giữ nguyên cả hai DB và log.
+4. Trả lại nội dung ban đầu ở Owner rồi chọn Trả nội dung về Fashion ở Admin. Kiểm READ_ONLY trước khi thử Tạm dừng và Tiếp tục. **Thu hồi và Tách có hiệu lực bền, chỉ thử trên bản sao dùng riêng cho tách**. Khởi động lại không xóa thu hồi.
+5. M3 và M4 chưa có nút chuyển quyền. Khi lab ở READ_ONLY, người kiểm kỹ thuật có thể dùng lệnh R ở chương 40 trên dữ liệu mẫu trống của Next. Không chạy nếu đã có dữ liệu nghiệp vụ khác. Công cụ D chạy từ .atelier/integration-lab/next bằng `node scripts/integration/batch.mjs dry`. Đối số stage nạp vùng chờ, interrupt chỉ thử trên lô mới, undo chỉ đánh dấu lô đã xác minh là hoàn tác. Không can thiệp lô đã hoàn tác.
+
+Kiểm tra sau khôi phục bằng cách mở lại URL F, so giá trị ban đầu, kiểm phiên quyền, ID site, số lệnh mở, số lượng và chứng từ. Nếu cần phục hồi vật lý, dừng cụm, bảo quản bản lỗi, khôi phục vào đích trống riêng, kiểm SHA và delta, không thay thư mục đang dùng.
+
+<a id="lab44"></a>
+
+## Chương 44. Công việc còn lại
+
+| Mốc | Bằng chứng hiện có | Điều kiện còn thiếu |
+|---|---|---|
+| M0 | Hai bản sao, backup, hồi quy web, kiểm độc lập | Chưa kiểm native và thiết bị hỗ trợ |
+| M1 | Kết nối đọc, so snapshot, tạm dừng và tách đã kiểm trên fixture | D09 và phê duyệt riêng cho nguồn thật |
+| M2 | Diễn tập giới hạn trường nội dung và trả quyền, không mở toàn miền | Vòng đời tạo mẫu, duyệt, công bố, ảnh màu, biến thể, kiểm mọi writer và cache |
+| M3 | Chỉ thử service N trong transaction hủy | Cổng M2, giỏ guest, quote, trọn cụm tiền, xử lý đơn mở cũ và trả muộn, đối soát và reverse delta |
+| M4 | Tám workflow Mock kiểm độc lập | Cổng M3, thẻ và SSE từ SPA, Staff, quota cạnh tranh và hợp nhất báo cáo theo kỳ |
+
+T36, T50 và T56 chờ phụ thuộc kỹ thuật và nghiệp vụ. T69 chờ người dùng. D09 giữ ngoài T, không ngăn phát triển độc lập. Duyệt riêng quyền nguồn, phạm vi dữ liệu, chứng cứ backup, người phê duyệt, tiêu chí vận hành, mục tiêu phục hồi và chuyển quyền từng miền trước bất kỳ kết nối thật nào. Chưa cấp phép cho dịch vụ ngoài, DNS, dữ liệu cá nhân, chi phí, sandbox, live, phát hành hoặc triển khai công khai.
+
+Khi phản hồi T70, gửi vai trò, URL không có token, mốc, bước thực hiện, mong đợi, thực tế, mức ảnh hưởng và ảnh đã che dữ liệu. Phân loại lỗi, bổ sung, giao diện, nghiệp vụ, giữ, loại bỏ hoặc cải thiện AI. Không cần gửi mật khẩu. Chưa có kết quả nghiệm thu của người dùng.
+
+<a id="lab45"></a>
+
+## Chương 45. Nhật ký triển khai và chỉnh sửa
+
+**14/12/2026**. F từ d480e1f qua 6534811 tới 2d2ad18. N từ 155dbf5 qua 5720df5 tới cd26e0a. Commit hồ sơ xem git log -1 khi bàn giao. Các ID kiểm thử và kết quả theo phiên trong JSON bằng chứng. Không thay đổi version sản phẩm.
+
+- B0 gặp ràng buộc đường dẫn PG thử. Đã dùng thư mục test-restore riêng. SPA ở thư mục ẩn từng không trả index cho deep link, đã cố định root của sendFile và kiểm lại Chrome.
+- Trong RF, lần regression-chrome.log đạt 75/79. SQLite bị khóa khi dọn dữ liệu phân trang. Các mẫu BROWSERPAGE còn trong lần chạy có lỗi giỏ AI, checkout và tenancy. Đặt timeout SQLite và dọn fixture trong một transaction BEGIN IMMEDIATE tại tests/pagination-ui.spec.ts. Không hạ assertion. Lượt mới trên DB trống 79/79.
+- Khi khởi động lại bản sao sau thay đổi trigger, SQLite chưa biết lab_applying. Đã đăng ký mặc định đóng trước DDL trên DB có lab_writer, không thử chèn shopName khi đã có. Kiểm khởi động khi khóa, kiểm lại 166 Node, mở lại bản sao, trả quyền và tách thành công. Bản sao có cả cấu hình riêng nằm trong vùng runtime bị bỏ qua bởi Git. Không phân phối thư mục này.
+- Workflow Marketing bị từ chối đúng theo Business. Đã kiểm thêm Professional tạm trong transaction rồi rollback và chạy lại Business. Không nới quyền mặc định.
+- Đã kiểm lại A từ đầu trên clean/withdraw/.atelier/integration-lab/checks-1797245409877/checks.json với SHA danh mục 3a4d741a1243ae15456a751d3165fad15db155626436dfdea4e3aa5310e4518f và B tại checks-1797245418008. Chạy lại lab chính sau sửa, kiểm READ_ONLY, staging, health và dừng. Ba cụm đều đã dừng. Chưa nhận phản hồi của chủ nền tảng. Bước tiếp theo là kiểm trải nghiệm chương 43 và đóng các khoảng trống M2 trước mọi chuyển giao cụm giao dịch.
+
+**Chưa tiếp nhận shop thật khi D09 chưa được xác nhận. Chưa chuyển dữ liệu thật. Không tự phát hành.**

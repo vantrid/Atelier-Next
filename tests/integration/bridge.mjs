@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from '@playwright/test';
-import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {readFileSync,mkdirSync,writeFileSync,realpathSync} from 'node:fs';
 import {createHash,randomUUID} from 'node:crypto';
 import {join,resolve} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -14,6 +14,8 @@ const evidence={build:JSON.parse(readFileSync(join(root,'build.json'))).sum,chec
 const mark=(check,detail)=>{evidence.checks.push({check,detail});writeFileSync(join(out,'checks.json'),JSON.stringify(evidence,null,2));console.log(check)};
 console.log(out);
 const mode=process.argv[2]||'read';
+const withdraw=process.argv.includes('withdraw');
+if(withdraw)assert(realpathSync(root).endsWith('integration-lab\\withdraw\\.atelier\\integration-lab'));
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',args:['--no-proxy-server']});
 const contexts=[];
@@ -69,6 +71,9 @@ try{
  const source={host:'fashion-lab.localhost',source:'fashion-fixture',prefix:'/',driver:'fashion-v1'};
  let v=await admin.api('admin');
  if(!v.site){
+  await admin.api('preview',{...source,prefix:'/wrong'},400);
+  await admin.api('preview',{...source,driver:'unknown'},400);
+  await admin.api('preview',{...source,source:'wrong'},400);
   await admin.api('preview',{...source,host:'other.localhost'},400);
   const p=(await admin.api('preview',source)).pending;
   const decision={id:p.id,digest:p.digest};
@@ -76,6 +81,7 @@ try{
   await review.api('approve',{...decision,digest:'0'.repeat(64)},409);
   v=await review.api('approve',decision);
   assert.equal((await review.api('approve',decision)).site,v.site);
+  await admin.api('preview',source,409);
   mark('IT01.preview+approve+replay',p.digest);
  }
  async function control(action){
@@ -203,4 +209,17 @@ try{
  }
  assert.deepEqual(await demos(),beforeDemos);
  mark('IT24.demo-hashes',beforeDemos);
+ if(withdraw){
+  await control('pause');
+  await control('revoke');
+  assert.equal(v.state,'REVOKED');
+  await admin.api('control',{action:'resume',epoch:v.epoch,digest:v.digest},409);
+  await control('detach');
+  assert.equal(v.state,'DETACHED');
+  assert.deepEqual(await owner.api('shop'),{state:'DETACHED'});
+  await owner.api('content',body(),409);
+  assert.deepEqual((await catalog()).map(({revision,...q})=>q),original.map(({revision,...q})=>q));
+  assert.deepEqual(await demos(),beforeDemos);
+  mark('IT22.content.detach',v.state);
+ }
 }finally{await database.end();await browser.close()}

@@ -6,7 +6,8 @@ import {fileURLToPath} from 'node:url';
 import environment from './integration/environment.mjs';
 
 const root=realpathSync(fileURLToPath(new URL('../',import.meta.url)));
-const lab=join(root,'.atelier','integration-lab');
+const base=join(root,'.atelier','integration-lab');
+const lab=process.argv.includes('--rehearse')?join(base,'m2','.atelier','integration-lab'):base;
 const next=join(lab,'next'),fashion=join(lab,'fashion');
 const mode=process.argv[2];
 const env=environment();
@@ -26,7 +27,13 @@ if(mode==='stop'){
  if(session?.running)writeFileSync(join(lab,'stop.request'),session.run);
  console.log(session?.running?'Đã yêu cầu dừng. Chờ launcher xác nhận.':'Không có phiên chạy.');
 }else if(mode==='health'){
- console.log(session?.running?'Đang chạy':'Đã dừng');
+ if(!session?.running)throw Error('Lab này chưa chạy.');
+ const processes=[session.worker,session.server,session.web,session.fashion];
+ for(const pid of processes){
+  if(!Number.isSafeInteger(pid)||pid<=0)throw Error('Không xác minh được tiến trình. Khởi động lại lab.');
+  process.kill(pid,0);
+ }
+ console.log('Đang chạy · API, worker, Web và Fashion');
  for(const [port,path] of [[4380,'/health'],[3800,'/healthz'],[3801,'/api/health']]){
   const status=await fetch('http://127.0.0.1:'+port+path,{signal:AbortSignal.timeout(2000)}).then(r=>r.status).catch(()=>0);
   console.log(port,status||'offline');

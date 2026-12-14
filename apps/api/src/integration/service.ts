@@ -17,7 +17,8 @@ export async function status(db:Tx){
   count(*) FILTER (WHERE state='DEAD')::int failed,count(*) FILTER (WHERE state='UNKNOWN')::int unknown,
   coalesce(max(extract(epoch from now()-created_at)) FILTER (WHERE state!='ACK'),0)::int lag
   FROM integration_deliveries`);
- return {...l,scopes,deliveries,history,metrics};
+ const blocked=await one(db,"SELECT event_id AS id,payload FROM integration_deliveries WHERE state='DEAD' AND last_error='AUTHORITY' AND payload->>'type' IN ('STUDIO','EDIT','BRAND')");
+ return {...l,scopes,deliveries,history,metrics,blocked};
 }
 export async function sync(db:Tx,l:Link) {
  const {data,digest}=await readSnapshot();
@@ -49,7 +50,7 @@ export async function approve(db:Tx,actor:string,id:string,digest:string){
  await db.query('UPDATE integration_runs SET approved_at=now() WHERE id=$1',[id]);
  return status(db);
 }
-export async function enqueue(db:Tx,l:Link,type:'LOCK'|'RELEASE'|'EDIT'|'BRAND',body:Record<string,unknown>={}){
+export async function enqueue(db:Tx,l:Link,type:'LOCK'|'RELEASE'|'EDIT'|'BRAND'|'STUDIO',body:Record<string,unknown>,actor:{id:string;proof:string}){
  const transfer=type==='LOCK'||type==='RELEASE';
  const seq=l.watermark+1,epoch=l.epoch+Number(transfer),id=randomUUID();
  if(await one(db,"SELECT 1 FROM integration_deliveries WHERE state<>'ACK'"))throw conflict('Đang có lệnh chưa xác nhận.');
@@ -58,7 +59,7 @@ export async function enqueue(db:Tx,l:Link,type:'LOCK'|'RELEASE'|'EDIT'|'BRAND',
   await db.query("UPDATE site_links SET state='TRANSFERRING'");
  }
  const event={...body,type,id,seq,epoch};
- await db.query('INSERT INTO integration_deliveries(tenant_id,site_id,event_id,seq,epoch,payload) VALUES(current_tenant(),$1,$2,$3,$4,$5)',[l.site,id,seq,epoch,event]);
+ await db.query('INSERT INTO integration_deliveries(tenant_id,site_id,event_id,seq,epoch,payload,principal,session_proof) VALUES(current_tenant(),$1,$2,$3,$4,$5,$6,$7)',[l.site,id,seq,epoch,event,actor.id,actor.proof]);
 }
 export async function tick(pool:Database){
  if(!process.env.ATELIER_LAB_TENANT)return;
@@ -72,7 +73,22 @@ export async function tick(pool:Database){
   let failure:string|undefined;
   let checked:Awaited<ReturnType<typeof readSnapshot>>|undefined;
   try{
-   const ack=JSON.parse(await transport({action:'deliver',event:p}));
+   const transfer=['LOCK','RELEASE'].includes(p.type);
+   const sessions=await db.query(transfer?
+    "SELECT s.digest FROM platform_sessions s JOIN platform_users u ON u.id=s.user_id WHERE u.id=$1 AND u.active AND s.expires_at>now() AND s.host='admin-lab.localhost'":
+    "SELECT s.digest FROM shop_sessions s JOIN shop_users u ON u.tenant_id=s.tenant_id AND u.id=s.user_id WHERE u.id=$1 AND u.active AND u.role='OWNER' AND s.expires_at>now() AND s.host='shop-lab.localhost'",[e.principal]);
+   const valid=sessions.rows.some(row=>hash(row.digest)===e.session_proof);
+   // A lost ACK can be settled after logout. A revoked session cannot issue a new mutation.
+   let ack;
+   if(!valid){
+    const result=JSON.parse(await transport({action:'receipt',id:p.id}));
+    if(result.receipt?.hash!==hash(JSON.stringify({action:'deliver',event:p}))){
+     await db.query("UPDATE integration_deliveries SET state='DEAD',last_error='AUTHORITY' WHERE event_id=$1",[p.id]);
+     await audit(db,null,l.site,'integration.authority_blocked',randomUUID());
+     return;
+    }
+    ack={ack:result.receipt.seq};
+   }else ack=JSON.parse(await transport({action:'deliver',event:p}));
    if(ack.ack!==l.watermark+1||ack.ack!==p.seq)failure=ack.error||'GAP';
    if(!failure){
     checked=await readSnapshot();
@@ -80,6 +96,14 @@ export async function tick(pool:Database){
     if(data.epoch!==p.epoch||data.seq!==p.seq||Boolean(data.locked)!==(p.type!=='RELEASE'))failure='FENCE';
     if(p.type==='EDIT'&&!data.items.some(i=>i.id===p.product&&i.name===p.name&&i.description===p.description&&i.category===p.category&&
        (!p.sku||i.sku===p.sku)&&(!p.alt||i.album.some(a=>a.cover&&a.alt===p.alt))))failure='MAPPING';
+    if(p.type==='STUDIO'){
+     const c=p.change,studio=data.studio;
+     const has=data.items.some(x=>x.id===c.id);
+     if(!studio||(c.op==='PUBLISH'||c.op==='RESTORE')&&!has||c.op==='ARCHIVE'&&has||
+       c.op==='DRAFT'&&!studio.drafts.some(x=>x.design.id===c.design.id)||
+       c.op==='GROUPS'&&JSON.stringify(studio.groups)!==JSON.stringify(c.groups)||
+       c.op==='PROFILE'&&studio.profile.tagline!==c.profile.tagline)failure='MAPPING';
+    }
     if(p.type==='BRAND'&&data.brand!==p.brand)failure='MAPPING';
    }
   }catch{failure='OFFLINE'}
@@ -92,8 +116,9 @@ export async function tick(pool:Database){
    return;
   }
   const {data,digest}=checked!;
+  if(p.type==='STUDIO')await mapSnapshot(db,l.site,data);
   await db.query('INSERT INTO integration_inbox(tenant_id,site_id,event_id,digest) VALUES(current_tenant(),$1,$2,$3)',[l.site,p.id,hash(JSON.stringify(p))]);
-  await db.query("UPDATE integration_deliveries SET state='ACK',attempts=attempts+1,last_error=null WHERE event_id=$1",[p.id]);
+  await db.query("UPDATE integration_deliveries SET state='ACK',session_proof=null,principal=null,acknowledged_at=clock_timestamp(),attempts=attempts+1,last_error=null WHERE event_id=$1",[p.id]);
   await db.query('UPDATE site_links SET epoch=$1,watermark=$2,snapshot=$3,digest=$4,state=$5,synced_at=now()',[p.epoch,p.seq,data,digest,p.type==='RELEASE'?'READ_ONLY':'ACTIVE']);
   await db.query("UPDATE integration_scopes SET epoch=$1,authority=$2 WHERE domain='content'",[p.epoch,p.type==='RELEASE'?'FASHION':'NEXT']);
   await audit(db,null,l.site,'integration.ack_'+p.type.toLowerCase(),randomUUID());

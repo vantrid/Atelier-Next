@@ -2,14 +2,15 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { call, message, money, time } from '@/lib/browser';
+import {FashionStudio,type Studio} from './fashion-studio';
 import styles from './fashion-bridge.module.css';
 
 const origin='http://fashion-lab.localhost:3801';
 const source={host:'fashion-lab.localhost',source:'fashion-fixture',prefix:'/',driver:'fashion-v1'};
 type Item={id:string;name:string;category:string;sku:string;price:number;description:string;
- variants:{id:string;size:string;color:string;stock:number}[];album:{file:{url:string};alt:string;cover:boolean}[]};
-type Snapshot={items:Item[];brand:string};
-type View={state:string;site?:string;tenant?:string;epoch:number;digest:string;watermark:number;synced:string;
+ variants:{id:string;size:string;color:string;stock:number}[];album:{file:{url:string};color:string|null;alt:string;cover:boolean}[]};
+type Snapshot={items:Item[];brand:string;studio?:Studio};
+type View={blocked?:{id:string;payload:unknown};state:string;site?:string;tenant?:string;epoch:number;digest:string;watermark:number;synced:string;
  snapshot?:Snapshot;pending?:{id:string;digest:string;reviewer:boolean;data:Snapshot};
  metrics?:{lag:number;unknown:number;pending:number;failed:number};
  deliveries?:{state:string;seq:number;last_error:string}[];history?:{event:string;created_at:string}[]};
@@ -73,7 +74,11 @@ export function FashionBridge({role}:{role:'admin'|'OWNER'|'STAFF'}){
     e.preventDefault();void run('brand',{brand:new FormData(e.currentTarget).get('brand'),epoch:view.epoch,digest:view.digest});
    }}><label>Tên cửa hàng<input name="brand" required minLength={2} maxLength={40} defaultValue={view.snapshot.brand}/></label>
    <button className="button" disabled={processing||busy}>Xác nhận đổi tên mẫu</button></form>}
-   <p>Chỉ chỉnh tên cửa hàng, tên mẫu, SKU mẫu, nhóm, mô tả và văn bản thay thế ảnh bìa. Biến thể và ảnh gốc giữ tại Fashion.</p>
+   <p>Quyền hiện tại · {view.state==='ACTIVE'?'Next quản lý nội dung':'Fashion quản lý nội dung'}. Giá, kho và đơn hàng được khóa tại Next đến khi hoàn tất kiểm định.</p>
+   {role==='OWNER'&&view.state==='ACTIVE'&&view.snapshot.studio&&<FashionStudio key={view.digest}
+     data={view.snapshot.studio} items={view.snapshot.items} digest={view.digest} epoch={view.epoch} locked={busy||processing}
+     submit={change=>void run('studio',{digest:view.digest,epoch:view.epoch,change})}/>}
+   {admin&&!!view.snapshot.studio?.drafts.length&&<p role="status">Cần xử lý hết bản nháp trước khi trả quyền nội dung.</p>}
   </div>}
   {metrics&&view&&<>
    <div className={styles.stats}>{[['Chờ xử lý',metrics.pending],['Lỗi',metrics.failed],['Chưa rõ',metrics.unknown],['Độ trễ',metrics.lag+' s']].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
@@ -82,7 +87,12 @@ export function FashionBridge({role}:{role:'admin'|'OWNER'|'STAFF'}){
    <p>Giá, tồn, đơn, thanh toán và AI vẫn thuộc Fashion. {role==='STAFF'&&'Nhân viên chỉ được xem danh mục.'}</p>
    {admin&&<div className={styles.line}>{(choices[view.state]??[]).map(a=><button className="button secondary" disabled={busy||processing} key={a}
     onClick={()=>a==='sync'?void run('control',{action:a,digest:view.digest,epoch:view.epoch}):ask(a)}>{actions[a]}</button>)}</div>}
-   {admin&&metrics.unknown>0&&<button className="button" disabled={busy} onClick={()=>ask('recover')}>{actions.recover}</button>}
+   {role==='OWNER'&&view.blocked&&<div role="alert">
+    <h3>Lệnh dừng do phiên cũ đã hết quyền</h3>
+    <pre style={{whiteSpace:'pre-wrap'}}>{JSON.stringify(view.blocked.payload,null,2)}</pre>
+    <button className="button" disabled={busy} onClick={()=>{if(window.confirm('Duyệt lại đúng lệnh trên để Admin đối soát?'))void run('reconfirm',{id:view.blocked?.id,digest:view.digest})}}>Duyệt lại lệnh</button>
+   </div>}
+   {admin&&(metrics.unknown>0||metrics.failed>0)&&<button className="button" disabled={busy} onClick={()=>ask('recover')}>{actions.recover}</button>}
    {action&&<div className={styles.box} role="group" aria-label="Xác nhận thay đổi">
     <p>{actions[action]} cho site mẫu này? {(action==='detach'||action==='revoke')&&'Không thể liên kết lại trong cùng phiên dữ liệu.'}</p>
     <button className="button" disabled={busy} onClick={()=>void run('control',{action,digest:view.digest,epoch:view.epoch})}>Xác nhận</button>{' '}
@@ -106,7 +116,7 @@ export function FashionBridge({role}:{role:'admin'|'OWNER'|'STAFF'}){
      <label>Tên sản phẩm<input name="name" defaultValue={p.name} required minLength={2} maxLength={120}/></label>
      <label>SKU mẫu<input name="sku" required minLength={2} maxLength={40} defaultValue={p.sku}/></label>
      <label>Mô tả ảnh bìa<input name="alt" required minLength={1} maxLength={200} defaultValue={p.album.find(a=>a.cover)?.alt}/></label>
-     <label>Nhóm<select name="category" defaultValue={p.category}>{['Áo','Áo khoác','Quần','Đầm','Phụ kiện'].map(c=><option key={c}>{c}</option>)}</select></label>
+     <label>Nhóm<select name="category" defaultValue={p.category}>{(view?.snapshot?.studio?.groups??['Áo','Áo khoác','Quần','Đầm','Phụ kiện']).map(c=><option key={c}>{c}</option>)}</select></label>
      <label>Mô tả<textarea name="description" defaultValue={p.description} maxLength={2000}/></label>
      <button className="button" disabled={busy}>Xác nhận cập nhật trên Fashion</button>
      <button type="button" className="button secondary" onClick={()=>edit('')}>Hủy</button>

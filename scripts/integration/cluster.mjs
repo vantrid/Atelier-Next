@@ -19,7 +19,7 @@ const source=join(fashion,'work/bridge/shop.sqlite');
 for(const path of [join(fashion,'work'),resolve(source,'..'),source,resolve(source,'../uploads'),storage])
  if(existsSync(path))assert.equal(realpathSync(path),path);
 const session=join(lab,'session.json'),stop=join(lab,'stop.request'),run=randomUUID();
-const record=running=>writeFileSync(session,JSON.stringify({run,running}));
+const record=running=>writeFileSync(session,JSON.stringify({run,running,server:children[0]?.pid,worker:children[1]?.pid,web:children[2]?.pid,fashion:children[3]?.pid}));
 for(const port of [3800,3801,4380,55480]){
  const ping=createServer();
  await new Promise((ok,no)=>ping.once('error',no).listen(port,'127.0.0.1',()=>ping.close(ok)));
@@ -41,7 +41,7 @@ async function wait(port,path){
 async function setup(db,accounts){
  await db.query('BEGIN');
  try{
-  for(const name of ['integration/022_fashion_fixture.sql','integration/023_staging.sql']){
+  for(const name of ['integration/022_fashion_fixture.sql','integration/023_staging.sql','integration/024_delivery_authority.sql']){
   const ddl=readFileSync('db/'+name,'utf8').replaceAll('\r\n','\n');
   const sha=createHash('sha256').update(ddl).digest('hex');
   const applied=(await db.query('SELECT sha256 FROM atelier_migrations WHERE name=$1',[name])).rows[0];
@@ -96,6 +96,7 @@ try{
  launch(fashion,'server/index.mjs',[],{...env,NODE_ENV:'test',AI_TEST_PROVIDER:'fixture',HOST:'127.0.0.1',PORT:'3801',FASHION_LAB_KEY:key,
  DB_PATH:source,ADMIN_EMAIL:accounts.fashion.email,ADMIN_PASSWORD:accounts.fashion.password});
  await wait(3801,'/api/health');
+ record(true);
  console.log('LAB READY · Chỉ dùng dữ liệu mẫu. Tài khoản trong '+accountsPath);
  console.log('http://admin-lab.localhost:3800/admin   http://shop-lab.localhost:3800/owner   http://shop-lab.localhost:3800/staff   http://fashion-lab.localhost:3801/shop');
  while(!exit&&!(existsSync(stop)&&readFileSync(stop,'utf8')===run))await delay(450);

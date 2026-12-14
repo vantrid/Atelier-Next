@@ -39,7 +39,7 @@ async function handler(req: NextRequest, args: Args) {
     if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
       return fail(415,'JSON_REQUIRED','Yêu cầu cần định dạng JSON.');
     }
-    const upload=path==='commerce/manage/media'||/^(?:platform\/)?saas\/support(?:\/[a-f0-9-]{36}\/reply)?$/.test(path);
+    const upload=path==='integration/asset'||path==='commerce/manage/media'||/^(?:platform\/)?saas\/support(?:\/[a-f0-9-]{36}\/reply)?$/.test(path);
     const input = await boundedBody(req,upload?1_520_000:MAX_BODY);
     if (input === null) return fail(413,'PAYLOAD_LIMIT','Dữ liệu gửi lên quá lớn.');
     try { JSON.parse(input); }

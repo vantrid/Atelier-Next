@@ -4,21 +4,37 @@ import { Failure,conflict,missing } from '../errors.js';
 import { bindTenant,type Tx } from '../db.js';
 
 export const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
-export const categories=z.enum(['Áo','Áo khoác','Quần','Đầm','Phụ kiện']);
+export const categories=z.string().trim().min(1).max(40);
+const asset=z.string().regex(/^\/(?:products\/demo\/[a-z0-9-]+|api\/lab-images\/[a-f0-9]{64})\.webp$/);
+const sku=categories.min(2);
+const design=z.object({
+ id:z.uuid(),name:z.string().trim().min(2).max(120),sku,description:z.string().max(2000),category:categories,
+ variants:z.array(z.object({id:z.uuid(),sku:categories,color:categories.max(30),size:categories.max(20)}).strict()).min(1).max(30),
+ photos:z.array(z.object({url:asset,color:categories.max(30).nullable(),alt:z.string().trim().min(1).max(200)}).strict()).min(1).max(12)
+}).strict();
+const profile=z.object({logo:z.union([z.literal(''),asset]),tagline:z.string().max(140),about:z.string().max(500),contact:z.string().max(120),showContact:z.boolean()}).strict();
+const groups=z.array(categories).min(1).max(20);
+export const command=z.discriminatedUnion('op',[
+ z.object({op:z.literal('PROFILE'),profile}).strict(),z.object({op:z.literal('GROUPS'),groups}).strict(),
+ z.object({op:z.literal('DRAFT'),design}).strict(),z.object({op:z.enum(['DISCARD','PUBLISH','ARCHIVE','RESTORE']),id:z.uuid()}).strict()
+]);
+const studio=z.object({profile,groups,archived:z.array(z.object({id:z.uuid(),name:z.string(),sku:z.string()}).strict()),
+ drafts:z.array(z.object({design,epoch:z.int(),revision:z.int(),version:z.uuid(),
+ offer:z.object({price:z.int().nullable(),lines:z.array(z.object({id:z.uuid(),stock:z.int().nonnegative()}).strict())}).strict().nullable()}).strict())}).strict();
 const media=z.object({
- url:z.string().regex(/^\/products\/demo\/[a-z0-9-]+\.webp$/),
+ url:asset,
  sha:z.string().regex(/^[0-9a-f]{64}$/),bytes:z.int().min(1).max(5242880),mime:z.literal('image/webp')
 }).strict();
 const item=z.object({
  id:z.uuid(),sku:z.string().trim().min(2).max(40),name:z.string().min(2).max(120),description:z.string().max(2000),
  category:categories,revision:z.int().positive(),price:z.int().min(1000).max(100000000),
- variants:z.array(z.object({id:z.uuid(),color:z.string().min(1).max(30),size:z.string().min(1).max(20),stock:z.int().min(0).max(100000)}).strict()).min(1).max(30),
+ variants:z.array(z.object({id:z.uuid(),sku:categories.optional(),color:z.string().min(1).max(30),size:z.string().min(1).max(20),stock:z.int().min(0).max(100000)}).strict()).min(1).max(30),
  album:z.array(z.object({file:media,thumbnail:media,color:z.string().nullable(),alt:z.string(),position:z.int().nonnegative(),cover:z.boolean()}).strict()).min(1).max(30)
 }).strict();
 export const catalog=z.object({
  source:z.literal('fashion-fixture'),host:z.literal('fashion-lab.localhost'),prefix:z.literal('/'),version:z.literal(1),brand:z.string().min(2).max(40),
  epoch:z.int().nonnegative(),seq:z.int().nonnegative(),locked:z.union([z.literal(0),z.literal(1)]),
- items:z.array(item).min(1).max(500)
+ studio:studio.optional(),items:z.array(item).max(500)
 }).strict().superRefine(({items},ctx)=>{
  const keys=new Set<string>();
  const unique=(key:string)=>{if(keys.has(key))ctx.addIssue({code:'custom',message:'DUPLICATE'});keys.add(key)};

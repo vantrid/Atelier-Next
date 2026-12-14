@@ -1,12 +1,13 @@
 import {Body,Controller,Get,Post,Req} from '@nestjs/common';
 import type {Request} from 'express';
 import {z} from 'zod';
-import {Access,must,requestId} from '../auth.js';
+import {Access,must,requestId,sessionDigest} from '../auth.js';
 import {audit,one,type Tx} from '../db.js';
 import {conflict,denied,missing,parse} from '../errors.js';
-import {bindLab,categories,hash,labId,readSnapshot,transport} from './driver.js';
+import {bindLab,categories,command,hash,labId,readSnapshot,transport} from './driver.js';
 import {approve,enqueue,link,preview,status,sync} from './service.js';
 
+const principal=(req:Request,id:string)=>({id,proof:hash(sessionDigest(req)!)});
 const digest=z.string().regex(/^[a-f0-9]{64}$/);
 const source=z.object({source:z.literal('fashion-fixture'),host:z.literal('fashion-lab.localhost'),prefix:z.literal('/'),driver:z.literal('fashion-v1')}).strict();
 const decision=z.object({id:z.uuid(),digest}).strict();
@@ -54,16 +55,23 @@ export class IntegrationController {
    const l=await link(db,true);
    if(!l||l.digest!==digest||epoch!==l.epoch)throw conflict('Tải lại phiên bản kết nối.');
    if(action==='recover'){
-    const e=await one(db,"SELECT payload FROM integration_deliveries WHERE state='UNKNOWN' AND seq=$1 FOR UPDATE",[l.watermark+1]);
+    const e=await one(db,"SELECT payload FROM integration_deliveries WHERE state IN ('UNKNOWN','DEAD') AND seq=$1 FOR UPDATE",[l.watermark+1]);
     const p=e?.payload;
-    if(!p||!['LOCK','RELEASE','EDIT','BRAND'].includes(p.type)||!['ACTIVE','TRANSFERRING'].includes(l.state))
+    if(!p||!['LOCK','RELEASE','EDIT','BRAND','STUDIO'].includes(p.type)||!['ACTIVE','TRANSFERRING'].includes(l.state))
      throw conflict('Không có lệnh nội dung phù hợp.');
     const proof=JSON.parse(await transport({action:'receipt',id:p.id}));
     const matched=proof.receipt
       ? proof.receipt.hash===hash(JSON.stringify({action:'deliver',event:p}))&&proof.receipt.seq===p.seq&&proof.seq===p.seq&&proof.epoch===p.epoch
       : proof.receipt===null&&proof.epoch===l.epoch&&proof.seq===l.watermark&&Boolean(proof.locked)===(p.type!=='LOCK');
-    if(proof.id!==p.id||!matched)throw conflict('Không khớp biên nhận. Giữ khóa để đối soát.');
+    if(!proof.receipt&&p.type==='STUDIO'){
+    const checked=JSON.parse(await transport({action:'check',change:p.change,expected:p.expected,epoch:p.epoch}));
+    if(!checked.valid)throw conflict('Nguồn vẫn từ chối lệnh. Giữ khóa để đối soát.');
+   }
+   if(proof.id!==p.id||!matched)throw conflict('Không khớp biên nhận. Giữ khóa để đối soát.');
     // The worker reuses this exact immutable event. An existing receipt only returns the prior ACK.
+    if(['LOCK','RELEASE'].includes(p.type)){
+     await db.query("UPDATE integration_deliveries SET principal=$2,session_proof=$3 WHERE event_id=$1",[p.id,a.id,principal(req,a.id).proof]);
+    }
     await db.query("UPDATE integration_deliveries SET state='PENDING',next_at=now() WHERE event_id=$1",[p.id]);
     await audit(db,a.id,l.site,'integration.recover',requestId(req),'platform');
     await audit(db,null,l.site,'integration.recover',requestId(req));
@@ -73,8 +81,8 @@ export class IntegrationController {
    if(action==='sync'&&['READ_ONLY','ACTIVE'].includes(l.state))await sync(db,l);
    else if(action==='lock'&&l.state==='READ_ONLY'){
     if((await readSnapshot()).digest!==l.digest)throw conflict('Cần đồng bộ lại trước khi khóa.');
-    await enqueue(db,l,'LOCK',{expected:l.digest});
-   }else if(action==='release'&&l.state==='ACTIVE')await enqueue(db,l,'RELEASE');
+    await enqueue(db,l,'LOCK',{expected:l.digest},principal(req,a.id));
+   }else if(action==='release'&&l.state==='ACTIVE'&&!l.snapshot.studio?.drafts.length)await enqueue(db,l,'RELEASE',{},principal(req,a.id));
    else if(action==='pause'&&l.state==='READ_ONLY')await db.query("UPDATE site_links SET state='PAUSED'");
    else if(action==='resume'&&l.state==='PAUSED'){
     await sync(db,l);
@@ -101,6 +109,53 @@ export class IntegrationController {
    return status(db);
   });
  }
+ @Post('reconfirm')
+ reconfirm(@Req() req:Request,@Body() input:unknown){
+  return this.access.shop(req,async(db,scope)=>{
+   if(scope.id!==labId())throw missing();
+   const a=must(await this.access.account(db,req,scope),'OWNER');
+   const {id,digest:expected}=parse(decision,input);
+   const l=await link(db,true);
+   if(!l||l.state!=='ACTIVE'||l.digest!==expected)throw conflict('Tải lại quyền hiện tại.');
+   const row=await one(db,"SELECT payload FROM integration_deliveries WHERE event_id=$1 AND state='DEAD' AND last_error='AUTHORITY' AND epoch=$2 AND seq=$3 FOR UPDATE",[id,l.epoch,l.watermark+1]);
+   if(!row||!['STUDIO','BRAND','EDIT'].includes(row.payload.type))throw conflict('Lệnh đã đổi.');
+   const proof=JSON.parse(await transport({action:'receipt',id}));
+   if(proof.receipt!==null||!proof.locked||proof.epoch!==l.epoch||proof.seq!==l.watermark||(await readSnapshot()).digest!==expected)
+    throw conflict('Cần đối soát trước khi duyệt lại.');
+   await db.query("UPDATE integration_deliveries SET principal=$2,session_proof=$3,last_error='RECONFIRMED' WHERE event_id=$1",[id,a.id,principal(req,a.id).proof]);
+   await audit(db,a.id,l.site,'integration.reconfirm',requestId(req));
+   return status(db);
+  });
+ }
+ @Post('asset')
+ asset(@Req() req:Request,@Body() input:unknown){
+  return this.access.shop(req,async(db,scope)=>{
+   if(scope.id!==labId())throw missing();
+   const a=must(await this.access.account(db,req,scope),'OWNER');
+   const dto=parse(z.object({epoch:z.int(),digest,data:z.string().max(1050000),mime:z.enum(['image/png','image/jpeg','image/webp'])}).strict(),input);
+   const l=await link(db,true);
+   if(!l||l.state!=='ACTIVE'||dto.epoch!==l.epoch||l.digest!==dto.digest)throw conflict('Chưa có quyền nội dung.');
+   const result=JSON.parse(await transport({action:'upload',epoch:dto.epoch,data:dto.data,mime:dto.mime}));
+   if(!result.sha||result.url!=='/api/lab-images/'+result.sha+'.webp')throw conflict('Ảnh không hợp lệ hoặc quá lớn.');
+   await audit(db,a.id,l.site,'integration.asset',requestId(req));
+   return result;
+  });
+ }
+ @Post('studio')
+ studio(@Req() req:Request,@Body() input:unknown){
+  return this.access.shop(req,async(db,scope)=>{
+   if(scope.id!==labId())throw missing();
+   const a=must(await this.access.account(db,req,scope),'OWNER');
+   const {epoch,digest:expected,change}=parse(z.object({epoch:z.int(),digest,change:command}).strict(),input);
+   const l=await link(db,true);
+   if(!l||l.state!=='ACTIVE'||l.epoch!==epoch||l.digest!==expected)throw conflict('Tải lại bản đang sở hữu.');
+   const ok=JSON.parse(await transport({action:'check',change,epoch,expected}));
+   if(!ok.valid)throw conflict('Không thể áp dụng. Kiểm tra nhóm, SKU, ảnh, tồn và phiên bản ('+(ok.error??'INVALID')+').');
+   await enqueue(db,l,'STUDIO',{change,expected},principal(req,a.id));
+   await audit(db,a.id,l.site,'integration.studio_'+change.op.toLowerCase(),requestId(req));
+   return status(db);
+  });
+ }
  @Post('brand')
  brand(@Req() req:Request,@Body() input:unknown){
   return this.access.shop(req,async(db,scope)=>{
@@ -109,7 +164,7 @@ export class IntegrationController {
    const {epoch,digest:expected,brand}=parse(z.object({epoch:z.int(),digest,brand:z.string().trim().min(2).max(40)}).strict(),input);
    const l=await link(db,true);
    if(!l||l.state!=='ACTIVE'||l.epoch!==epoch||l.digest!==expected)throw conflict('Hãy tải lại trước khi lưu.');
-   await enqueue(db,l,'BRAND',{brand});
+   await enqueue(db,l,'BRAND',{brand},principal(req,a.id));
    await audit(db,a.id,l.site,'integration.brand',requestId(req));
    return status(db);
   });
@@ -122,8 +177,10 @@ export class IntegrationController {
    const {epoch,digest,...body}=parse(edit,input);
    const l=await link(db,true);
    if(!l||l.state!=='ACTIVE'||l.epoch!==epoch||l.digest!==digest||!l.snapshot.items.some(p=>p.id===body.product))throw conflict('Nội dung chưa được chuyển hoặc đã thay đổi.');
+   if(l.snapshot.studio&&(!l.snapshot.studio.groups.includes(body.category)||l.snapshot.studio.drafts.length))throw conflict('Kiểm tra nhóm và xử lý bản nháp trước.');
+   if(body.sku&&l.snapshot.items.some(q=>q.variants.some(v=>v.sku?.toUpperCase()===body.sku!.toUpperCase())))throw conflict('Trùng mã biến thể.');
    if(body.sku&&l.snapshot.items.some(p=>p.id!==body.product&&p.sku.toUpperCase()===body.sku!.toUpperCase()))throw conflict('SKU trùng.');
-   await enqueue(db,l,'EDIT',body);
+   await enqueue(db,l,'EDIT',body,principal(req,a.id));
    await audit(db,a.id,l.site,'integration.content',requestId(req));
    return status(db);
   });

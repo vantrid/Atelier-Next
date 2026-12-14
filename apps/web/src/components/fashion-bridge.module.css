@@ -6,6 +6,13 @@
 .stats strong{display:block;font-size:1.35rem}
 .item{border-top:1px solid #ced6cf;padding-top:1rem;display:grid;grid-template-columns:auto minmax(0,1fr);gap:1rem}
 .item img{object-fit:cover;border-radius:8px}
+.bridge,.bridge>*{min-width:0}
+.studio,.studio fieldset{display:grid;gap:.8rem;min-width:0;margin:1rem 0;padding:1rem;border:1px solid #aab9ae;border-radius:12px}
+.studio legend{font-weight:700;padding:0 .4rem}
+.studio label{display:grid;gap:.35rem;min-width:0}
+.studio :is(input:not([type=checkbox]),select,textarea){width:100%;min-width:0;max-width:100%;background:white;color:#172f25;border:1px solid #73847b;border-radius:6px;padding:.6rem;font:inherit}
+.studio :is(form,details,button){min-width:0;max-width:100%;white-space:normal}
+.studio summary{padding:.6rem 0}
 .bridge summary{cursor:pointer}
 .bridge :focus-visible{outline:3px solid #98601a;outline-offset:3px}
 @media(max-width:480px){.item{grid-template-columns:1fr}.item img{width:100%;height:200px}}

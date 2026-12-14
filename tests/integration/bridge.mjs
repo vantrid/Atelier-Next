@@ -136,10 +136,10 @@ try{
  await admin.page.getByText('Site ID · '+v.site).first().waitFor();
  await admin.page.screenshot({path:join(out,'admin.png'),fullPage:true});
  await owner.page.goto('/owner');
- await owner.page.getByText(data[0].name,{exact:true}).first().waitFor();
+ await owner.page.getByRole('heading',{name:data[0].name,exact:true}).first().waitFor();
  await owner.page.screenshot({path:join(out,'owner.png'),fullPage:true});
  await staff.page.goto('/staff');
- await staff.page.getByText(data[0].name,{exact:true}).first().waitFor();
+ await staff.page.getByRole('heading',{name:data[0].name,exact:true}).first().waitFor();
  mark('IT03+IT04+IT05.portal');
  const p=data[0];
  const body=()=>({product:p.id,name:p.name,description:p.description,category:p.category,epoch:v.epoch,digest:v.digest});
@@ -149,6 +149,15 @@ try{
   await control('pause');assert.equal((await owner.api('shop')).snapshot,undefined);
   await control('resume');assert.equal(v.state,'READ_ONLY');
   mark('M1.pause+resume+write-denied');
+ }
+ if(mode==='load'){
+  assert(realpathSync(root).endsWith('integration-lab\\m2\\.atelier\\integration-lab'));
+  await (await import('./adapter-load.mjs')).measure({root,admin,control,settled,current:()=>v,mark,database});
+ }
+ if(mode==='studio'){
+  assert(realpathSync(root).endsWith('integration-lab\\m2\\.atelier\\integration-lab'));
+  await (await import('./studio.mjs')).exercise({owner,staff,admin,store,browser,catalog,mark,out,accounts,root,database,
+   control,settled,current:()=>v});
  }
  if(mode==='content'){
   if(v.state==='READ_ONLY')await control('lock');
@@ -160,6 +169,8 @@ try{
    await database.query('BEGIN');
    await database.query("SELECT set_config('atelier.tenant_id',$1,true)",[v.tenant]);
    await database.query("INSERT INTO integration_deliveries(tenant_id,site_id,event_id,seq,epoch,payload,state,last_error) VALUES(current_tenant(),$1,$2,$3,$4,$5,'UNKNOWN','OFFLINE')",[v.site,event.id,event.seq,event.epoch,event]);
+   const who=(await database.query("SELECT u.id,s.digest FROM shop_users u JOIN shop_sessions s ON u.id=s.user_id AND u.tenant_id=s.tenant_id WHERE u.role='OWNER' ORDER BY s.expires_at DESC LIMIT 1")).rows[0];
+   await database.query("UPDATE integration_deliveries SET principal=$2,session_proof=$3 WHERE event_id=$1",[event.id,who.id,sha(who.digest)]);
    await database.query('COMMIT');
    await owner.api('brand',{brand,epoch:v.epoch,digest:v.digest},409);
    await control('recover');await settled('ACTIVE');

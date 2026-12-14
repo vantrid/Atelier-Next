@@ -2383,3 +2383,19 @@ Hồ sơ chi tiết ở [phần triển khai chương 31–45](ATELIER_FASHION_I
 - 71 dòng riêng gồm 19 PASS FIXTURE, 47 IN PROGRESS, 4 BLOCKED, 1 NOT TESTED, 0 PASS toàn phạm vi, 0 FAIL chưa xử lý. IT đạt 3/32, DM 10/22, SEC 3/15 theo phạm vi fixture. Không coi là nghiệm thu thực. D09 chưa xác định, chờ xác minh shop, quyền, đích, hostname và phạm vi dữ liệu. Chưa được chuyển quyền từng miền.
 - Các lượt hồi quy trên bản sao trong phiên gồm Fashion 166/166 Node và 79/79 Chrome, Next 227/227 Vitest, 35/35 Edge, preflight 2/2. Bộ đầy đủ chạy tại các bước khác nhau. Xem chương 40 và 45 của hồ sơ tích hợp về lần lỗi, sửa bootstrap, phạm vi chạy lại và giới hạn của từng build. Đã diễn tập phục hồi DB mẫu trước liên kết và tách nội dung trên bản sao. Chưa kiểm reverse delta giao dịch đã commit, native, screen reader hay ngưỡng tải.
 - Cụm riêng đã build và dừng ở trạng thái liên kết chỉ đọc. Tại D:\Atelier-Next dùng `npm.cmd run integration:start`, kiểm `npm.cmd run integration:health`, dừng bằng `npm.cmd run integration:stop`. Xem [hướng dẫn và tài khoản thử](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#lab43). Launcher trial giữ nguyên. Chờ chủ nền tảng thử và phản hồi. Không phát hành.
+
+
+### Bổ sung ngày 14/12/2026 · Vòng đời sản phẩm trên lab Fashion
+
+Fashion 2d2ad18 → dad1f07. Next 4ae3d2f (mã cd26e0a) → 651d1f2. Các commit de38acd và 12bf1d2 bổ sung kiểm thử trên cùng mã ứng dụng. Hồi quy đầy đủ dùng bản dựng 651d1f2. Đã chạy thêm ca biểu mẫu ở 12bf1d2. Build 90ad21f56a9b0dcd054c5f1c001997f55c3c2539d21fa1325608ae2bb4c3fb9b.
+
+M0 giữ kết quả bảo toàn trước đó. M1 kiểm lại thành công trên fixture. M2 đã kiểm chứng luồng công bố mới, còn hở các trường hợp nêu dưới đây. M3 và M4 chưa mở quyền.
+20 PASS FIXTURE, 46 IN PROGRESS, 4 BLOCKED, 1 NOT TESTED, 0 FAIL tồn đọng trong danh sách T và 0 PASS toàn phạm vi. Theo thứ tự PASS FIXTURE / IN PROGRESS / BLOCKED, IT đạt 4/22/6 trên 32 ca, DM 10/9/3 trên 22 ca và SEC 3/11/1 trên 15 ca. Không có ca NOT TESTED trong ba bộ, vẫn còn bước con chưa chạy.
+
+Owner tạo nháp, biến thể, ảnh và nhóm, Fashion cấp giá cùng tồn mở đầu, Owner duyệt công bố. Chặn lệnh mất quyền tại worker. Thêm migration 024 chỉ lab, không đổi 21 migration chuẩn. PostgreSQL 107 bảng, 90 FORCE RLS. SQLite 74 bảng. Next thêm POST studio, asset, reconfirm dưới /v1/integration. Fashion thêm GET và POST lab-offers cùng GET lab-images.
+
+Fashion Node 166/166, Chrome 79/79. Next preflight 2/2, Edge 35/35, Vitest lần đầu 226/227 do S5-08 vượt 35 giây khi chạy đồng thời. Chạy lại toàn bộ riêng biệt đạt 227/227, giữ nguyên thời hạn và assertion. Staging HTTPS loopback Next đạt trên chứng thư thử.
+
+Đã kiểm ba shop mẫu và phục hồi lệnh nội dung. Đã commit giao dịch dịch vụ độc lập và kiểm vùng chờ SQLite, chưa chứng minh rollback qua Fashion. Thiếu cache PWA, bao phủ đường ghi, Guest Checkout xuyên hệ thống, tám Agent qua SPA, chính sách tài chính và nghiệm thu người dùng. D09 BLOCKED. Không phát hành.
+
+Tại D:\Atelier-Next dùng npm.cmd run integration:build khi cần dựng lại, npm.cmd run integration:start, npm.cmd run integration:health và npm.cmd run integration:stop ở cửa sổ thứ hai. Đợi launcher xác nhận dừng. Chỉ dùng tài khoản thử trong .atelier\integration-lab\next\.atelier\bridge\lab-accounts.json. Liên kết trả về READ_ONLY. Fashion giữ quyền ghi cả ba miền. Hướng dẫn, checkpoint và bảng hiện hành ở [chương 46](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#kq46). Bằng chứng tại docs/completion/evidence/integration-lab.json. Không thay đổi 62 ID của CSV.

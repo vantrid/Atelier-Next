@@ -1,1112 +1,26 @@
 {
   "date": "2026-12-14",
-  "scope": "local synthetic only",
+  "scope": "M1 và vòng đời nội dung M2 trên fixture. Tách riêng thử nghiệm dịch vụ M3 và AI. D09 BLOCKED.",
   "checkpoints": {
-    "fashion": "2d2ad18ccf0c14e41d100cdb3d230caad69fbcf4",
-    "next": "cd26e0afcdddea0d73650a3525a91a8b674d998b"
+    "fashion": "dad1f07d1233bebd3833cfa8ec52824f66aec777",
+    "next": "651d1f2e99d57434ceccfa3c67d2422946d85230",
+    "verification": "de38acdbf452004cb9238d82de678c7f66a0d0d0",
+    "forms": "12bf1d253d10f342c5d4a83b12ab1d4f06da7196"
   },
   "driver": "fashion-v1",
   "mapping": 1,
-  "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
+  "build": "90ad21f56a9b0dcd054c5f1c001997f55c3c2539d21fa1325608ae2bb4c3fb9b",
   "fixtures": {
-    "baseline-1797243349685/baseline.json": {
-      "catalog": "5ad2604e66b66af1da50e0041836cb14fc5e3532fb92f326fefc997c9a3a174a",
-      "products": 6,
-      "columns": 470,
-      "demo": [
-        {
-          "slug": "bep",
-          "products": "2",
-          "orders": "1"
-        },
-        {
-          "slug": "moc",
-          "products": "4",
-          "orders": "1"
-        },
-        {
-          "slug": "nep",
-          "products": "4",
-          "orders": "1"
-        }
-      ],
-      "schema": {
-        "tables": "98",
-        "forced": "81"
-      },
-      "restore": {
-        "scope": "full",
-        "tables": 94,
-        "fixtures": 10,
-        "ageMs": 2685
-      }
-    },
-    "perf-1797244470590.json": {
-      "build": "d16614428eeeff210e1d0858840bb66907e2e47470791cf0ce3adc4b86defecd",
-      "before": [
-        {
-          "port": 4380,
-          "cpu_s": 0.53125,
-          "ram_bytes": 96645120
-        },
-        {
-          "port": 3802,
-          "cpu_s": 0.15625,
-          "ram_bytes": 100220928
-        },
-        {
-          "port": 3801,
-          "cpu_s": 0.296875,
-          "ram_bytes": 85155840
-        },
-        {
-          "port": 3800,
-          "cpu_s": 0.328125,
-          "ram_bytes": 99364864
-        }
-      ],
-      "direct": {
-        "n": 150,
-        "errors": 0,
-        "p50": 15.52679999999964,
-        "p95": 16.77009999999973,
-        "p99": 19.26969999999983,
-        "perSecond": 73.50554408215686
-      },
-      "linked": {
-        "n": 150,
-        "errors": 0,
-        "p50": 15.389799999999923,
-        "p95": 16.91359999999986,
-        "p99": 18.864599999999882,
-        "perSecond": 76.21002853862343
-      },
-      "directHandoff": {
-        "n": 5,
-        "errors": 0,
-        "p50": 29.92960000000039,
-        "p95": 57.84220000000005,
-        "p99": 57.84220000000005,
-        "perSecond": 31.168746972735338
-      },
-      "linkedHandoff": {
-        "n": 5,
-        "errors": 0,
-        "p50": 30.92619999999988,
-        "p95": 54.33219999999983,
-        "p99": 54.33219999999983,
-        "perSecond": 31.396563081032664
-      },
-      "after": [
-        {
-          "port": 4380,
-          "cpu_s": 0.53125,
-          "ram_bytes": 96628736
-        },
-        {
-          "port": 3802,
-          "cpu_s": 0.234375,
-          "ram_bytes": 84434944
-        },
-        {
-          "port": 3801,
-          "cpu_s": 0.40625,
-          "ram_bytes": 86593536
-        },
-        {
-          "port": 3800,
-          "cpu_s": 0.328125,
-          "ram_bytes": 99348480
-        }
-      ]
-    },
-    "perf-1797244976987.json": {
-      "build": "510037357238bdf2a051180033529287dc0a29ae1cd88bc4dab735ca4ca74a6f",
-      "before": [
-        {
-          "port": 4380,
-          "cpu_s": 1.5625,
-          "ram_bytes": 102989824
-        },
-        {
-          "port": 3802,
-          "cpu_s": 1.375,
-          "ram_bytes": 74489856
-        },
-        {
-          "port": 3801,
-          "cpu_s": 0.375,
-          "ram_bytes": 80314368
-        },
-        {
-          "port": 3800,
-          "cpu_s": 1.578125,
-          "ram_bytes": 115240960
-        }
-      ],
-      "direct": {
-        "n": 150,
-        "errors": 0,
-        "p50": 3.9601999999995314,
-        "p95": 6.309000000001106,
-        "p99": 11.61410000000069,
-        "perSecond": 232.20389359488766
-      },
-      "linked": {
-        "n": 150,
-        "errors": 0,
-        "p50": 14.448199999998906,
-        "p95": 19.092100000001665,
-        "p99": 28.02480000000287,
-        "perSecond": 82.42388648626303
-      },
-      "directHandoff": {
-        "n": 5,
-        "errors": 0,
-        "p50": 38.09909999999945,
-        "p95": 153.40530000000217,
-        "p99": 153.40530000000217,
-        "perSecond": 16.34738587317763
-      },
-      "linkedHandoff": {
-        "n": 5,
-        "errors": 0,
-        "p50": 61.9890000000014,
-        "p95": 119.94610000000102,
-        "p99": 119.94610000000102,
-        "perSecond": 14.283543187149753
-      },
-      "after": [
-        {
-          "port": 4380,
-          "cpu_s": 1.5625,
-          "ram_bytes": 102989824
-        },
-        {
-          "port": 3802,
-          "cpu_s": 1.96875,
-          "ram_bytes": 77074432
-        },
-        {
-          "port": 3801,
-          "cpu_s": 0.8125,
-          "ram_bytes": 81846272
-        },
-        {
-          "port": 3800,
-          "cpu_s": 1.578125,
-          "ram_bytes": 115240960
-        }
-      ]
-    },
-    "perf-1797245356449.json": {
-      "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
-      "before": [
-        {
-          "port": 4380,
-          "cpu_s": 1.046875,
-          "ram_bytes": 104742912
-        },
-        {
-          "port": 3802,
-          "cpu_s": 0.234375,
-          "ram_bytes": 99061760
-        },
-        {
-          "port": 3801,
-          "cpu_s": 0.1875,
-          "ram_bytes": 82960384
-        },
-        {
-          "port": 3800,
-          "cpu_s": 1.0625,
-          "ram_bytes": 110694400
-        }
-      ],
-      "direct": {
-        "n": 150,
-        "errors": 0,
-        "p50": 15.323199999999815,
-        "p95": 17.252300000000105,
-        "p99": 18.57260000000042,
-        "perSecond": 74.47132804222821
-      },
-      "linked": {
-        "n": 150,
-        "errors": 0,
-        "p50": 15.317399999999907,
-        "p95": 17.327699999999822,
-        "p99": 18.735499999999774,
-        "perSecond": 74.69523596772807
-      },
-      "directHandoff": {
-        "n": 5,
-        "errors": 0,
-        "p50": 31.557800000000498,
-        "p95": 56.99489999999969,
-        "p99": 56.99489999999969,
-        "perSecond": 30.906264390729426
-      },
-      "linkedHandoff": {
-        "n": 5,
-        "errors": 0,
-        "p50": 31.15229999999974,
-        "p95": 55.021999999999935,
-        "p99": 55.021999999999935,
-        "perSecond": 31.389802332136902
-      },
-      "after": [
-        {
-          "port": 4380,
-          "cpu_s": 1.046875,
-          "ram_bytes": 104742912
-        },
-        {
-          "port": 3802,
-          "cpu_s": 0.328125,
-          "ram_bytes": 82718720
-        },
-        {
-          "port": 3801,
-          "cpu_s": 0.359375,
-          "ram_bytes": 84140032
-        },
-        {
-          "port": 3800,
-          "cpu_s": 1.0625,
-          "ram_bytes": 110694400
-        }
-      ]
-    },
-    "checks-1797243799735/checks.json": {
-      "build": "b7f9f9265add9f4fdfe0834ca63ce6cb66d7e82c1c594034dd257ff3f22efe61",
-      "checks": [
-        {
-          "check": "IT01.preview+approve+replay",
-          "detail": "b2b16f2d6079d8ccf83a4e8585a0e2d3e5d80ac0f04de18ccda184998b77f3b3"
-        },
-        {
-          "check": "M1.catalog+media+unchanged",
-          "detail": {
-            "products": 6,
-            "variants": 18,
-            "tenant": "464f5978-b607-426e-bda2-e430f747d9d6",
-            "site": "db40f482-1259-4559-b36e-d34d9e22a8e6"
-          }
-        },
-        {
-          "check": "IT20.bind+cross-shop+customer+unsigned"
-        },
-        {
-          "check": "IT03+IT04+IT05.portal"
-        },
-        {
-          "check": "M1.pause+resume+write-denied"
-        }
-      ],
-      "fixture": "41bb3d2c0436d893c67cd86e9b8931594aac440c505244276f491aabd4496746"
-    },
-    "checks-1797244868783/checks.json": {
-      "build": "510037357238bdf2a051180033529287dc0a29ae1cd88bc4dab735ca4ca74a6f",
-      "checks": [
-        {
-          "check": "M1.catalog+media+unchanged",
-          "detail": {
-            "products": 6,
-            "variants": 18,
-            "tenant": "464f5978-b607-426e-bda2-e430f747d9d6",
-            "site": "db40f482-1259-4559-b36e-d34d9e22a8e6"
-          }
-        },
-        {
-          "check": "IT20.bind+cross-shop+customer+unsigned"
-        },
-        {
-          "check": "IT03+IT04+IT05.portal"
-        },
-        {
-          "check": "M1.pause+resume+write-denied"
-        },
-        {
-          "check": "recover.unknown+receipt+ack",
-          "detail": 18
-        },
-        {
-          "check": "M2.brand.reverse"
-        },
-        {
-          "check": "M2.owner+worker+store+epoch+no-price",
-          "detail": 21
-        },
-        {
-          "check": "M2.reverse+release",
-          "detail": 8
-        },
-        {
-          "check": "IT24.demo-hashes",
-          "detail": {
-            "nep": "14a52ec3fd920f99382b54e599b7716843b2c9b69f55c707807a26a3f5eeca6a",
-            "moc": "f93c2a86d4f252fb0d2be5984f84b9a88fbaf37965f73ca41b28caac20417431",
-            "bep": "fea84035830ede627de9670789d54182008fd441dbbc22373b61b46c971ad411"
-          }
-        }
-      ],
-      "fixture": "2c06dbce0eb0cad1a1b217782924d9627d66f0351b38ec1226654339fc697dc5"
-    },
-    "checks-1797245331691/checks.json": {
-      "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
-      "checks": [
-        {
-          "check": "M1.catalog+media+unchanged",
-          "detail": {
-            "products": 6,
-            "variants": 18,
-            "tenant": "464f5978-b607-426e-bda2-e430f747d9d6",
-            "site": "db40f482-1259-4559-b36e-d34d9e22a8e6"
-          }
-        },
-        {
-          "check": "IT20.bind+cross-shop+customer+unsigned"
-        },
-        {
-          "check": "IT03+IT04+IT05.portal"
-        },
-        {
-          "check": "M1.pause+resume+write-denied"
-        },
-        {
-          "check": "recover.unknown+receipt+ack",
-          "detail": 25
-        },
-        {
-          "check": "M2.brand.reverse"
-        },
-        {
-          "check": "M2.owner+worker+store+epoch+no-price",
-          "detail": 28
-        },
-        {
-          "check": "M2.reverse+release",
-          "detail": 10
-        },
-        {
-          "check": "IT24.demo-hashes",
-          "detail": {
-            "nep": "14a52ec3fd920f99382b54e599b7716843b2c9b69f55c707807a26a3f5eeca6a",
-            "moc": "f93c2a86d4f252fb0d2be5984f84b9a88fbaf37965f73ca41b28caac20417431",
-            "bep": "fea84035830ede627de9670789d54182008fd441dbbc22373b61b46c971ad411"
-          }
-        }
-      ],
-      "fixture": "63c3425d10c26ab44e03043d4cd468622a68f68900c24faf042eddf75529ffe4"
-    },
-    "withdraw/.atelier/integration-lab/checks-1797245176261/checks.json": {
-      "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
-      "checks": [
-        {
-          "check": "M1.catalog+media+unchanged",
-          "detail": {
-            "products": 6,
-            "variants": 18,
-            "tenant": "464f5978-b607-426e-bda2-e430f747d9d6",
-            "site": "db40f482-1259-4559-b36e-d34d9e22a8e6"
-          }
-        },
-        {
-          "check": "IT20.bind+cross-shop+customer+unsigned"
-        },
-        {
-          "check": "IT03+IT04+IT05.portal"
-        },
-        {
-          "check": "M1.pause+resume+write-denied"
-        },
-        {
-          "check": "recover.unknown+receipt+ack",
-          "detail": 25
-        },
-        {
-          "check": "M2.brand.reverse"
-        },
-        {
-          "check": "M2.owner+worker+store+epoch+no-price",
-          "detail": 28
-        },
-        {
-          "check": "M2.reverse+release",
-          "detail": 10
-        },
-        {
-          "check": "IT24.demo-hashes",
-          "detail": {
-            "nep": "14a52ec3fd920f99382b54e599b7716843b2c9b69f55c707807a26a3f5eeca6a",
-            "moc": "f93c2a86d4f252fb0d2be5984f84b9a88fbaf37965f73ca41b28caac20417431",
-            "bep": "fea84035830ede627de9670789d54182008fd441dbbc22373b61b46c971ad411"
-          }
-        },
-        {
-          "check": "IT22.content.detach",
-          "detail": "DETACHED"
-        }
-      ],
-      "fixture": "63c3425d10c26ab44e03043d4cd468622a68f68900c24faf042eddf75529ffe4"
-    },
-    "clean/withdraw/.atelier/integration-lab/checks-1797245409877/checks.json": {
-      "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
-      "checks": [
-        {
-          "check": "IT01.preview+approve+replay",
-          "detail": "a64345defc9e62d1adbd55b2d97475ca626197e198c920f8bd7ff0ba88d458f5"
-        },
-        {
-          "check": "M1.catalog+media+unchanged",
-          "detail": {
-            "products": 6,
-            "variants": 18,
-            "tenant": "a5dd00ae-0323-4b28-b760-d25537c6703d",
-            "site": "ebcd2696-4b9a-4431-b152-aa094a96ae48"
-          }
-        },
-        {
-          "check": "IT20.bind+cross-shop+customer+unsigned"
-        },
-        {
-          "check": "IT03+IT04+IT05.portal"
-        },
-        {
-          "check": "M1.pause+resume+write-denied"
-        },
-        {
-          "check": "IT24.demo-hashes",
-          "detail": {
-            "nep": "3a3c1ffa99093b0210d5cb34fd505f92a8abbacd7b819500777aa866549567b3",
-            "moc": "0be0a79b71a46b46e1071ed905be19553fde27f714f22b81d8927cff4e41b113",
-            "bep": "c767d7d8a2105be4d6d778486309364c68385f3906527618e001bdcca574e4f6"
-          }
-        }
-      ],
-      "fixture": "3a4d741a1243ae15456a751d3165fad15db155626436dfdea4e3aa5310e4518f"
-    },
-    "clean/withdraw/.atelier/integration-lab/checks-1797245418008/checks.json": {
-      "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
-      "checks": [
-        {
-          "check": "M1.catalog+media+unchanged",
-          "detail": {
-            "products": 6,
-            "variants": 18,
-            "tenant": "a5dd00ae-0323-4b28-b760-d25537c6703d",
-            "site": "ebcd2696-4b9a-4431-b152-aa094a96ae48"
-          }
-        },
-        {
-          "check": "IT20.bind+cross-shop+customer+unsigned"
-        },
-        {
-          "check": "IT03+IT04+IT05.portal"
-        },
-        {
-          "check": "M1.pause+resume+write-denied"
-        },
-        {
-          "check": "recover.unknown+receipt+ack",
-          "detail": 2
-        },
-        {
-          "check": "M2.brand.reverse"
-        },
-        {
-          "check": "M2.owner+worker+store+epoch+no-price",
-          "detail": 5
-        },
-        {
-          "check": "M2.reverse+release",
-          "detail": 2
-        },
-        {
-          "check": "IT24.demo-hashes",
-          "detail": {
-            "nep": "3a3c1ffa99093b0210d5cb34fd505f92a8abbacd7b819500777aa866549567b3",
-            "moc": "0be0a79b71a46b46e1071ed905be19553fde27f714f22b81d8927cff4e41b113",
-            "bep": "c767d7d8a2105be4d6d778486309364c68385f3906527618e001bdcca574e4f6"
-          }
-        }
-      ],
-      "fixture": "3a4d741a1243ae15456a751d3165fad15db155626436dfdea4e3aa5310e4518f"
-    },
-    "withdraw/.atelier/integration-lab/rehearsal-1797245166274.json": {
-      "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
-      "plan": "professional",
-      "snapshot": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
-      "rejects": [
-        [
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ]
-        ],
-        [
-          [
-            "too_small",
-            [
-              "items",
-              0,
-              "variants",
-              0,
-              "stock"
-            ]
-          ]
-        ],
-        [
-          [
-            "invalid_format",
-            [
-              "items",
-              0,
-              "album",
-              0,
-              "file",
-              "url"
-            ]
-          ]
-        ],
-        [
-          [
-            "too_small",
-            [
-              "items",
-              0,
-              "sku"
-            ]
-          ]
-        ],
-        [
-          [
-            "invalid_type",
-            [
-              "items",
-              0,
-              "price"
-            ]
-          ]
-        ],
-        [
-          [
-            "unrecognized_keys",
-            [
-              "items",
-              0
-            ]
-          ]
-        ],
-        [
-          [
-            "invalid_format",
-            [
-              "items",
-              0,
-              "variants",
-              0,
-              "id"
-            ]
-          ]
-        ],
-        [
-          [
-            "custom",
-            []
-          ]
-        ],
-        [
-          [
-            "invalid_value",
-            [
-              "source"
-            ]
-          ]
-        ],
-        [
-          [
-            "custom",
-            []
-          ]
-        ]
-      ],
-      "mapping": {
-        "ids": 36,
-        "tables": 107,
-        "forced": 90,
-        "rules": {
-          "M": 19,
-          "R": 4,
-          "A": 297,
-          "U": 16,
-          "X": 59,
-          "Q": 10,
-          "P": 11,
-          "J": 2,
-          "T": 12,
-          "B": 2,
-          "K": 2,
-          "I": 3,
-          "E": 7,
-          "O": 3,
-          "G": 2,
-          "H": 3,
-          "V": 4,
-          "L": 3,
-          "D": 6,
-          "Z": 2,
-          "S": 2,
-          "C": 1
-        }
-      },
-      "fkAndRls": "23503 / 42501",
-      "receiptReplay": {
-        "on_hand": 13,
-        "reserved": 0
-      },
-      "checkout": {
-        "total": 615000,
-        "fee": 25000,
-        "price": 590000,
-        "captured": 615000
-      },
-      "refund": {
-        "amount": 590000,
-        "on_hand": 13,
-        "reserved": 0
-      },
-      "SHOPPING": "catalog.price",
-      "SUPPORT": "order.status",
-      "PRODUCT": "product.draft",
-      "OPERATIONS": "stock.sku",
-      "MARKETING": "product.draft",
-      "SUPPLIER": "purchases.read",
-      "ANALYTICS": "finance.report",
-      "OWNER": "owner.activity",
-      "workflows": {
-        "SHOPPING": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 3,
-          "step": 2
-        },
-        "SUPPORT": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 2,
-          "step": 2
-        },
-        "PRODUCT": {
-          "state": "WAITING_APPROVAL",
-          "error_code": null,
-          "tool_calls": 1,
-          "step": 3
-        },
-        "MARKETING": {
-          "state": "WAITING_APPROVAL",
-          "error_code": null,
-          "tool_calls": 2,
-          "step": 3
-        },
-        "OPERATIONS": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 1,
-          "step": 2
-        },
-        "SUPPLIER": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 1,
-          "step": 2
-        },
-        "ANALYTICS": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 2,
-          "step": 2
-        },
-        "OWNER": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 3,
-          "step": 2
-        }
-      },
-      "handoff": {
-        "state": "WAITING",
-        "ttl": true,
-        "calls": "4",
-        "cost": "0"
-      },
-      "humanAndRetention": {
-        "handler": "OWNER",
-        "duplicateDenied": true,
-        "botRuns": 0,
-        "expiredMessages": 0,
-        "units": 235,
-        "overQuotaDenied": true
-      },
-      "rollback": {
-        "orders": "0",
-        "products": "0",
-        "refunds": "0"
-      }
-    },
-    "withdraw/.atelier/integration-lab/rehearsal-1797245174432.json": {
-      "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
-      "plan": "business",
-      "snapshot": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
-      "rejects": [
-        [
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ],
-          [
-            "custom",
-            []
-          ]
-        ],
-        [
-          [
-            "too_small",
-            [
-              "items",
-              0,
-              "variants",
-              0,
-              "stock"
-            ]
-          ]
-        ],
-        [
-          [
-            "invalid_format",
-            [
-              "items",
-              0,
-              "album",
-              0,
-              "file",
-              "url"
-            ]
-          ]
-        ],
-        [
-          [
-            "too_small",
-            [
-              "items",
-              0,
-              "sku"
-            ]
-          ]
-        ],
-        [
-          [
-            "invalid_type",
-            [
-              "items",
-              0,
-              "price"
-            ]
-          ]
-        ],
-        [
-          [
-            "unrecognized_keys",
-            [
-              "items",
-              0
-            ]
-          ]
-        ],
-        [
-          [
-            "invalid_format",
-            [
-              "items",
-              0,
-              "variants",
-              0,
-              "id"
-            ]
-          ]
-        ],
-        [
-          [
-            "custom",
-            []
-          ]
-        ],
-        [
-          [
-            "invalid_value",
-            [
-              "source"
-            ]
-          ]
-        ],
-        [
-          [
-            "custom",
-            []
-          ]
-        ]
-      ],
-      "mapping": {
-        "ids": 36,
-        "tables": 107,
-        "forced": 90,
-        "rules": {
-          "M": 19,
-          "R": 4,
-          "A": 297,
-          "U": 16,
-          "X": 59,
-          "Q": 10,
-          "P": 11,
-          "J": 2,
-          "T": 12,
-          "B": 2,
-          "K": 2,
-          "I": 3,
-          "E": 7,
-          "O": 3,
-          "G": 2,
-          "H": 3,
-          "V": 4,
-          "L": 3,
-          "D": 6,
-          "Z": 2,
-          "S": 2,
-          "C": 1
-        }
-      },
-      "fkAndRls": "23503 / 42501",
-      "receiptReplay": {
-        "on_hand": 13,
-        "reserved": 0
-      },
-      "checkout": {
-        "total": 615000,
-        "fee": 25000,
-        "price": 590000,
-        "captured": 615000
-      },
-      "refund": {
-        "amount": 590000,
-        "on_hand": 13,
-        "reserved": 0
-      },
-      "SHOPPING": "catalog.price",
-      "SUPPORT": "order.status",
-      "PRODUCT": "product.draft",
-      "OPERATIONS": "stock.sku",
-      "MARKETING": "product.draft",
-      "SUPPLIER": "purchases.read",
-      "ANALYTICS": "finance.report",
-      "OWNER": "owner.activity",
-      "workflows": {
-        "SHOPPING": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 3,
-          "step": 2
-        },
-        "SUPPORT": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 2,
-          "step": 2
-        },
-        "PRODUCT": {
-          "state": "WAITING_APPROVAL",
-          "error_code": null,
-          "tool_calls": 1,
-          "step": 3
-        },
-        "MARKETING": {
-          "state": "DENIED_PLAN"
-        },
-        "OPERATIONS": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 1,
-          "step": 2
-        },
-        "SUPPLIER": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 1,
-          "step": 2
-        },
-        "ANALYTICS": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 2,
-          "step": 2
-        },
-        "OWNER": {
-          "state": "COMPLETED",
-          "error_code": null,
-          "tool_calls": 3,
-          "step": 2
-        }
-      },
-      "handoff": {
-        "state": "WAITING",
-        "ttl": true,
-        "calls": "3",
-        "cost": "0"
-      },
-      "humanAndRetention": {
-        "handler": "OWNER",
-        "duplicateDenied": true,
-        "botRuns": 0,
-        "expiredMessages": 0,
-        "units": 175,
-        "overQuotaDenied": true
-      },
-      "rollback": {
-        "orders": "0",
-        "products": "0",
-        "refunds": "0"
-      }
-    },
-    "next/.atelier/bridge/import-1797244896332-5680fa71-854e-4597-85c7-1dd60a779c46.json": {
-      "command": "dry",
-      "mapping": 1,
-      "time": "2026-12-14T10:41:36.332Z",
-      "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
-      "digest": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
-      "items": 6,
-      "sku": 18,
-      "status": "VALID"
-    },
-    "next/.atelier/bridge/import-1797244897724-32ef9685-1c26-49a3-a9ca-9a9abe7d1520.json": {
-      "command": "interrupt",
-      "mapping": 1,
-      "time": "2026-12-14T10:41:37.723Z",
-      "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
-      "digest": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
-      "items": 6,
-      "sku": 18,
-      "from": 0,
-      "status": "INTERRUPTED",
-      "progress": 1
-    },
-    "next/.atelier/bridge/import-1797244899275-11eafeef-db3d-40ab-9bf6-c2855bd648e1.json": {
-      "command": "stage",
-      "mapping": 1,
-      "time": "2026-12-14T10:41:39.275Z",
-      "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
-      "digest": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
-      "items": 6,
-      "sku": 18,
-      "from": 1,
-      "status": "VERIFIED",
-      "progress": 6
-    },
-    "next/.atelier/bridge/import-1797244900671-3b40743d-0ba0-4fbd-9859-65ab5216b7a7.json": {
-      "command": "stage",
-      "mapping": 1,
-      "time": "2026-12-14T10:41:40.671Z",
-      "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
-      "digest": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
-      "items": 6,
-      "sku": 18,
-      "from": 6,
-      "status": "VERIFIED",
-      "progress": 6
-    },
-    "next/.atelier/bridge/import-1797244901987-73a00e9e-e926-4f1f-bdf3-77a49f5a24f8.json": {
-      "command": "undo",
-      "mapping": 1,
-      "time": "2026-12-14T10:41:41.987Z",
-      "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
-      "digest": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
-      "items": 6,
-      "sku": 18,
-      "status": "ROLLED_BACK"
-    },
-    "next/.atelier/bridge/import-1797245345767-b868f649-6752-484b-9f99-49cc6391726e.json": {
-      "command": "dry",
-      "mapping": 1,
-      "time": "2026-12-14T10:49:05.767Z",
-      "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
-      "digest": "d801717247436e724e639ca2f1f264a8d478a667d70753f7b986480cdd5182db",
-      "items": 6,
-      "sku": 18,
-      "status": "VALID"
-    },
-    "next/.atelier/bridge/import-1797245346495-70107975-f6d9-46c2-8ab9-58daafa20e1f.json": {
-      "command": "stage",
-      "mapping": 1,
-      "time": "2026-12-14T10:49:06.494Z",
-      "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
-      "digest": "d801717247436e724e639ca2f1f264a8d478a667d70753f7b986480cdd5182db",
-      "items": 6,
-      "sku": 18,
-      "from": 0,
-      "status": "VERIFIED",
-      "progress": 6
-    }
+    "m2/.atelier/integration-lab/checks-1797262239773/checks.json": "dd2af423222574e3ce41548123985b889a5c26947b4c925378b376fff495f2d3",
+    "m2/.atelier/integration-lab/checks-1797262301274/checks.json": "dd2af423222574e3ce41548123985b889a5c26947b4c925378b376fff495f2d3",
+    "m2/.atelier/integration-lab/checks-1797262400091/checks.json": "9f477bc3c1fddde3510a6a5295bb45e510f4e42fe466898d9fd17a86630069bb",
+    "m2/.atelier/integration-lab/checks-1797262490875/checks.json": "9f477bc3c1fddde3510a6a5295bb45e510f4e42fe466898d9fd17a86630069bb",
+    "checks-1797262646690/checks.json": "bafbb3758fb8657225c80d0fc0772e37b452b598e46f9ecc1760fd8147739ca5",
+    "m2/.atelier/integration-lab/rehearsal-1797262378904.json": "b2907daa4647c6bc063bc4edb12c1cc9a475471e901eba1bdfe42e51621b1b55",
+    "m2/.atelier/integration-lab/rehearsal-1797262382533.json": "b2907daa4647c6bc063bc4edb12c1cc9a475471e901eba1bdfe42e51621b1b55",
+    "m2/.atelier/integration-lab/atelier_restore_20fd54e2da42.json": "b2907daa4647c6bc063bc4edb12c1cc9a475471e901eba1bdfe42e51621b1b55",
+    "m2/.atelier/integration-lab/mixed-1797262606347.json": "c6304494af2ae9c300f0c8c92bf14bb69244e70cb26276332000536fec3507ba",
+    "m2/.atelier/integration-lab/checks-1797263055523/checks.json": "f5cbaffae105528feade026c314fd140946a92ef1cef00b350f49bdaf10a11ca"
   },
   "sha256": {
     "baseline-1797243349685/baseline.json": "4b9433eaa2705a505185fa4646bdfd0dc46484f93e1ce710b16b28ba15fdbec6",
@@ -1176,28 +90,98 @@
     "regression-next.log": "bf748f6cbe89cbc4d2c6e00e67cdeb5766bfc5d3d9864f432afb60e3183cf89c",
     "regression-final-chrome.log": "32356b199e2e357518a64b2f19f166342450ea2f85ea09e02c42fd8098c0f80a",
     "fashion-166.log": "2504d05176447fa2f2faf49b6f506ea41dbc6d2fc9bcdc5f05ac77021d0377b8",
-    "preflight4.log": "0cd04885e05a3bc03bb632367e76ac04e75a97350881f83719b052785710aa16"
+    "preflight4.log": "0cd04885e05a3bc03bb632367e76ac04e75a97350881f83719b052785710aa16",
+    "m2/.atelier/integration-lab/checks-1797262239773/checks.json": "39bde80e2f6f4a2fc33a778baf02379799ba07c41e30feb624fbde01311dace6",
+    "m2/.atelier/integration-lab/checks-1797262239773/admin.png": "f724c51273f60bd90362fb74098d55fc076cb7366dc78afb383cc1eb4abdcfda",
+    "m2/.atelier/integration-lab/checks-1797262239773/color-1440.png": "b415ca85c0235240d075365e33a972551b340cf89a6221eaa824e3ad35c1b3f0",
+    "m2/.atelier/integration-lab/checks-1797262239773/color-375.png": "13fd6754aec3984cbe95c7c6b8095fb6cc374afc4d4374b7adbe5000527fc928",
+    "m2/.atelier/integration-lab/checks-1797262239773/owner.png": "d53e3131b6b3274ff9aa2b61f6a70d35f48cfd50486e1d2a1db811b99dad2d6a",
+    "m2/.atelier/integration-lab/checks-1797262301274/checks.json": "b55cabce330361d39a2fbb863f66dec81f280d3f88029d42be6ddf06fceb095b",
+    "m2/.atelier/integration-lab/checks-1797262301274/admin.png": "ec669ae15eab31e7b4d60735ed4cbbb51e09d9c3a11870d57a88b0e95c687bd0",
+    "m2/.atelier/integration-lab/checks-1797262301274/owner.png": "47219d9f4fafc55739361044aafb2c28d9891e9a3207b5ac61e8c1d65ca59f89",
+    "m2/.atelier/integration-lab/checks-1797262301274/store-1024.png": "8d181202b9e7bc90a4ac22dceffcc8cee1ab5864d84078900a4b872a1cfd4acb",
+    "m2/.atelier/integration-lab/checks-1797262301274/store-1440.png": "519d4d282276c9a80b2efaabcec9fe3c0159ee1b744d26d2c8536369a3813345",
+    "m2/.atelier/integration-lab/checks-1797262301274/store-375.png": "c3a0eae78f733060f1a21ebb775bc443f4e6f9e4557944a4d0863b1a7ca9363e",
+    "m2/.atelier/integration-lab/checks-1797262301274/store-768.png": "fa7e734fab901d11bc23f8a33337fa98935bd39ce5e1f40001ddb763e93788ee",
+    "m2/.atelier/integration-lab/checks-1797262400091/checks.json": "96f189589bb9a94367ef626c685b32441d0b6964fa5d758d0ee2019e9930ad98",
+    "m2/.atelier/integration-lab/checks-1797262400091/admin.png": "793cb2e4c8291293ba0d19914f8922f9efdd2ef991828dc58d7c918e6fb1a522",
+    "m2/.atelier/integration-lab/checks-1797262400091/owner.png": "d42f73968f493a93ccda6abab09f5c59815943ee2611040dacd0aec279c0b04e",
+    "m2/.atelier/integration-lab/checks-1797262490875/checks.json": "1cbd8c1f1616810058c027fdf1bb6b7a066bfe9bb04f02c08be3f1c0647ab9bf",
+    "m2/.atelier/integration-lab/checks-1797262490875/admin.png": "4ceec91271ab26e879cffbdeca009c020f9cbdb2628a7faa04f86263a3cb39a8",
+    "m2/.atelier/integration-lab/checks-1797262490875/owner.png": "77013601d9a206a8bc3eb5253e3c6368c163a1b2e5a517a055d585c4b5a8b6ee",
+    "m2/.atelier/integration-lab/checks-1797262490875/store-1024.png": "8d181202b9e7bc90a4ac22dceffcc8cee1ab5864d84078900a4b872a1cfd4acb",
+    "m2/.atelier/integration-lab/checks-1797262490875/store-1440.png": "519d4d282276c9a80b2efaabcec9fe3c0159ee1b744d26d2c8536369a3813345",
+    "m2/.atelier/integration-lab/checks-1797262490875/store-375.png": "c3a0eae78f733060f1a21ebb775bc443f4e6f9e4557944a4d0863b1a7ca9363e",
+    "m2/.atelier/integration-lab/checks-1797262490875/store-768.png": "fa7e734fab901d11bc23f8a33337fa98935bd39ce5e1f40001ddb763e93788ee",
+    "checks-1797262646690/checks.json": "2774e867b3e71df80ac9dabd464d52c685186aabf9643c9ba104e2c2c743ca4c",
+    "checks-1797262646690/admin.png": "01b9db92f8c502714ca8fcfd11233bcb76702f8e04fa2a91911bc09353551ea4",
+    "checks-1797262646690/owner.png": "64d07276d26e3bf0c08699ffbfe5d6b1a794ff9d7195eec5f7a8dd18be788106",
+    "m2/.atelier/integration-lab/rehearsal-1797262378904.json": "068336485951d7f7bcb44f2210de502c60b1280437cb55bb122af37ace2e1971",
+    "m2/.atelier/integration-lab/rehearsal-1797262382533.json": "768b79d5eff8fac2cb613c71437b5a2fb12c8b4533f6b1da462264d5e670a3a9",
+    "m2/.atelier/integration-lab/atelier_restore_20fd54e2da42.json": "757cdf193aac51f5fa6a386c4996ecb5afb54de6a330fd4376059ddc4d64ae39",
+    "m2/.atelier/integration-lab/perf-1797262436919.json": "8846f31eacb657a2e5ee2bbab916da89031aef3fefa61b32f468cd9ffcfad4b8",
+    "m2/.atelier/integration-lab/mixed-1797262606347.json": "98c3b21bcc98b997b2daa925c55319cd3b4e514c06c509008930609b16d50a06",
+    "m2/main-state.json": "4c6c0c2060a99f0b1f5e7d351a7edfbca8cea808ffbf7a4a008cf933af18be71",
+    "m2/backup-hashes.json": "4f3402d15624b629a5c2890bfbd90e0055aba0399755e87559d59a63bb6849f6",
+    "m2/.atelier/integration-lab/build.json": "00e43f7d2f421c836a8483e9ddce9d6c3dd0a5a813fa37f3880868adfaa1e364",
+    "m2/.atelier/integration-lab/atelier_restore_20fd54e2da42.sqlite": "8a8ad85defa430daea4e7ef204f5ff180d7de696b707c69334ed82e49b682aec",
+    "m2/main-build.log": "1b08db1ceeea653cf69f0b6e5d91914794ebb1da9e29bbcde3bd61bdadb308c0",
+    "m2/b4.log": "10d2174f9aee2ccfa4866e2b4c2e6ca6a19f50abb075844989c8ea6978f7cacc",
+    "m2/main-health.log": "4da55e4472f53f1b0a277872736ac75f6b4d50dbb8eded145cdbaacf8618dc1a",
+    "m2/main-check.log": "d26ba542697804a8a3289cad9072cbef06ebbed7530e7e691f81c5cc67d139df",
+    "m2/.atelier/integration-lab/next/.atelier/bridge/import-1797262385340-e4a8fdb3-67a6-469a-8544-3931d77da6aa.json": "e7cbe177a1f70ad09d7e96ea32e41e86ccd4d4bea8a92086837ed34bf408fcd0",
+    "m2/.atelier/integration-lab/next/.atelier/bridge/import-1797262386684-33f018a3-f777-4fad-9e79-5e6e54867391.json": "3e7339effd2ca20787dbb011157fed641caa69ee5c3b871b9ccd9d8121992f52",
+    "m2/.atelier/integration-lab/next/.atelier/bridge/import-1797262387583-9f106a10-d793-43dd-b8c9-b3407e0de46b.json": "19d75687a4c969c0911e7277325a46aa07299f6ae7a9e3d58c8d5fb0a421b3b6",
+    "m2/.atelier/integration-lab/next/.atelier/bridge/import-1797262388472-b24b129e-1300-4d34-b7a0-8c2c1392817f.json": "4e99c6d025b9020ac97078b762208a9dd7e179b184420f146fdf345b45c7dde1",
+    "m2/.atelier/integration-lab/next/.atelier/bridge/import-1797262389315-97ef798a-cdbb-42eb-a076-d33106357684.json": "eef048dfab23fb24a57f11e85f897f1b9a57f22390f7170c09894d3a77949db0",
+    "m2/f-node.log": "3aced29e4b14a702196af7c65f8220bb31ba06126e9bed1476978f051d13e971",
+    "m2/f-chrome.log": "c7328f2b4813d3ab05e2d62fb3a117ff87bc5210f3ba03bd15a811de2420eb3e",
+    "m2/n-preflight.log": "cc088151b99166f16b66500cbe03d59af01ca93243628cdfb9f83a98c81ea5bb",
+    "m2/n-edge.log": "e7714deca84e8e97b293c1a17573bbc32b94b3c765faa39d1e3f0623774e1130",
+    "m2/n-vitest.log": "a82e1f75a0353055a9a4365bf77521cef63638492e873537012e58a6f36c96e5",
+    "m2/n-vitest2.log": "55074c5f7f59118c953cf8779e1d82faef869efadc3ae685549aebb57aa23ede",
+    "m2/n-tls.log": "eb992811dfe3202fa17be1f33ddbb0329b66780feba82346785c06f653dc0d9e",
+    "m2/.atelier/integration-lab/checks-1797263055523/admin.png": "08a6307dbb1e8f04096fec245a63a53e240233c9081cf8d5d85c7979423041de",
+    "m2/.atelier/integration-lab/checks-1797263055523/checks.json": "4c420b209c7e9e2a2efe573f44a3d6650e3d6dae370f0528801baa8239d09752",
+    "m2/.atelier/integration-lab/checks-1797263055523/color-1440.png": "bee8f4372b91f1b61dc4ecb0f7d7342605b0994565b6d2a41ee07c4bd1b60e88",
+    "m2/.atelier/integration-lab/checks-1797263055523/color-375.png": "198b01d7f946be44c3f0722b3aad916baab7f1bd4776b0861f9b6a4ed5c73130",
+    "m2/.atelier/integration-lab/checks-1797263055523/owner.png": "c5f6b7f0cdd3b36945f1002f33d538840b9522b3e7f90b9f73c2f93e64b005af"
   },
   "regression": {
-    "regression-edge.log": {
-      "passed": 35,
-      "version": "before receipt recovery"
-    },
-    "regression-next.log": {
-      "passed": 227,
-      "version": "before receipt recovery"
-    },
-    "regression-final-chrome.log": {
-      "passed": 79,
-      "version": "pagination cleanup fix, before bootstrap fix"
-    },
-    "fashion-166.log": {
+    "m2/f-node.log": {
       "passed": 166,
-      "version": "bootstrap fix"
+      "failed": 0,
+      "build": "90ad21f56a9b0dcd054c5f1c001997f55c3c2539d21fa1325608ae2bb4c3fb9b"
     },
-    "preflight4.log": {
+    "m2/f-chrome.log": {
+      "passed": 79,
+      "failed": 0,
+      "build": "90ad21f56a9b0dcd054c5f1c001997f55c3c2539d21fa1325608ae2bb4c3fb9b"
+    },
+    "m2/n-preflight.log": {
       "passed": 2,
-      "version": "receipt recovery"
+      "failed": 0,
+      "build": "90ad21f56a9b0dcd054c5f1c001997f55c3c2539d21fa1325608ae2bb4c3fb9b"
+    },
+    "m2/n-edge.log": {
+      "passed": 35,
+      "failed": 0,
+      "build": "90ad21f56a9b0dcd054c5f1c001997f55c3c2539d21fa1325608ae2bb4c3fb9b"
+    },
+    "m2/n-vitest.log": {
+      "passed": 226,
+      "failed": 1,
+      "build": "90ad21f56a9b0dcd054c5f1c001997f55c3c2539d21fa1325608ae2bb4c3fb9b"
+    },
+    "m2/n-vitest2.log": {
+      "passed": 227,
+      "failed": 0,
+      "build": "90ad21f56a9b0dcd054c5f1c001997f55c3c2539d21fa1325608ae2bb4c3fb9b"
+    },
+    "m2/n-tls.log": {
+      "passed": 1,
+      "failed": 0,
+      "build": "90ad21f56a9b0dcd054c5f1c001997f55c3c2539d21fa1325608ae2bb4c3fb9b"
     }
   },
   "reports": {
@@ -1229,7 +213,7 @@
       "T25": "PASS FIXTURE",
       "T26": "IN PROGRESS",
       "T27": "IN PROGRESS",
-      "T28": "IN PROGRESS",
+      "T28": "PASS FIXTURE",
       "T29": "IN PROGRESS",
       "T30": "IN PROGRESS",
       "T31": "IN PROGRESS",
@@ -1280,7 +264,7 @@
       "IT03": "IN PROGRESS",
       "IT04": "PASS FIXTURE",
       "IT05": "IN PROGRESS",
-      "IT06": "IN PROGRESS",
+      "IT06": "PASS FIXTURE",
       "IT07": "BLOCKED",
       "IT08": "BLOCKED",
       "IT09": "IN PROGRESS",
@@ -1337,9 +321,9 @@
       "SEC02": "IN PROGRESS",
       "SEC03": "PASS FIXTURE",
       "SEC04": "IN PROGRESS",
-      "SEC05": "NOT TESTED",
+      "SEC05": "IN PROGRESS",
       "SEC06": "IN PROGRESS",
-      "SEC07": "NOT TESTED",
+      "SEC07": "IN PROGRESS",
       "SEC08": "PASS FIXTURE",
       "SEC09": "IN PROGRESS",
       "SEC10": "IN PROGRESS",
@@ -1348,6 +332,1411 @@
       "SEC13": "IN PROGRESS",
       "SEC14": "IN PROGRESS",
       "SEC15": "BLOCKED"
+    }
+  },
+  "history": [
+    {
+      "date": "2026-12-14",
+      "scope": "local synthetic only",
+      "checkpoints": {
+        "fashion": "2d2ad18ccf0c14e41d100cdb3d230caad69fbcf4",
+        "next": "cd26e0afcdddea0d73650a3525a91a8b674d998b"
+      },
+      "driver": "fashion-v1",
+      "mapping": 1,
+      "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
+      "fixtures": {
+        "baseline-1797243349685/baseline.json": {
+          "catalog": "5ad2604e66b66af1da50e0041836cb14fc5e3532fb92f326fefc997c9a3a174a",
+          "products": 6,
+          "columns": 470,
+          "demo": [
+            {
+              "slug": "bep",
+              "products": "2",
+              "orders": "1"
+            },
+            {
+              "slug": "moc",
+              "products": "4",
+              "orders": "1"
+            },
+            {
+              "slug": "nep",
+              "products": "4",
+              "orders": "1"
+            }
+          ],
+          "schema": {
+            "tables": "98",
+            "forced": "81"
+          },
+          "restore": {
+            "scope": "full",
+            "tables": 94,
+            "fixtures": 10,
+            "ageMs": 2685
+          }
+        },
+        "perf-1797244470590.json": {
+          "build": "d16614428eeeff210e1d0858840bb66907e2e47470791cf0ce3adc4b86defecd",
+          "before": [
+            {
+              "port": 4380,
+              "cpu_s": 0.53125,
+              "ram_bytes": 96645120
+            },
+            {
+              "port": 3802,
+              "cpu_s": 0.15625,
+              "ram_bytes": 100220928
+            },
+            {
+              "port": 3801,
+              "cpu_s": 0.296875,
+              "ram_bytes": 85155840
+            },
+            {
+              "port": 3800,
+              "cpu_s": 0.328125,
+              "ram_bytes": 99364864
+            }
+          ],
+          "direct": {
+            "n": 150,
+            "errors": 0,
+            "p50": 15.52679999999964,
+            "p95": 16.77009999999973,
+            "p99": 19.26969999999983,
+            "perSecond": 73.50554408215686
+          },
+          "linked": {
+            "n": 150,
+            "errors": 0,
+            "p50": 15.389799999999923,
+            "p95": 16.91359999999986,
+            "p99": 18.864599999999882,
+            "perSecond": 76.21002853862343
+          },
+          "directHandoff": {
+            "n": 5,
+            "errors": 0,
+            "p50": 29.92960000000039,
+            "p95": 57.84220000000005,
+            "p99": 57.84220000000005,
+            "perSecond": 31.168746972735338
+          },
+          "linkedHandoff": {
+            "n": 5,
+            "errors": 0,
+            "p50": 30.92619999999988,
+            "p95": 54.33219999999983,
+            "p99": 54.33219999999983,
+            "perSecond": 31.396563081032664
+          },
+          "after": [
+            {
+              "port": 4380,
+              "cpu_s": 0.53125,
+              "ram_bytes": 96628736
+            },
+            {
+              "port": 3802,
+              "cpu_s": 0.234375,
+              "ram_bytes": 84434944
+            },
+            {
+              "port": 3801,
+              "cpu_s": 0.40625,
+              "ram_bytes": 86593536
+            },
+            {
+              "port": 3800,
+              "cpu_s": 0.328125,
+              "ram_bytes": 99348480
+            }
+          ]
+        },
+        "perf-1797244976987.json": {
+          "build": "510037357238bdf2a051180033529287dc0a29ae1cd88bc4dab735ca4ca74a6f",
+          "before": [
+            {
+              "port": 4380,
+              "cpu_s": 1.5625,
+              "ram_bytes": 102989824
+            },
+            {
+              "port": 3802,
+              "cpu_s": 1.375,
+              "ram_bytes": 74489856
+            },
+            {
+              "port": 3801,
+              "cpu_s": 0.375,
+              "ram_bytes": 80314368
+            },
+            {
+              "port": 3800,
+              "cpu_s": 1.578125,
+              "ram_bytes": 115240960
+            }
+          ],
+          "direct": {
+            "n": 150,
+            "errors": 0,
+            "p50": 3.9601999999995314,
+            "p95": 6.309000000001106,
+            "p99": 11.61410000000069,
+            "perSecond": 232.20389359488766
+          },
+          "linked": {
+            "n": 150,
+            "errors": 0,
+            "p50": 14.448199999998906,
+            "p95": 19.092100000001665,
+            "p99": 28.02480000000287,
+            "perSecond": 82.42388648626303
+          },
+          "directHandoff": {
+            "n": 5,
+            "errors": 0,
+            "p50": 38.09909999999945,
+            "p95": 153.40530000000217,
+            "p99": 153.40530000000217,
+            "perSecond": 16.34738587317763
+          },
+          "linkedHandoff": {
+            "n": 5,
+            "errors": 0,
+            "p50": 61.9890000000014,
+            "p95": 119.94610000000102,
+            "p99": 119.94610000000102,
+            "perSecond": 14.283543187149753
+          },
+          "after": [
+            {
+              "port": 4380,
+              "cpu_s": 1.5625,
+              "ram_bytes": 102989824
+            },
+            {
+              "port": 3802,
+              "cpu_s": 1.96875,
+              "ram_bytes": 77074432
+            },
+            {
+              "port": 3801,
+              "cpu_s": 0.8125,
+              "ram_bytes": 81846272
+            },
+            {
+              "port": 3800,
+              "cpu_s": 1.578125,
+              "ram_bytes": 115240960
+            }
+          ]
+        },
+        "perf-1797245356449.json": {
+          "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
+          "before": [
+            {
+              "port": 4380,
+              "cpu_s": 1.046875,
+              "ram_bytes": 104742912
+            },
+            {
+              "port": 3802,
+              "cpu_s": 0.234375,
+              "ram_bytes": 99061760
+            },
+            {
+              "port": 3801,
+              "cpu_s": 0.1875,
+              "ram_bytes": 82960384
+            },
+            {
+              "port": 3800,
+              "cpu_s": 1.0625,
+              "ram_bytes": 110694400
+            }
+          ],
+          "direct": {
+            "n": 150,
+            "errors": 0,
+            "p50": 15.323199999999815,
+            "p95": 17.252300000000105,
+            "p99": 18.57260000000042,
+            "perSecond": 74.47132804222821
+          },
+          "linked": {
+            "n": 150,
+            "errors": 0,
+            "p50": 15.317399999999907,
+            "p95": 17.327699999999822,
+            "p99": 18.735499999999774,
+            "perSecond": 74.69523596772807
+          },
+          "directHandoff": {
+            "n": 5,
+            "errors": 0,
+            "p50": 31.557800000000498,
+            "p95": 56.99489999999969,
+            "p99": 56.99489999999969,
+            "perSecond": 30.906264390729426
+          },
+          "linkedHandoff": {
+            "n": 5,
+            "errors": 0,
+            "p50": 31.15229999999974,
+            "p95": 55.021999999999935,
+            "p99": 55.021999999999935,
+            "perSecond": 31.389802332136902
+          },
+          "after": [
+            {
+              "port": 4380,
+              "cpu_s": 1.046875,
+              "ram_bytes": 104742912
+            },
+            {
+              "port": 3802,
+              "cpu_s": 0.328125,
+              "ram_bytes": 82718720
+            },
+            {
+              "port": 3801,
+              "cpu_s": 0.359375,
+              "ram_bytes": 84140032
+            },
+            {
+              "port": 3800,
+              "cpu_s": 1.0625,
+              "ram_bytes": 110694400
+            }
+          ]
+        },
+        "checks-1797243799735/checks.json": {
+          "build": "b7f9f9265add9f4fdfe0834ca63ce6cb66d7e82c1c594034dd257ff3f22efe61",
+          "checks": [
+            {
+              "check": "IT01.preview+approve+replay",
+              "detail": "b2b16f2d6079d8ccf83a4e8585a0e2d3e5d80ac0f04de18ccda184998b77f3b3"
+            },
+            {
+              "check": "M1.catalog+media+unchanged",
+              "detail": {
+                "products": 6,
+                "variants": 18,
+                "tenant": "464f5978-b607-426e-bda2-e430f747d9d6",
+                "site": "db40f482-1259-4559-b36e-d34d9e22a8e6"
+              }
+            },
+            {
+              "check": "IT20.bind+cross-shop+customer+unsigned"
+            },
+            {
+              "check": "IT03+IT04+IT05.portal"
+            },
+            {
+              "check": "M1.pause+resume+write-denied"
+            }
+          ],
+          "fixture": "41bb3d2c0436d893c67cd86e9b8931594aac440c505244276f491aabd4496746"
+        },
+        "checks-1797244868783/checks.json": {
+          "build": "510037357238bdf2a051180033529287dc0a29ae1cd88bc4dab735ca4ca74a6f",
+          "checks": [
+            {
+              "check": "M1.catalog+media+unchanged",
+              "detail": {
+                "products": 6,
+                "variants": 18,
+                "tenant": "464f5978-b607-426e-bda2-e430f747d9d6",
+                "site": "db40f482-1259-4559-b36e-d34d9e22a8e6"
+              }
+            },
+            {
+              "check": "IT20.bind+cross-shop+customer+unsigned"
+            },
+            {
+              "check": "IT03+IT04+IT05.portal"
+            },
+            {
+              "check": "M1.pause+resume+write-denied"
+            },
+            {
+              "check": "recover.unknown+receipt+ack",
+              "detail": 18
+            },
+            {
+              "check": "M2.brand.reverse"
+            },
+            {
+              "check": "M2.owner+worker+store+epoch+no-price",
+              "detail": 21
+            },
+            {
+              "check": "M2.reverse+release",
+              "detail": 8
+            },
+            {
+              "check": "IT24.demo-hashes",
+              "detail": {
+                "nep": "14a52ec3fd920f99382b54e599b7716843b2c9b69f55c707807a26a3f5eeca6a",
+                "moc": "f93c2a86d4f252fb0d2be5984f84b9a88fbaf37965f73ca41b28caac20417431",
+                "bep": "fea84035830ede627de9670789d54182008fd441dbbc22373b61b46c971ad411"
+              }
+            }
+          ],
+          "fixture": "2c06dbce0eb0cad1a1b217782924d9627d66f0351b38ec1226654339fc697dc5"
+        },
+        "checks-1797245331691/checks.json": {
+          "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
+          "checks": [
+            {
+              "check": "M1.catalog+media+unchanged",
+              "detail": {
+                "products": 6,
+                "variants": 18,
+                "tenant": "464f5978-b607-426e-bda2-e430f747d9d6",
+                "site": "db40f482-1259-4559-b36e-d34d9e22a8e6"
+              }
+            },
+            {
+              "check": "IT20.bind+cross-shop+customer+unsigned"
+            },
+            {
+              "check": "IT03+IT04+IT05.portal"
+            },
+            {
+              "check": "M1.pause+resume+write-denied"
+            },
+            {
+              "check": "recover.unknown+receipt+ack",
+              "detail": 25
+            },
+            {
+              "check": "M2.brand.reverse"
+            },
+            {
+              "check": "M2.owner+worker+store+epoch+no-price",
+              "detail": 28
+            },
+            {
+              "check": "M2.reverse+release",
+              "detail": 10
+            },
+            {
+              "check": "IT24.demo-hashes",
+              "detail": {
+                "nep": "14a52ec3fd920f99382b54e599b7716843b2c9b69f55c707807a26a3f5eeca6a",
+                "moc": "f93c2a86d4f252fb0d2be5984f84b9a88fbaf37965f73ca41b28caac20417431",
+                "bep": "fea84035830ede627de9670789d54182008fd441dbbc22373b61b46c971ad411"
+              }
+            }
+          ],
+          "fixture": "63c3425d10c26ab44e03043d4cd468622a68f68900c24faf042eddf75529ffe4"
+        },
+        "withdraw/.atelier/integration-lab/checks-1797245176261/checks.json": {
+          "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
+          "checks": [
+            {
+              "check": "M1.catalog+media+unchanged",
+              "detail": {
+                "products": 6,
+                "variants": 18,
+                "tenant": "464f5978-b607-426e-bda2-e430f747d9d6",
+                "site": "db40f482-1259-4559-b36e-d34d9e22a8e6"
+              }
+            },
+            {
+              "check": "IT20.bind+cross-shop+customer+unsigned"
+            },
+            {
+              "check": "IT03+IT04+IT05.portal"
+            },
+            {
+              "check": "M1.pause+resume+write-denied"
+            },
+            {
+              "check": "recover.unknown+receipt+ack",
+              "detail": 25
+            },
+            {
+              "check": "M2.brand.reverse"
+            },
+            {
+              "check": "M2.owner+worker+store+epoch+no-price",
+              "detail": 28
+            },
+            {
+              "check": "M2.reverse+release",
+              "detail": 10
+            },
+            {
+              "check": "IT24.demo-hashes",
+              "detail": {
+                "nep": "14a52ec3fd920f99382b54e599b7716843b2c9b69f55c707807a26a3f5eeca6a",
+                "moc": "f93c2a86d4f252fb0d2be5984f84b9a88fbaf37965f73ca41b28caac20417431",
+                "bep": "fea84035830ede627de9670789d54182008fd441dbbc22373b61b46c971ad411"
+              }
+            },
+            {
+              "check": "IT22.content.detach",
+              "detail": "DETACHED"
+            }
+          ],
+          "fixture": "63c3425d10c26ab44e03043d4cd468622a68f68900c24faf042eddf75529ffe4"
+        },
+        "clean/withdraw/.atelier/integration-lab/checks-1797245409877/checks.json": {
+          "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
+          "checks": [
+            {
+              "check": "IT01.preview+approve+replay",
+              "detail": "a64345defc9e62d1adbd55b2d97475ca626197e198c920f8bd7ff0ba88d458f5"
+            },
+            {
+              "check": "M1.catalog+media+unchanged",
+              "detail": {
+                "products": 6,
+                "variants": 18,
+                "tenant": "a5dd00ae-0323-4b28-b760-d25537c6703d",
+                "site": "ebcd2696-4b9a-4431-b152-aa094a96ae48"
+              }
+            },
+            {
+              "check": "IT20.bind+cross-shop+customer+unsigned"
+            },
+            {
+              "check": "IT03+IT04+IT05.portal"
+            },
+            {
+              "check": "M1.pause+resume+write-denied"
+            },
+            {
+              "check": "IT24.demo-hashes",
+              "detail": {
+                "nep": "3a3c1ffa99093b0210d5cb34fd505f92a8abbacd7b819500777aa866549567b3",
+                "moc": "0be0a79b71a46b46e1071ed905be19553fde27f714f22b81d8927cff4e41b113",
+                "bep": "c767d7d8a2105be4d6d778486309364c68385f3906527618e001bdcca574e4f6"
+              }
+            }
+          ],
+          "fixture": "3a4d741a1243ae15456a751d3165fad15db155626436dfdea4e3aa5310e4518f"
+        },
+        "clean/withdraw/.atelier/integration-lab/checks-1797245418008/checks.json": {
+          "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
+          "checks": [
+            {
+              "check": "M1.catalog+media+unchanged",
+              "detail": {
+                "products": 6,
+                "variants": 18,
+                "tenant": "a5dd00ae-0323-4b28-b760-d25537c6703d",
+                "site": "ebcd2696-4b9a-4431-b152-aa094a96ae48"
+              }
+            },
+            {
+              "check": "IT20.bind+cross-shop+customer+unsigned"
+            },
+            {
+              "check": "IT03+IT04+IT05.portal"
+            },
+            {
+              "check": "M1.pause+resume+write-denied"
+            },
+            {
+              "check": "recover.unknown+receipt+ack",
+              "detail": 2
+            },
+            {
+              "check": "M2.brand.reverse"
+            },
+            {
+              "check": "M2.owner+worker+store+epoch+no-price",
+              "detail": 5
+            },
+            {
+              "check": "M2.reverse+release",
+              "detail": 2
+            },
+            {
+              "check": "IT24.demo-hashes",
+              "detail": {
+                "nep": "3a3c1ffa99093b0210d5cb34fd505f92a8abbacd7b819500777aa866549567b3",
+                "moc": "0be0a79b71a46b46e1071ed905be19553fde27f714f22b81d8927cff4e41b113",
+                "bep": "c767d7d8a2105be4d6d778486309364c68385f3906527618e001bdcca574e4f6"
+              }
+            }
+          ],
+          "fixture": "3a4d741a1243ae15456a751d3165fad15db155626436dfdea4e3aa5310e4518f"
+        },
+        "withdraw/.atelier/integration-lab/rehearsal-1797245166274.json": {
+          "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
+          "plan": "professional",
+          "snapshot": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
+          "rejects": [
+            [
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ]
+            ],
+            [
+              [
+                "too_small",
+                [
+                  "items",
+                  0,
+                  "variants",
+                  0,
+                  "stock"
+                ]
+              ]
+            ],
+            [
+              [
+                "invalid_format",
+                [
+                  "items",
+                  0,
+                  "album",
+                  0,
+                  "file",
+                  "url"
+                ]
+              ]
+            ],
+            [
+              [
+                "too_small",
+                [
+                  "items",
+                  0,
+                  "sku"
+                ]
+              ]
+            ],
+            [
+              [
+                "invalid_type",
+                [
+                  "items",
+                  0,
+                  "price"
+                ]
+              ]
+            ],
+            [
+              [
+                "unrecognized_keys",
+                [
+                  "items",
+                  0
+                ]
+              ]
+            ],
+            [
+              [
+                "invalid_format",
+                [
+                  "items",
+                  0,
+                  "variants",
+                  0,
+                  "id"
+                ]
+              ]
+            ],
+            [
+              [
+                "custom",
+                []
+              ]
+            ],
+            [
+              [
+                "invalid_value",
+                [
+                  "source"
+                ]
+              ]
+            ],
+            [
+              [
+                "custom",
+                []
+              ]
+            ]
+          ],
+          "mapping": {
+            "ids": 36,
+            "tables": 107,
+            "forced": 90,
+            "rules": {
+              "M": 19,
+              "R": 4,
+              "A": 297,
+              "U": 16,
+              "X": 59,
+              "Q": 10,
+              "P": 11,
+              "J": 2,
+              "T": 12,
+              "B": 2,
+              "K": 2,
+              "I": 3,
+              "E": 7,
+              "O": 3,
+              "G": 2,
+              "H": 3,
+              "V": 4,
+              "L": 3,
+              "D": 6,
+              "Z": 2,
+              "S": 2,
+              "C": 1
+            }
+          },
+          "fkAndRls": "23503 / 42501",
+          "receiptReplay": {
+            "on_hand": 13,
+            "reserved": 0
+          },
+          "checkout": {
+            "total": 615000,
+            "fee": 25000,
+            "price": 590000,
+            "captured": 615000
+          },
+          "refund": {
+            "amount": 590000,
+            "on_hand": 13,
+            "reserved": 0
+          },
+          "SHOPPING": "catalog.price",
+          "SUPPORT": "order.status",
+          "PRODUCT": "product.draft",
+          "OPERATIONS": "stock.sku",
+          "MARKETING": "product.draft",
+          "SUPPLIER": "purchases.read",
+          "ANALYTICS": "finance.report",
+          "OWNER": "owner.activity",
+          "workflows": {
+            "SHOPPING": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 3,
+              "step": 2
+            },
+            "SUPPORT": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 2,
+              "step": 2
+            },
+            "PRODUCT": {
+              "state": "WAITING_APPROVAL",
+              "error_code": null,
+              "tool_calls": 1,
+              "step": 3
+            },
+            "MARKETING": {
+              "state": "WAITING_APPROVAL",
+              "error_code": null,
+              "tool_calls": 2,
+              "step": 3
+            },
+            "OPERATIONS": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 1,
+              "step": 2
+            },
+            "SUPPLIER": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 1,
+              "step": 2
+            },
+            "ANALYTICS": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 2,
+              "step": 2
+            },
+            "OWNER": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 3,
+              "step": 2
+            }
+          },
+          "handoff": {
+            "state": "WAITING",
+            "ttl": true,
+            "calls": "4",
+            "cost": "0"
+          },
+          "humanAndRetention": {
+            "handler": "OWNER",
+            "duplicateDenied": true,
+            "botRuns": 0,
+            "expiredMessages": 0,
+            "units": 235,
+            "overQuotaDenied": true
+          },
+          "rollback": {
+            "orders": "0",
+            "products": "0",
+            "refunds": "0"
+          }
+        },
+        "withdraw/.atelier/integration-lab/rehearsal-1797245174432.json": {
+          "build": "decd890ae4d6598fff090e6d2fd7fa073904a34a04ea2e6bda6202373c6ec016",
+          "plan": "business",
+          "snapshot": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
+          "rejects": [
+            [
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ],
+              [
+                "custom",
+                []
+              ]
+            ],
+            [
+              [
+                "too_small",
+                [
+                  "items",
+                  0,
+                  "variants",
+                  0,
+                  "stock"
+                ]
+              ]
+            ],
+            [
+              [
+                "invalid_format",
+                [
+                  "items",
+                  0,
+                  "album",
+                  0,
+                  "file",
+                  "url"
+                ]
+              ]
+            ],
+            [
+              [
+                "too_small",
+                [
+                  "items",
+                  0,
+                  "sku"
+                ]
+              ]
+            ],
+            [
+              [
+                "invalid_type",
+                [
+                  "items",
+                  0,
+                  "price"
+                ]
+              ]
+            ],
+            [
+              [
+                "unrecognized_keys",
+                [
+                  "items",
+                  0
+                ]
+              ]
+            ],
+            [
+              [
+                "invalid_format",
+                [
+                  "items",
+                  0,
+                  "variants",
+                  0,
+                  "id"
+                ]
+              ]
+            ],
+            [
+              [
+                "custom",
+                []
+              ]
+            ],
+            [
+              [
+                "invalid_value",
+                [
+                  "source"
+                ]
+              ]
+            ],
+            [
+              [
+                "custom",
+                []
+              ]
+            ]
+          ],
+          "mapping": {
+            "ids": 36,
+            "tables": 107,
+            "forced": 90,
+            "rules": {
+              "M": 19,
+              "R": 4,
+              "A": 297,
+              "U": 16,
+              "X": 59,
+              "Q": 10,
+              "P": 11,
+              "J": 2,
+              "T": 12,
+              "B": 2,
+              "K": 2,
+              "I": 3,
+              "E": 7,
+              "O": 3,
+              "G": 2,
+              "H": 3,
+              "V": 4,
+              "L": 3,
+              "D": 6,
+              "Z": 2,
+              "S": 2,
+              "C": 1
+            }
+          },
+          "fkAndRls": "23503 / 42501",
+          "receiptReplay": {
+            "on_hand": 13,
+            "reserved": 0
+          },
+          "checkout": {
+            "total": 615000,
+            "fee": 25000,
+            "price": 590000,
+            "captured": 615000
+          },
+          "refund": {
+            "amount": 590000,
+            "on_hand": 13,
+            "reserved": 0
+          },
+          "SHOPPING": "catalog.price",
+          "SUPPORT": "order.status",
+          "PRODUCT": "product.draft",
+          "OPERATIONS": "stock.sku",
+          "MARKETING": "product.draft",
+          "SUPPLIER": "purchases.read",
+          "ANALYTICS": "finance.report",
+          "OWNER": "owner.activity",
+          "workflows": {
+            "SHOPPING": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 3,
+              "step": 2
+            },
+            "SUPPORT": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 2,
+              "step": 2
+            },
+            "PRODUCT": {
+              "state": "WAITING_APPROVAL",
+              "error_code": null,
+              "tool_calls": 1,
+              "step": 3
+            },
+            "MARKETING": {
+              "state": "DENIED_PLAN"
+            },
+            "OPERATIONS": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 1,
+              "step": 2
+            },
+            "SUPPLIER": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 1,
+              "step": 2
+            },
+            "ANALYTICS": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 2,
+              "step": 2
+            },
+            "OWNER": {
+              "state": "COMPLETED",
+              "error_code": null,
+              "tool_calls": 3,
+              "step": 2
+            }
+          },
+          "handoff": {
+            "state": "WAITING",
+            "ttl": true,
+            "calls": "3",
+            "cost": "0"
+          },
+          "humanAndRetention": {
+            "handler": "OWNER",
+            "duplicateDenied": true,
+            "botRuns": 0,
+            "expiredMessages": 0,
+            "units": 175,
+            "overQuotaDenied": true
+          },
+          "rollback": {
+            "orders": "0",
+            "products": "0",
+            "refunds": "0"
+          }
+        },
+        "next/.atelier/bridge/import-1797244896332-5680fa71-854e-4597-85c7-1dd60a779c46.json": {
+          "command": "dry",
+          "mapping": 1,
+          "time": "2026-12-14T10:41:36.332Z",
+          "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
+          "digest": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
+          "items": 6,
+          "sku": 18,
+          "status": "VALID"
+        },
+        "next/.atelier/bridge/import-1797244897724-32ef9685-1c26-49a3-a9ca-9a9abe7d1520.json": {
+          "command": "interrupt",
+          "mapping": 1,
+          "time": "2026-12-14T10:41:37.723Z",
+          "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
+          "digest": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
+          "items": 6,
+          "sku": 18,
+          "from": 0,
+          "status": "INTERRUPTED",
+          "progress": 1
+        },
+        "next/.atelier/bridge/import-1797244899275-11eafeef-db3d-40ab-9bf6-c2855bd648e1.json": {
+          "command": "stage",
+          "mapping": 1,
+          "time": "2026-12-14T10:41:39.275Z",
+          "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
+          "digest": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
+          "items": 6,
+          "sku": 18,
+          "from": 1,
+          "status": "VERIFIED",
+          "progress": 6
+        },
+        "next/.atelier/bridge/import-1797244900671-3b40743d-0ba0-4fbd-9859-65ab5216b7a7.json": {
+          "command": "stage",
+          "mapping": 1,
+          "time": "2026-12-14T10:41:40.671Z",
+          "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
+          "digest": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
+          "items": 6,
+          "sku": 18,
+          "from": 6,
+          "status": "VERIFIED",
+          "progress": 6
+        },
+        "next/.atelier/bridge/import-1797244901987-73a00e9e-e926-4f1f-bdf3-77a49f5a24f8.json": {
+          "command": "undo",
+          "mapping": 1,
+          "time": "2026-12-14T10:41:41.987Z",
+          "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
+          "digest": "f89139a566f1f0de0fd3e924bde8f81c39930dd35acfe78c6c9d8fa002e86d8a",
+          "items": 6,
+          "sku": 18,
+          "status": "ROLLED_BACK"
+        },
+        "next/.atelier/bridge/import-1797245345767-b868f649-6752-484b-9f99-49cc6391726e.json": {
+          "command": "dry",
+          "mapping": 1,
+          "time": "2026-12-14T10:49:05.767Z",
+          "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
+          "digest": "d801717247436e724e639ca2f1f264a8d478a667d70753f7b986480cdd5182db",
+          "items": 6,
+          "sku": 18,
+          "status": "VALID"
+        },
+        "next/.atelier/bridge/import-1797245346495-70107975-f6d9-46c2-8ab9-58daafa20e1f.json": {
+          "command": "stage",
+          "mapping": 1,
+          "time": "2026-12-14T10:49:06.494Z",
+          "site": "db40f482-1259-4559-b36e-d34d9e22a8e6",
+          "digest": "d801717247436e724e639ca2f1f264a8d478a667d70753f7b986480cdd5182db",
+          "items": 6,
+          "sku": 18,
+          "from": 0,
+          "status": "VERIFIED",
+          "progress": 6
+        }
+      },
+      "sha256": {
+        "baseline-1797243349685/baseline.json": "4b9433eaa2705a505185fa4646bdfd0dc46484f93e1ce710b16b28ba15fdbec6",
+        "baseline-1797243349685/store-1024.png": "bee9c128d2d8ae294017db71899bb61493b4d50e6510bae7cd28bb86130e005a",
+        "baseline-1797243349685/store-1440.png": "6b0732033f7273d3e620cb251e94055bfcf019fd8bcb79e88709b56187407c4b",
+        "baseline-1797243349685/store-375.png": "9526918c4a7ee00d27fe9f17d3caf388acad2cbcc2feea84e326887f7a6af804",
+        "baseline-1797243349685/store-768.png": "5f461613558e00f6c6d364734cf737a4eed6ea966bdfe53a53dd6adfd2bf149a",
+        "perf-1797244470590.json": "9f5e8d689d7cd244f48655cb2587a254008055f4e4c4e4d9b5fae0c275bb9c4c",
+        "perf-1797244976987.json": "5fc1a705d731b5882c8420675635f3b7be04a183ad30d34190dc57ac088edcd2",
+        "perf-1797245356449.json": "6b2d8841e179b43c252f1b72dc088011de02184c5d1a7a2051e4b363b4d8ad24",
+        "checks-1797243799735/checks.json": "5266d2446ffab487034b021a21dad5a801407ff6decdbd12ba801b3c1c71d2cc",
+        "checks-1797243799735/admin.png": "42fe88f299d2520dee183944f644cab710c71d7da653116f761ce7a62a4543a1",
+        "checks-1797243799735/owner.png": "752bba95a2550b443191e837f278bc8547073c816736d66986566dca7caf72ff",
+        "checks-1797244868783/checks.json": "35823658bea3d82f314e937cf5618823aa120118702d60fad932f612aaefd45f",
+        "checks-1797244868783/admin.png": "6d398d6fb1b9b58c54b17136c9346275da2846fb79f65a8b354f967d1332dc50",
+        "checks-1797244868783/owner.png": "07ad7a71d66e6dec6292c041b61f3d0c5f89c1a572279cb91c2b0312d2af3f70",
+        "checks-1797244868783/store-1024.png": "9b62c4205e9ec8f21e4534760b036db94e129987b19886ad08e5b73cd8a552cd",
+        "checks-1797244868783/store-1440.png": "a89953dedf4523cd2c5fd3f3915e7484eb4e9c1bc859c96787d845636915cf36",
+        "checks-1797244868783/store-375.png": "c9836d0e05485598cbaac4d9d369cb10c9d9b90a553e2c57930242c203c401be",
+        "checks-1797244868783/store-768.png": "8adbdaa013782b9cce136e28afd71fae9a2377e3148ad8ed1d4a579ee56a4061",
+        "checks-1797245331691/checks.json": "e353be50a5bb2bf35d9b2bd10928c9223703c70039d37a72e1660567606e7ac9",
+        "checks-1797245331691/admin.png": "11a082935cd446b709fa2ff2658f85a9cd077139685b3a5ee867942119aff1cb",
+        "checks-1797245331691/owner.png": "3372546c8137d945f467f73d7e8878428a9d0afedbea97c472e8afb4b5e128af",
+        "checks-1797245331691/store-1024.png": "9b62c4205e9ec8f21e4534760b036db94e129987b19886ad08e5b73cd8a552cd",
+        "checks-1797245331691/store-1440.png": "a89953dedf4523cd2c5fd3f3915e7484eb4e9c1bc859c96787d845636915cf36",
+        "checks-1797245331691/store-375.png": "c9836d0e05485598cbaac4d9d369cb10c9d9b90a553e2c57930242c203c401be",
+        "checks-1797245331691/store-768.png": "8adbdaa013782b9cce136e28afd71fae9a2377e3148ad8ed1d4a579ee56a4061",
+        "withdraw/.atelier/integration-lab/checks-1797245176261/checks.json": "161a2804375008c38d06f60bf91e664041bd97216f8dc4c7fb53069182e6d7d1",
+        "withdraw/.atelier/integration-lab/checks-1797245176261/admin.png": "52bb86f313aaf3e6c8f0e6a9427199220cd092dc6652428f9370f27b9b691795",
+        "withdraw/.atelier/integration-lab/checks-1797245176261/owner.png": "e6ae3fa3b96118d43916988b6efab40bde3d7a82012fd8c746b31a2cf9ad12c3",
+        "withdraw/.atelier/integration-lab/checks-1797245176261/store-1024.png": "9b62c4205e9ec8f21e4534760b036db94e129987b19886ad08e5b73cd8a552cd",
+        "withdraw/.atelier/integration-lab/checks-1797245176261/store-1440.png": "e0446df5244b6199cb3c4ff19079e6f28040ce270a49884d51e64b4590fd2cca",
+        "withdraw/.atelier/integration-lab/checks-1797245176261/store-375.png": "77d04da1490e6dfad88806dd182c5dad4e27470cfeb6f12b69f60b7720852bb0",
+        "withdraw/.atelier/integration-lab/checks-1797245176261/store-768.png": "8adbdaa013782b9cce136e28afd71fae9a2377e3148ad8ed1d4a579ee56a4061",
+        "clean/withdraw/.atelier/integration-lab/checks-1797245409877/checks.json": "0af0a783c4eb27d87fcb40b0ad3f96c1fe1357dfd678c07a1b4253abdf286f1d",
+        "clean/withdraw/.atelier/integration-lab/checks-1797245409877/admin.png": "8c198153807029004749f5ee84c6317b2d5af9308b60f99e591eda0b9439c7cb",
+        "clean/withdraw/.atelier/integration-lab/checks-1797245409877/owner.png": "2953181c1531fdd329454a9aff811021b07adc0cbb499d01418832be73f6646d",
+        "clean/withdraw/.atelier/integration-lab/checks-1797245418008/checks.json": "5466ab9521077c2eb16d5ea31b590c2e899fc8d2947a73021066fabbb92c3cad",
+        "clean/withdraw/.atelier/integration-lab/checks-1797245418008/admin.png": "8c198153807029004749f5ee84c6317b2d5af9308b60f99e591eda0b9439c7cb",
+        "clean/withdraw/.atelier/integration-lab/checks-1797245418008/owner.png": "2953181c1531fdd329454a9aff811021b07adc0cbb499d01418832be73f6646d",
+        "clean/withdraw/.atelier/integration-lab/checks-1797245418008/store-1024.png": "9b62c4205e9ec8f21e4534760b036db94e129987b19886ad08e5b73cd8a552cd",
+        "clean/withdraw/.atelier/integration-lab/checks-1797245418008/store-1440.png": "a89953dedf4523cd2c5fd3f3915e7484eb4e9c1bc859c96787d845636915cf36",
+        "clean/withdraw/.atelier/integration-lab/checks-1797245418008/store-375.png": "77d04da1490e6dfad88806dd182c5dad4e27470cfeb6f12b69f60b7720852bb0",
+        "clean/withdraw/.atelier/integration-lab/checks-1797245418008/store-768.png": "8adbdaa013782b9cce136e28afd71fae9a2377e3148ad8ed1d4a579ee56a4061",
+        "withdraw/.atelier/integration-lab/rehearsal-1797245166274.json": "31d1027a40999529d15cb5d19f6af4f1ba402e9476cce3f2ee7e6c9128a3884a",
+        "withdraw/.atelier/integration-lab/rehearsal-1797245174432.json": "6c80625c866f2fccb96216da8c936aa799becda04c908eb11200863e92fd1bd3",
+        "next/.atelier/bridge/import-1797244896332-5680fa71-854e-4597-85c7-1dd60a779c46.json": "c7c11902f41996f20203d910b2fc07f4eb49e67d92d8a5685d3f576043807f88",
+        "next/.atelier/bridge/import-1797244897724-32ef9685-1c26-49a3-a9ca-9a9abe7d1520.json": "1e9b516b4c2841c9b2e6e97bcdeaa2cc40e20bf4aab670c742cf2eb73c9edfeb",
+        "next/.atelier/bridge/import-1797244899275-11eafeef-db3d-40ab-9bf6-c2855bd648e1.json": "fdd3468fe8a2cc5c98cc72637a93eef5e1ab563558a84ccc5cdce4bb18403cd7",
+        "next/.atelier/bridge/import-1797244900671-3b40743d-0ba0-4fbd-9859-65ab5216b7a7.json": "eab48177cc208295a8e292b298ea30e9b35bae94c5e2a1558ad9627de89e83af",
+        "next/.atelier/bridge/import-1797244901987-73a00e9e-e926-4f1f-bdf3-77a49f5a24f8.json": "1c4d0a23905f0f838beca08452f8ce5e6190851dc5f22ea18770b751e33373cc",
+        "next/.atelier/bridge/import-1797245345767-b868f649-6752-484b-9f99-49cc6391726e.json": "1e22bfa1dfccab5f6fa9efb6fe3967930027dbca2312cec428be00a6d96f70d6",
+        "next/.atelier/bridge/import-1797245346495-70107975-f6d9-46c2-8ab9-58daafa20e1f.json": "bcc1a435aa3969d9cef5020cd064e95a9dfcbb6c7645a36d4e9afcc286a4fb88",
+        "backup/next.bundle": "9ae796b5eb1d09741976be76c4ec78bafdb4b8fe0b6091b1015a8e8ddca52329",
+        "backup/fashion.bundle": "6fbf696359ecdff97bec34cae27e9b600638ddfbd796e4c2bf24adc1f1791a5c",
+        "backup/ATELIER_FASHION_INTEGRATION_ANALYSIS.md": "344c09f3428f140e379983b88f50c7b4e6da0a4c8eb9aba5b9d803f6e6bcdc67",
+        "build5.log": "fd5d7d5119d28e3ced8e7e2fada195034602f817a4e0863cced229b1a13af110",
+        "start5.log": "b630f41cb2a18fdaae256365f8543c1db367cd4f27ced0c427a2004d7dc8bf9e",
+        "withdraw/start2.log": "c474492669742c0236ef73ff003a410dd3d2c23ae4834c7db064f4072277e464",
+        "clean/start.log": "f7d9c3bd22b5fa56a4748f61251c0ff523b14c312bf9927dee66dce826110ea7",
+        "regression-chrome.log": "5ef32735deda9bc452b2d53ab56226fc2e472092e21308c61cadc4eb2b0ac7cc",
+        "fashion.test": "13ed6248a5a13835f0e79aa9e615eef18f1ed4f4b855a0112a4b4ed25d0c2136",
+        "fashion2.ui": "9826fa8baec9c059175ac37f5c5da13eb8c997db19750b30c4f41f6c08a47c6a",
+        "next.test": "47356524bbfd30bf68bb39a027ed649bd3e3ca525a1284ebdb1becfdc29129ba",
+        "next.ui": "65c77c69f51656fe33ffeb54757c5b946e2e502eacc269bb0af39eeaca20a686",
+        "regression-edge.log": "0ae5f40fac01905ecb7a70b893f61ffa0d95ca1375da0bf7f1b3d54f5b37f51a",
+        "regression-next.log": "bf748f6cbe89cbc4d2c6e00e67cdeb5766bfc5d3d9864f432afb60e3183cf89c",
+        "regression-final-chrome.log": "32356b199e2e357518a64b2f19f166342450ea2f85ea09e02c42fd8098c0f80a",
+        "fashion-166.log": "2504d05176447fa2f2faf49b6f506ea41dbc6d2fc9bcdc5f05ac77021d0377b8",
+        "preflight4.log": "0cd04885e05a3bc03bb632367e76ac04e75a97350881f83719b052785710aa16"
+      },
+      "regression": {
+        "regression-edge.log": {
+          "passed": 35,
+          "version": "before receipt recovery"
+        },
+        "regression-next.log": {
+          "passed": 227,
+          "version": "before receipt recovery"
+        },
+        "regression-final-chrome.log": {
+          "passed": 79,
+          "version": "pagination cleanup fix, before bootstrap fix"
+        },
+        "fashion-166.log": {
+          "passed": 166,
+          "version": "bootstrap fix"
+        },
+        "preflight4.log": {
+          "passed": 2,
+          "version": "receipt recovery"
+        }
+      },
+      "reports": {
+        "T": {
+          "T01": "PASS FIXTURE",
+          "T02": "PASS FIXTURE",
+          "T03": "PASS FIXTURE",
+          "T04": "PASS FIXTURE",
+          "T05": "PASS FIXTURE",
+          "T06": "PASS FIXTURE",
+          "T07": "PASS FIXTURE",
+          "T08": "PASS FIXTURE",
+          "T09": "PASS FIXTURE",
+          "T10": "PASS FIXTURE",
+          "T11": "IN PROGRESS",
+          "T12": "PASS FIXTURE",
+          "T13": "IN PROGRESS",
+          "T14": "IN PROGRESS",
+          "T15": "PASS FIXTURE",
+          "T16": "IN PROGRESS",
+          "T17": "PASS FIXTURE",
+          "T18": "IN PROGRESS",
+          "T19": "IN PROGRESS",
+          "T20": "IN PROGRESS",
+          "T21": "PASS FIXTURE",
+          "T22": "IN PROGRESS",
+          "T23": "IN PROGRESS",
+          "T24": "PASS FIXTURE",
+          "T25": "PASS FIXTURE",
+          "T26": "IN PROGRESS",
+          "T27": "IN PROGRESS",
+          "T28": "IN PROGRESS",
+          "T29": "IN PROGRESS",
+          "T30": "IN PROGRESS",
+          "T31": "IN PROGRESS",
+          "T32": "IN PROGRESS",
+          "T33": "IN PROGRESS",
+          "T34": "IN PROGRESS",
+          "T35": "IN PROGRESS",
+          "T36": "BLOCKED",
+          "T37": "IN PROGRESS",
+          "T38": "IN PROGRESS",
+          "T39": "IN PROGRESS",
+          "T40": "IN PROGRESS",
+          "T41": "IN PROGRESS",
+          "T42": "IN PROGRESS",
+          "T43": "IN PROGRESS",
+          "T44": "IN PROGRESS",
+          "T45": "IN PROGRESS",
+          "T46": "IN PROGRESS",
+          "T47": "IN PROGRESS",
+          "T48": "IN PROGRESS",
+          "T49": "IN PROGRESS",
+          "T50": "BLOCKED",
+          "T51": "IN PROGRESS",
+          "T52": "IN PROGRESS",
+          "T53": "PASS FIXTURE",
+          "T54": "IN PROGRESS",
+          "T55": "IN PROGRESS",
+          "T56": "BLOCKED",
+          "T57": "IN PROGRESS",
+          "T58": "IN PROGRESS",
+          "T59": "IN PROGRESS",
+          "T60": "IN PROGRESS",
+          "T61": "IN PROGRESS",
+          "T62": "IN PROGRESS",
+          "T63": "IN PROGRESS",
+          "T64": "IN PROGRESS",
+          "T65": "IN PROGRESS",
+          "T66": "PASS FIXTURE",
+          "T67": "PASS FIXTURE",
+          "T68": "IN PROGRESS",
+          "T69": "BLOCKED",
+          "T70": "NOT TESTED",
+          "T71": "IN PROGRESS"
+        },
+        "IT": {
+          "IT01": "PASS FIXTURE",
+          "IT02": "IN PROGRESS",
+          "IT03": "IN PROGRESS",
+          "IT04": "PASS FIXTURE",
+          "IT05": "IN PROGRESS",
+          "IT06": "IN PROGRESS",
+          "IT07": "BLOCKED",
+          "IT08": "BLOCKED",
+          "IT09": "IN PROGRESS",
+          "IT10": "BLOCKED",
+          "IT11": "IN PROGRESS",
+          "IT12": "IN PROGRESS",
+          "IT13": "BLOCKED",
+          "IT14": "BLOCKED",
+          "IT15": "IN PROGRESS",
+          "IT16": "IN PROGRESS",
+          "IT17": "IN PROGRESS",
+          "IT18": "BLOCKED",
+          "IT19": "IN PROGRESS",
+          "IT20": "IN PROGRESS",
+          "IT21": "IN PROGRESS",
+          "IT22": "IN PROGRESS",
+          "IT23": "IN PROGRESS",
+          "IT24": "PASS FIXTURE",
+          "IT25": "IN PROGRESS",
+          "IT26": "IN PROGRESS",
+          "IT27": "IN PROGRESS",
+          "IT28": "IN PROGRESS",
+          "IT29": "IN PROGRESS",
+          "IT30": "IN PROGRESS",
+          "IT31": "IN PROGRESS",
+          "IT32": "IN PROGRESS"
+        },
+        "DM": {
+          "DM01": "IN PROGRESS",
+          "DM02": "PASS FIXTURE",
+          "DM03": "PASS FIXTURE",
+          "DM04": "PASS FIXTURE",
+          "DM05": "IN PROGRESS",
+          "DM06": "BLOCKED",
+          "DM07": "IN PROGRESS",
+          "DM08": "PASS FIXTURE",
+          "DM09": "PASS FIXTURE",
+          "DM10": "PASS FIXTURE",
+          "DM11": "BLOCKED",
+          "DM12": "BLOCKED",
+          "DM13": "IN PROGRESS",
+          "DM14": "PASS FIXTURE",
+          "DM15": "PASS FIXTURE",
+          "DM16": "IN PROGRESS",
+          "DM17": "IN PROGRESS",
+          "DM18": "IN PROGRESS",
+          "DM19": "PASS FIXTURE",
+          "DM20": "IN PROGRESS",
+          "DM21": "PASS FIXTURE",
+          "DM22": "IN PROGRESS"
+        },
+        "SEC": {
+          "SEC01": "PASS FIXTURE",
+          "SEC02": "IN PROGRESS",
+          "SEC03": "PASS FIXTURE",
+          "SEC04": "IN PROGRESS",
+          "SEC05": "NOT TESTED",
+          "SEC06": "IN PROGRESS",
+          "SEC07": "NOT TESTED",
+          "SEC08": "PASS FIXTURE",
+          "SEC09": "IN PROGRESS",
+          "SEC10": "IN PROGRESS",
+          "SEC11": "IN PROGRESS",
+          "SEC12": "IN PROGRESS",
+          "SEC13": "IN PROGRESS",
+          "SEC14": "IN PROGRESS",
+          "SEC15": "BLOCKED"
+        }
+      }
+    }
+  ],
+  "manifests": {
+    "build.json": {
+      "files": 380,
+      "verified": true
+    },
+    "m2/.atelier/integration-lab/build.json": {
+      "files": 380,
+      "verified": true
+    }
+  },
+  "coldBackup": {
+    "verified": 1518
+  },
+  "currentEvidence": {
+    "S": "m2/.atelier/integration-lab/checks-1797262239773/checks.json",
+    "R": "m2/.atelier/integration-lab/checks-1797262301274/checks.json",
+    "L": "m2/.atelier/integration-lab/checks-1797262400091/checks.json",
+    "V": "m2/.atelier/integration-lab/checks-1797262490875/checks.json",
+    "P": "checks-1797262646690/checks.json",
+    "B": "m2/.atelier/integration-lab/rehearsal-1797262378904.json",
+    "A": "m2/.atelier/integration-lab/rehearsal-1797262382533.json",
+    "C": "m2/.atelier/integration-lab/atelier_restore_20fd54e2da42.json",
+    "H": "m2/.atelier/integration-lab/perf-1797262436919.json",
+    "D": "m2/.atelier/integration-lab/mixed-1797262606347.json",
+    "M": "m2/main-state.json",
+    "U": "m2/.atelier/integration-lab/checks-1797263055523/checks.json"
+  },
+  "counts": {
+    "T": {
+      "PASS FIXTURE": 20,
+      "IN PROGRESS": 46,
+      "BLOCKED": 4,
+      "NOT TESTED": 1
+    },
+    "IT": {
+      "PASS FIXTURE": 4,
+      "IN PROGRESS": 22,
+      "BLOCKED": 6
+    },
+    "DM": {
+      "IN PROGRESS": 9,
+      "PASS FIXTURE": 10,
+      "BLOCKED": 3
+    },
+    "SEC": {
+      "PASS FIXTURE": 3,
+      "IN PROGRESS": 11,
+      "BLOCKED": 1
     }
   }
 }

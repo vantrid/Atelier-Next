@@ -171,7 +171,27 @@ try{
    await database.query("INSERT INTO integration_deliveries(tenant_id,site_id,event_id,seq,epoch,payload,state,last_error) VALUES(current_tenant(),$1,$2,$3,$4,$5,'UNKNOWN','OFFLINE')",[v.site,event.id,event.seq,event.epoch,event]);
    const who=(await database.query("SELECT u.id,s.digest FROM shop_users u JOIN shop_sessions s ON u.id=s.user_id AND u.tenant_id=s.tenant_id WHERE u.role='OWNER' ORDER BY s.expires_at DESC LIMIT 1")).rows[0];
    await database.query("UPDATE integration_deliveries SET principal=$2,session_proof=$3 WHERE event_id=$1",[event.id,who.id,sha(who.digest)]);
+   const revoke=process.argv.includes('expire');
+   if(revoke){
+    assert(realpathSync(root).endsWith('integration-lab\\m2\\.atelier\\integration-lab'));
+    const removed=await database.query("DELETE FROM shop_sessions WHERE user_id=$1 AND digest=$2 AND host='shop-lab.localhost'",[who.id,who.digest]);
+    assert.equal(removed.rowCount,1);
+   }
    await database.query('COMMIT');
+   if(revoke){
+    await control('recover');
+    for(let n=0;n<45&&!v.metrics.failed;n++){await delay(400);v=await admin.api('admin')}
+    assert.equal(v.metrics.failed,1);
+    assert.equal(v.watermark,event.seq-1);
+    assert.equal(v.deliveries[0].last_error,'AUTHORITY');
+    const decision={id:event.id,digest:v.digest};
+    await staff.api('reconfirm',decision,403);
+    const fresh=await login('owner');
+    await fresh.api('reconfirm',{...decision,digest:'0'.repeat(64)},409);
+    await fresh.api('reconfirm',decision);
+    owner.api=fresh.api;
+    mark('authority.revoked+dead+owner-reconfirm',event.seq);
+   }
    await owner.api('brand',{brand,epoch:v.epoch,digest:v.digest},409);
    await control('recover');await settled('ACTIVE');
    assert.equal(v.watermark,event.seq);

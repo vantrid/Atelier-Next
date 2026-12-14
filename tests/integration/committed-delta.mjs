@@ -1,0 +1,175 @@
+import {Client} from 'pg';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+process.env.ATELIER_AI_EGRESS='disabled';
+process.env.ATELIER_MODE='local';
+process.env.ATELIER_DOMAIN_DNS='disabled';
+delete process.env.GROQ_API_KEY;
+const lab=resolve('.atelier/integration-lab');
+const app=path=>import(pathToFileURL(resolve(lab,'next/apps/api/dist',path+'.js')));
+const {catalog}=await app('integration/driver');
+const {checkout,saveAddress,updateCart,createQuote,recoverOrder}=await app('commerce/checkout');
+const {transition}=await app('commerce/orders');
+const {requestReturn,actReturn}=await app('commerce/returns');
+const {supplier,createPurchase,receive}=await app('commerce/inventory');
+import {realpathSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {makeRestoreTarget} from '../../scripts/backup.mjs';
+import {migrate} from '../../scripts/migrate.mjs';
+import {fileURLToPath} from 'node:url';
+
+// Drill on a disposable database. No commands go to either commerce writer.
+const expected=fileURLToPath(new URL('../../.atelier/integration-lab/m2/.atelier/integration-lab',import.meta.url));
+assert.equal(realpathSync(lab),expected);
+const cfg=JSON.parse(readFileSync(resolve(lab,'next/.atelier/bridge/pg-config.json')));
+const conn={host:'127.0.0.1',port:55480,user:'atelier_dev_migrator',password:cfg.migrator,database:'postgres'};
+let db=new Client(conn);
+const q=async(sql,args)=>(await db.query(sql,args)).rows;
+const first=async(...args)=>(await q(...args))[0];
+const results={build:JSON.parse(readFileSync(resolve(lab,'build.json'))).sum};
+const mark=(key,data)=>{results[key]=data};
+await db.connect();
+try {
+ assert.equal(realpathSync((await first('SHOW data_directory')).data_directory),resolve(lab,'next/.atelier/bridge/pgdata'));
+ const row=await first("SELECT digest,snapshot FROM site_links JOIN shops ON tenant_id=shops.id WHERE slug='shop-lab' AND state='READ_ONLY'");
+ const snapshot=catalog.parse(row.snapshot);
+ mark('snapshot',row.digest);
+ await db.end();
+ const migrationUrl='postgresql://atelier_dev_migrator:'+encodeURIComponent(cfg.migrator)+'@127.0.0.1:55480/postgres';
+ const target=await makeRestoreTarget({migrationUrl});
+ const database=new URL(target).pathname.slice(1);
+ assert.match(database,/^atelier_restore_[a-f0-9]{12}$/);
+ mark('database',database);
+ await migrate(target);
+ db=new Client({...conn,database});
+ await db.connect();
+ const shop=await first("INSERT INTO shops(slug,name,industry,ai_limit) VALUES('drill','Drill','fashion',0) RETURNING id");
+ await q("INSERT INTO commerce_settings(tenant_id) VALUES($1) ON CONFLICT DO NOTHING",[shop.id]);
+ for(const role of ['OWNER','CUSTOMER']){
+  await q('INSERT INTO shop_users(tenant_id,role,name,email,password_hash) VALUES($1,$2,$2,$3,$4)',[shop.id,role,role.toLowerCase()+'@example.invalid',randomUUID()]);
+ }
+ const restart=async()=>{
+  await db.end();
+  db=new Client({...conn,user:'atelier_app',password:cfg.runtime,database});
+  await db.connect();
+  await q('BEGIN');
+  await q("SELECT set_config('atelier.tenant_id',$1,true)",[shop.id]);
+  assert.equal((await first('SELECT current_user')).current_user,'atelier_app');
+ };
+ await restart();
+ const count=async()=>first('SELECT (SELECT count(*) FROM orders) orders,(SELECT count(*) FROM products) products,(SELECT count(*) FROM refunds) refunds');
+ const initial=await count();
+ assert.equal(initial.products,'0');
+ const actors=await q('SELECT id,name,role,email,grants FROM shop_users');
+ const owner=actors.find(x=>x.role==='OWNER'),buyer=actors.find(x=>x.role==='CUSTOMER');
+ const p=snapshot.items[0],v=p.variants[0];
+ const cat=await first("INSERT INTO categories(tenant_id,name,slug) VALUES(current_tenant(),$1,'fixture') RETURNING id",[p.category]);
+ const item=await first("INSERT INTO products(tenant_id,category_id,name,description,sku,price,stock,status) VALUES(current_tenant(),$1,$2,$3,$4,$5,$6,'PUBLISHED') RETURNING id",[cat.id,p.name,p.description,p.sku,p.price,v.stock]);
+ const variantId=(await first('SELECT id FROM variants WHERE product_id=$1',[item.id])).id;
+ await q('UPDATE variants SET options=$1 WHERE id=$2',[JSON.stringify({size:v.size,mau:v.color}),variantId]);
+ const balance=async()=>first('SELECT on_hand,reserved FROM variants WHERE id=$1',[variantId]);
+ const vendor=await supplier(db,{name:'Kho mẫu',contact:'Bộ phận thử',note:'Dữ liệu mẫu',email:null,active:true});
+ const purchase=await createPurchase(db,{supplierId:vendor.id,note:'Phiếu mẫu',lines:[{variantId,quantity:2,unitCost:10000}]},owner.id);
+ const receipt={key:randomUUID(),extraCost:0,note:'Nhận mẫu',lines:[{variantId,accepted:1,rejected:1}]};
+ await receive(db,purchase.id,receipt,owner.id);
+ await receive(db,purchase.id,receipt,owner.id);
+ assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
+ mark('receiptReplay',await balance());
+ const address=await saveAddress(db,buyer.id,{recipient:'Mẫu',phone:'0900000000',street:'Địa chỉ thử nghiệm',ward:'Phường Mẫu',city:'Thành phố Mẫu'});
+ const create=async()=>{
+  await updateCart(db,buyer.id,{variantId,quantity:1,mode:'set'});
+  const quote=await createQuote(db,buyer.id,{addressId:address.id,payment:'COD',delivery:'MANUAL'});
+  const request={quoteId:quote.id,key:randomUUID()};
+  const order=await checkout(db,buyer.id,request);
+  assert.equal((await checkout(db,buyer.id,request)).id,order.id);
+  assert.equal((await recoverOrder(db,buyer.id,request.key)).id,order.id);
+  assert.equal(Number(order.total),p.price+quote.fee);
+  return order;
+ };
+ const cancelled=await create();
+ assert.equal((await balance()).reserved,1);
+ await transition(db,cancelled.id,{action:'CANCEL'},owner);
+ assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
+ const order=await create();
+ await q('COMMIT');
+ await restart();
+ assert.equal((await balance()).reserved,1);
+ let current;
+ for(const action of ['CONFIRM','PREPARE','PACK','DISPATCH','TRANSIT','DELIVER','COMPLETE'])
+  current=await transition(db,order.id,{action,tracking:'FIXTURE001'},owner);
+ assert.equal(Number(current.payment.captured),Number(order.total));
+ assert.deepEqual(await balance(),{on_hand:v.stock,reserved:0});
+ const reconcile={action:'RECONCILE',reference:'LAB-COD-001',reconcileAmount:Number(order.total)};
+ await transition(db,order.id,reconcile,owner);await transition(db,order.id,reconcile,owner);
+ await q('COMMIT');
+ await restart();
+ mark('checkout',{total:order.total,fee:order.fee,price:p.price,captured:current.payment.captured});
+ const c=await requestReturn(db,buyer.id,{orderId:order.id,reason:'Thử hoàn',lines:[{variantId,quantity:1}]});
+ await actReturn(db,c.id,{action:'APPROVE',note:'Duyệt thử'},owner);
+ await actReturn(db,c.id,{action:'RECEIVE',lines:[{variantId,received:1,restocked:1}],note:'Nhận lại'},owner);
+ const refund={action:'REFUND',amount:p.price,key:randomUUID(),reference:'LAB-REF-001',note:'Hoàn thử'};
+ await assert.rejects(actReturn(db,c.id,{...refund,amount:Number(order.total)+1},owner));
+ await actReturn(db,c.id,refund,owner);await actReturn(db,c.id,refund,owner);
+ assert.equal((await count()).refunds,'1');
+ assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
+ mark('refund',{amount:p.price,...await balance()});
+ await q('COMMIT');
+ await restart();
+ const orders=await q(`SELECT o.id,o.status,o.subtotal,o.delivery_fee,o.total,p.captured,p.refunded,
+  p.reconciliation_ref,s.status AS shipment,s.tracking
+  FROM orders o JOIN order_payments p ON p.tenant_id=o.tenant_id AND p.order_id=o.id
+  LEFT JOIN shipments s ON s.tenant_id=o.tenant_id AND s.order_id=o.id ORDER BY o.id`);
+ const refunds=await q('SELECT id,order_id,amount,reference FROM refunds');
+ assert.equal(orders.length,2);
+ assert.equal(orders.find(x=>x.id===cancelled.id).status,'CANCELLED');
+ const paid=orders.find(x=>x.id===order.id);
+ assert.equal(paid.status,'COMPLETED');
+ assert.equal(paid.shipment,'DELIVERED');
+ assert.equal(paid.reconciliation_ref,reconcile.reference);
+ assert.equal(Number(paid.captured),Number(paid.total));
+ assert.equal(Number(paid.refunded),p.price);
+ assert.equal(refunds.length,1);
+ assert.equal(refunds[0].order_id,paid.id);
+ assert.equal(Number(refunds[0].amount),p.price);
+ const stock=await balance();
+ assert.deepEqual(stock,{on_hand:v.stock+1,reserved:0});
+ const rows=[
+  ...orders.map(o=>['order',o.id,o]),...refunds.map(r=>['refund',r.id,r]),
+  ['balance',variantId,{...stock,sourceVariant:v.id,sourceProduct:p.id}]
+ ];
+ await q('COMMIT');
+ // Staging only. Never open the storefront database or issue compensating charges.
+ const path=resolve(lab,database+'.sqlite');
+ let stage=new DatabaseSync(path);
+ stage.exec('CREATE TABLE reverse_stage(kind TEXT, target TEXT, payload TEXT NOT NULL, PRIMARY KEY(kind,target)) STRICT');
+ function apply(batch){
+  stage.exec('BEGIN IMMEDIATE');
+  let inserted=0;
+  try{
+   for(const [kind,key,payload] of batch){
+    const value=JSON.stringify(payload);
+    inserted+=stage.prepare('INSERT INTO reverse_stage VALUES(?,?,?) ON CONFLICT DO NOTHING').run(kind,key,value).changes;
+    if(stage.prepare('SELECT payload FROM reverse_stage WHERE kind=? AND target=?').get(kind,key).payload!==value)throw Error('CONFLICT');
+   }
+   stage.exec('COMMIT');
+   return inserted;
+  }catch(e){stage.exec('ROLLBACK');throw e}
+ }
+ assert.equal(apply(rows),4);
+ stage.close();
+ stage=new DatabaseSync(path);
+ assert.equal(apply(rows),0);
+ assert.throws(()=>apply([['balance','unexpected',stock],['balance',variantId,{on_hand:-1}]]),/CONFLICT/);
+ assert.equal(stage.prepare('SELECT COUNT(*) n FROM reverse_stage').get().n,4);
+ for(const [kind,key,expected] of rows){
+  const data=stage.prepare('SELECT payload FROM reverse_stage WHERE kind=? AND target=?').get(kind,key);
+  assert.deepEqual(JSON.parse(data.payload),expected);
+ }
+ stage.close();
+ mark('staged',{rows,inserted:4,replayed:0,conflictingBatch:'rejected',appliedToFashion:false});
+ writeFileSync(resolve(lab,database+'.json'),JSON.stringify(results,null,2));
+ console.log(database,'COMMITTED + REOPEN + REVERSE STAGING ONLY');
+}finally{await db.end()}

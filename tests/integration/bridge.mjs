@@ -1,0 +1,206 @@
+import assert from 'node:assert/strict';
+import {chromium} from '@playwright/test';
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {createHash,randomUUID} from 'node:crypto';
+import {join,resolve} from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
+import {Client} from 'pg';
+
+const root=resolve('.atelier/integration-lab'),storage=join(root,'next/.atelier/bridge');
+const load=p=>JSON.parse(readFileSync(join(storage,p)));
+const accounts=load('lab-accounts.json');
+const out=join(root,'checks-'+Date.now());mkdirSync(out);
+const evidence={build:JSON.parse(readFileSync(join(root,'build.json'))).sum,checks:[]};
+const mark=(check,detail)=>{evidence.checks.push({check,detail});writeFileSync(join(out,'checks.json'),JSON.stringify(evidence,null,2));console.log(check)};
+console.log(out);
+const mode=process.argv[2]||'read';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',args:['--no-proxy-server']});
+const contexts=[];
+const store='http://fashion-lab.localhost:3801';
+async function login(key,host=['admin','reviewer'].includes(key)?'admin-lab':'shop-lab',user=accounts[key]){
+ const baseURL='http://'+host+'.localhost:3800';
+ const context=await browser.newContext({baseURL,viewport:{width:1440,height:900}});
+ contexts.push(context);
+ const page=await context.newPage();page.setDefaultTimeout(10000);
+ await page.route('**/*',r=>new URL(r.request().url()).hostname.endsWith('.localhost')?r.continue():r.abort());
+ await page.goto('/login');
+ const request=(route,input)=>page.evaluate(async ({route,input})=>{
+  const res=await fetch('/api/'+route,{method:input?'POST':'GET',headers:input?{'Content-Type':'application/json'}:{},body:input?JSON.stringify(input):undefined});
+  return {code:res.status,data:await res.json()};
+ },{route,input});
+ const result=await request('auth/login',user);
+ assert.equal(result.code<300,true,'login '+key+' '+result.code);
+ const api=async (path,body,expected)=>{
+  const {code,data}=await request('integration/'+path,body);
+  if(expected)assert.equal(code,expected,path+' '+code);
+  else if(code>=300)throw Error(path+' '+code+' '+data.code+' '+data.message);
+  return data;
+ };
+ return {api,page};
+}
+const catalog=async()=>await (await fetch('http://127.0.0.1:3801/api/products')).json();
+const database=new Client({host:'127.0.0.1',port:55480,user:'atelier_app',database:'postgres',password:load('pg-config.json').runtime});
+try{
+ await database.connect();
+ async function demos(){
+  const hashes={};
+  for(const slug of ['nep','moc','bep']){
+   await database.query('BEGIN');
+   try{
+    const shop=(await database.query('SELECT s.id,s.ai_limit,d.host FROM shops s JOIN domains d ON s.id=d.tenant_id WHERE slug=$1',[slug])).rows[0];
+    await database.query("SELECT set_config('atelier.tenant_id',$1,true)",[shop.id]);
+    const rows=async sql=>(await database.query(sql)).rows;
+    const owner=await rows("SELECT id,active FROM shop_users WHERE role='OWNER' ORDER BY id");
+    const prices=await rows('SELECT id,sku,price,on_hand,reserved FROM variants ORDER BY id');
+    const products=await rows('SELECT id,price FROM products ORDER BY id');
+    assert.equal(products.length,slug==='bep'?2:4);
+    assert.equal((await rows('SELECT id FROM orders')).length,1);
+    assert(owner.length&&prices.length);
+    hashes[slug]=sha(JSON.stringify({shop,owner,prices,products}));
+   }finally{await database.query('ROLLBACK')}
+  }
+  return hashes;
+ }
+ const beforeDemos=await demos();
+ const original=await catalog();
+ evidence.fixture=sha(JSON.stringify(original));
+ const admin=await login('admin'),review=await login('reviewer'),owner=await login('owner'),staff=await login('staff');
+ const source={host:'fashion-lab.localhost',source:'fashion-fixture',prefix:'/',driver:'fashion-v1'};
+ let v=await admin.api('admin');
+ if(!v.site){
+  await admin.api('preview',{...source,host:'other.localhost'},400);
+  const p=(await admin.api('preview',source)).pending;
+  const decision={id:p.id,digest:p.digest};
+  await admin.api('approve',decision,409);
+  await review.api('approve',{...decision,digest:'0'.repeat(64)},409);
+  v=await review.api('approve',decision);
+  assert.equal((await review.api('approve',decision)).site,v.site);
+  mark('IT01.preview+approve+replay',p.digest);
+ }
+ async function control(action){
+  v=await admin.api('control',{action,epoch:v.epoch,digest:v.digest});
+ }
+ async function settled(state){
+  for(let n=0;n<45;n++){
+   v=await admin.api('admin');
+   if(v.metrics.failed||v.metrics.unknown)throw Error('Delivery '+v.deliveries[0].last_error);
+   if(v.state===state&&!v.metrics.pending)return;
+   await delay(400);
+  }
+  throw Error('Unsettled '+v.state);
+ }
+ if(v.state==='PAUSED')await control('resume');
+ if(v.state==='READ_ONLY')await control('sync');
+ const data=v.snapshot.items;
+ assert.equal(data.length,original.length);
+ for(const p of data){
+  const q=original.find(x=>x.id===p.id);
+  for(const k of ['name','description','sku','category','price','revision','variants'])assert.deepEqual(p[k],q[k]);
+  assert.equal(p.album.length,q.images.length);
+  for(const asset of p.album.flatMap(a=>[a.file,a.thumbnail])){
+   const res=await fetch('http://127.0.0.1:3801'+asset.url);
+   assert.equal(sha(Buffer.from(await res.arrayBuffer())),asset.sha);
+  }
+ }
+ assert.equal(sha(JSON.stringify(await catalog())),evidence.fixture);
+ mark('M1.catalog+media+unchanged',{products:data.length,variants:data.flatMap(x=>x.variants).length,tenant:v.tenant,site:v.site});
+ const bad=await fetch('http://127.0.0.1:3801/internal/fashion-v1',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+ assert.equal(bad.status,403);
+ const customer=await login('customer');
+ await customer.api('shop',null,403);
+ await owner.api('admin',null,404);
+ const count=async()=>Number((await database.query('SELECT count(*) n FROM external_ids')).rows[0].n);
+ assert.equal(await count(),0);
+ for(const shop of ['nep','moc','bep','shop-lab']){
+  await database.query('BEGIN');
+  const tenant=(await database.query('select id from shops where slug=$1',[shop])).rows[0].id;
+  await database.query("select set_config('atelier.tenant_id',$1,true)",[tenant]);
+  if(shop==='shop-lab')assert((await count())>=data.length*4);
+  else{
+   assert.equal(await count(),0);
+   const other=await login('owner',shop,load('demo-accounts.json')[shop+'owner']);
+   await other.api('shop',null,404);
+  }
+  await database.query('ROLLBACK');
+ }
+ mark('IT20.bind+cross-shop+customer+unsigned');
+ await admin.page.goto('/admin');
+ await admin.page.getByRole('button',{name:'Website',exact:true}).first().click();
+ await admin.page.getByText('Site ID · '+v.site).first().waitFor();
+ await admin.page.screenshot({path:join(out,'admin.png'),fullPage:true});
+ await owner.page.goto('/owner');
+ await owner.page.getByText(data[0].name,{exact:true}).first().waitFor();
+ await owner.page.screenshot({path:join(out,'owner.png'),fullPage:true});
+ await staff.page.goto('/staff');
+ await staff.page.getByText(data[0].name,{exact:true}).first().waitFor();
+ mark('IT03+IT04+IT05.portal');
+ const p=data[0];
+ const body=()=>({product:p.id,name:p.name,description:p.description,category:p.category,epoch:v.epoch,digest:v.digest});
+ await staff.api('content',body(),403);
+ if(v.state==='READ_ONLY'){
+  await owner.api('content',body(),409);
+  await control('pause');assert.equal((await owner.api('shop')).snapshot,undefined);
+  await control('resume');assert.equal(v.state,'READ_ONLY');
+  mark('M1.pause+resume+write-denied');
+ }
+ if(mode==='content'){
+  if(v.state==='READ_ONLY')await control('lock');
+  await settled('ACTIVE');
+  const brand=v.snapshot.brand;
+  if(process.argv.includes('recovery')){
+   // Simulate the delivery journal after an ambiguous network failure before the remote commit.
+   const event={id:randomUUID(),type:'BRAND',brand,seq:v.watermark+1,epoch:v.epoch};
+   await database.query('BEGIN');
+   await database.query("SELECT set_config('atelier.tenant_id',$1,true)",[v.tenant]);
+   await database.query("INSERT INTO integration_deliveries(tenant_id,site_id,event_id,seq,epoch,payload,state,last_error) VALUES(current_tenant(),$1,$2,$3,$4,$5,'UNKNOWN','OFFLINE')",[v.site,event.id,event.seq,event.epoch,event]);
+   await database.query('COMMIT');
+   await owner.api('brand',{brand,epoch:v.epoch,digest:v.digest},409);
+   await control('recover');await settled('ACTIVE');
+   assert.equal(v.watermark,event.seq);
+   assert.equal(v.snapshot.brand,brand);
+   await admin.api('control',{action:'recover',epoch:v.epoch,digest:v.digest},409);
+   mark('recover.unknown+receipt+ack',event.seq);
+  }
+  await owner.api('brand',{brand:'Atelier Lab',epoch:v.epoch,digest:v.digest});
+  await settled('ACTIVE');
+  const health=async()=>await (await fetch('http://127.0.0.1:3801/api/health')).json();
+  assert.equal((await health()).shopName,'Atelier Lab');
+  await owner.api('brand',{brand,epoch:v.epoch,digest:v.digest});
+  await settled('ACTIVE');
+  assert.equal((await health()).shopName,brand);
+  mark('M2.brand.reverse');
+  const before=v.watermark;
+  const edited=p.name+' · Mẫu';
+  await owner.api('content',{...body(),price:100},400);
+  await owner.api('content',{...body(),epoch:v.epoch-1},409);
+  await owner.api('content',{...body(),sku:data[1].sku},409);
+  await owner.api('content',{...body(),name:edited,sku:'TEST-'+p.sku,alt:'Ảnh thử',description:'Mô tả mẫu kiểm thử'});
+  await settled('ACTIVE');
+  assert.equal(v.watermark,before+1);
+  const live=(await catalog()).find(q=>q.id===p.id);
+  assert.equal(live.name,edited);assert.equal(live.sku,'TEST-'+p.sku);
+  assert.equal(live.images.find(i=>i.cover).alt,'Ảnh thử');
+  assert.equal(live.description,'Mô tả mẫu kiểm thử');assert.equal(live.price,p.price);assert.deepEqual(live.variants,p.variants);
+  const client=await browser.newPage();
+  await client.goto(store+'/shop');
+  const filter=await (await fetch('http://127.0.0.1:3801/api/products/page?page=1&pageSize=1&q=TEST-'+p.sku)).json();
+  assert.equal(filter.items[0].id,p.id);assert.equal(filter.total,1);
+  const first=await (await fetch('http://127.0.0.1:3801/api/products/page?page=1&pageSize=2')).json();
+  const second=await (await fetch('http://127.0.0.1:3801/api/products/page?page=2&pageSize=2')).json();
+  assert.deepEqual([...first.items,...second.items].map(i=>i.id),original.slice(0,4).map(i=>i.id));
+  await client.getByText(edited,{exact:true}).first().waitFor({timeout:8000});
+  for(const width of [375,768,1024,1440]){
+   await client.setViewportSize({width,height:900});
+   await client.screenshot({path:join(out,'store-'+width+'.png'),fullPage:true});
+  }
+  mark('M2.owner+worker+store+epoch+no-price',v.watermark);
+  await owner.api('content',{...body(),sku:p.sku,alt:p.album.find(a=>a.cover).alt});await settled('ACTIVE');
+  await control('release');await settled('READ_ONLY');
+  const after=await catalog();
+  assert.deepEqual(after.map(({revision,...q})=>q),original.map(({revision,...q})=>q));
+  mark('M2.reverse+release',v.epoch);
+ }
+ assert.deepEqual(await demos(),beforeDemos);
+ mark('IT24.demo-hashes',beforeDemos);
+}finally{await database.end();await browser.close()}

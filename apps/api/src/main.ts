@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import {IntegrationController} from './integration/controller.js';
 import { randomUUID } from 'node:crypto';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -14,7 +15,7 @@ import { SaasPlatformController,SaasShopController } from './saas/controller.js'
 import {assertProductionDatabase,assertProductionEnvironment} from './saas/runtime.js';
 
 @Module({
-  controllers: [HealthController, StoreController, PlatformController, ShopController, AiController, CommerceController,
+  controllers: [...(process.env.ATELIER_LAB_TENANT ? [IntegrationController] : []),HealthController, StoreController, PlatformController, ShopController, AiController, CommerceController,
     AiCenterController,AiPlatformController,SaasPlatformController,SaasShopController],
   providers: [Database, Access],
 })

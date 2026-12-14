@@ -7,6 +7,7 @@ import {call,money,number,time} from '@/lib/browser';
 import {Data,Feedback,useAction,useResource} from '../resources';
 import {Empty} from '../workspace';
 import {Dialog} from '../commerce/ui';
+import {FashionBridge} from '../fashion-bridge';
 import {DnsInstructions} from './domains-ui';
 
 const BASE='platform/saas/';
@@ -53,6 +54,7 @@ export function WebsiteCenter({scheme,port,changed}:{scheme:string;port:string;c
   const [invite,setInvite]=useState<WebsiteProvisioning['activation']>(null);
   const action=useAction();
   return <div className="form-stack">
+    <FashionBridge role="admin"/>
     <section className="panel saas-section"><div className="panel-heading"><div><h2>Website đã cung cấp</h2>
       <p>Mẫu theo ngành, trạng thái vận hành và tài khoản bàn giao.</p></div>
       <button className="button" type="button" onClick={()=>{setCreating(value=>!value);setInvite(null);}}>

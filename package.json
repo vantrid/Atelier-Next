@@ -11,6 +11,10 @@
     "packages/*"
   ],
   "scripts": {
+    "integration:build": "node scripts/integration-lab.mjs build",
+    "integration:start": "node scripts/integration-lab.mjs start",
+    "integration:stop": "node scripts/integration-lab.mjs stop",
+    "integration:health": "node scripts/integration-lab.mjs health",
     "build:api": "npm run build -w @atelier/contracts && npm run build -w @atelier/api",
     "build": "npm run build:api && npm run build -w @atelier/web",
     "dev": "npm run build:api && node --env-file-if-exists=.env scripts/local.mjs dev",

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import {tick as integrationTick} from './integration/service.js';
 import { setTimeout } from 'node:timers/promises';
 import { Database } from './db.js';
 import { workerTick } from './ai.js';
@@ -21,6 +22,7 @@ async function main() {
     while (!stop.signal.aborted) {
       try {
         await workerTick(db); await automationTick(db);
+        if(process.env.ATELIER_LAB_TENANT)await integrationTick(db);
         if(Date.now()>=nextDnsCheck) {
           nextDnsCheck=Date.now()+30000;
           await refreshDomainOwnership(db);

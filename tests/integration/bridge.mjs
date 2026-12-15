@@ -153,6 +153,51 @@ try{
  if(mode==='crash'){
   await (await import('./worker-crash.mjs')).exercise({root,owner,control,settled,current:()=>v,catalog,mark});
  }
+ if(mode==='race'){
+  assert(realpathSync(root).endsWith('integration-lab\\m2\\.atelier\\integration-lab'));
+  assert.equal(v.state,'READ_ONLY');
+  assert.equal(v.snapshot.studio.drafts.length,0);
+  const {watermark,epoch,snapshot}=v;
+  const token=()=>({epoch:v.epoch,digest:v.digest});
+  const compete=async(actor,path,inputs)=>{
+   const codes=await actor.page.evaluate(async({path,inputs})=>Promise.all(inputs.map(async body=>{
+    const res=await fetch('/api/integration/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    await res.text();
+    return res.status;
+   })),{path,inputs});
+   assert.equal(codes.filter(code=>code>=200&&code<300).length,1,JSON.stringify(codes));
+   assert.equal(codes.filter(code=>code===409).length,1);
+   return codes;
+  };
+  const duplicate=action=>[1,2].map(()=>({action,...token()}));
+  const locks=await compete(admin,'control',duplicate('lock'));
+  await settled('ACTIVE');
+  assert.equal(v.epoch,epoch+1);
+  assert.equal(v.watermark,watermark+1);
+  const old=token();
+  const edits=['A','B'].map(tag=>({...old,brand:'Fixture '+tag+' '+randomUUID().slice(0,8)}));
+  const writes=await compete(owner,'brand',edits);
+  await settled('ACTIVE');
+  v=await admin.api('admin');
+  assert.equal(v.watermark,watermark+2);
+  assert.equal(v.snapshot.brand,edits[writes.findIndex(c=>c<300)].brand);
+  await owner.api('brand',edits.find((_,i)=>writes[i]===409),409);
+  await owner.api('brand',{...token(),brand:snapshot.brand});
+  await settled('ACTIVE');
+  v=await admin.api('admin');
+  assert.equal(v.snapshot.brand,snapshot.brand);
+  const prior=token();
+  const releases=await compete(admin,'control',duplicate('release'));
+  await settled('READ_ONLY');
+  await owner.api('brand',{...prior,brand:'Fixture stale'},409);
+  v=await admin.api('admin');
+  assert.equal(v.epoch,epoch+2);
+  assert.equal(v.watermark,watermark+4);
+  assert.deepEqual(v.snapshot.items,snapshot.items);
+  assert.equal(v.snapshot.brand,snapshot.brand);
+  assert.deepEqual(await catalog(),original);
+  mark('admin+owner.concurrent+stale+release',{locks,writes,releases,epoch:v.epoch,watermark:v.watermark});
+ }
  if(mode==='load'){
   assert(realpathSync(root).endsWith('integration-lab\\m2\\.atelier\\integration-lab'));
   await (await import('./adapter-load.mjs')).measure({root,admin,control,settled,current:()=>v,mark,database});

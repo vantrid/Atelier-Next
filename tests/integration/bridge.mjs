@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
-import {chromium} from '@playwright/test';
 import {readFileSync,mkdirSync,writeFileSync,realpathSync} from 'node:fs';
 import {createHash,randomUUID} from 'node:crypto';
 import {join,resolve} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {Client} from 'pg';
+import dns from 'node:dns';
+
+// Playwright's Node request client does not use Chromium's .localhost resolver.
+// Pin only the synthetic hosts in this process. Keep the URL, Host and Origin.
+const lookup=dns.promises.lookup.bind(dns.promises);
+dns.promises.lookup=(host,options)=>lookup(host==='fashion-lab.localhost'?'127.0.0.1':host,options);
+const {chromium}=await import('@playwright/test');
 
 const root=resolve('.atelier/integration-lab'),storage=join(root,'next/.atelier/bridge');
 const load=p=>JSON.parse(readFileSync(join(storage,p)));
@@ -39,7 +45,7 @@ async function login(key,host=['admin','reviewer'].includes(key)?'admin-lab':'sh
   else if(code>=300)throw Error(path+' '+code+' '+data.code+' '+data.message);
   return data;
  };
- return {api,page};
+ return {api,page,request};
 }
 const catalog=async()=>await (await fetch('http://127.0.0.1:3801/api/products')).json();
 const database=new Client({host:'127.0.0.1',port:55480,user:'atelier_app',database:'postgres',password:load('pg-config.json').runtime});
@@ -200,11 +206,20 @@ try{
  }
  if(mode==='load'){
   assert(realpathSync(root).endsWith('integration-lab\\m2\\.atelier\\integration-lab'));
+  for(const actor of [staff,review,owner])await actor.page.context().close();
+  if(process.argv.includes('recover-load')){
+   assert.equal(v.state,'ACTIVE');
+   assert.equal(v.metrics.pending+v.metrics.failed+v.metrics.unknown,0);
+   assert.equal(v.snapshot.studio.drafts.length,0);
+   assert.equal(String(v.epoch),process.argv.at(-1));
+   await control('release');await settled('READ_ONLY');
+   mark('load.recovered',v.epoch);
+  }
   await (await import('./adapter-load.mjs')).measure({root,admin,control,settled,current:()=>v,mark,database});
  }
  if(mode==='studio'){
   assert(realpathSync(root).endsWith('integration-lab\\m2\\.atelier\\integration-lab'));
-  await (await import('./studio.mjs')).exercise({owner,staff,admin,store,browser,catalog,mark,out,accounts,root,database,
+  await (await import('./studio.mjs')).exercise({owner,staff,admin,store,browser,catalog,mark,out,accounts,root,database,login,
    control,settled,current:()=>v});
  }
  if(mode==='content'){

@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import sharp from 'sharp';
 import {expect} from '@playwright/test';
 
-export async function exercise({owner,staff,admin,store,browser,catalog,mark,out,accounts,control,settled,current,database}){
+export async function exercise({owner,staff,admin,store,browser,catalog,mark,out,accounts,control,settled,current,database,login}){
  const v=current;
  const token=()=>({epoch:v().epoch,digest:v().digest});
  const run=async(change,error)=>{
@@ -235,6 +235,43 @@ export async function exercise({owner,staff,admin,store,browser,catalog,mark,out
  await run({op:'PUBLISH',id});
  assert.equal((await item()).images.length,2);
  mark('warehouse.revision+variant.retired+media.relinked');
+ if(process.argv.includes('parallel')){
+  const second=await login('owner');
+  const race=async(a,b)=>{
+   const codes=(await Promise.all([a,b])).map(x=>x.code);
+   assert.deepEqual([...codes].sort(),[201,409]);
+   return codes;
+  };
+  const send=(actor,change)=>actor.request('integration/studio',{...token(),change});
+  const imageChange={...reduced,photos:[...reduced.photos].reverse()};
+  const variantChange={...reduced,variants:[...reduced.variants].reverse()};
+  const edits=await race(send(owner,{op:'DRAFT',design:imageChange}),send(second,{op:'DRAFT',design:variantChange}));
+  await settled('ACTIVE');
+  const draft=studio().drafts.find(x=>x.design.id===id);
+  assert.deepEqual(draft.design,edits[0]===201?imageChange:variantChange);
+  await admin.api('control',{action:'release',...token()},409);
+  const publication=await race(send(owner,{op:'PUBLISH',id}),send(second,{op:'ARCHIVE',id}));
+  assert.equal(publication[0],201);
+  await settled('ACTIVE');
+  const displayed=await item();
+  assert.equal(displayed.price,live.price);
+  assert.equal(displayed.image,draft.design.photos[0].url);
+  assert.deepEqual(displayed.variants.map(x=>x.id),draft.design.variants.map(x=>x.id));
+  assert.deepEqual(displayed.variants.map(x=>x.stock),draft.design.variants.map(y=>live.variants.find(x=>x.id===y.id).stock));
+  const old=token();
+  const switching=await race(send(second,{op:'ARCHIVE',id}),admin.request('integration/control',{...old,action:'release'}));
+  if(switching[1]===201){
+   await settled('READ_ONLY');
+   assert(await item());
+   await control('lock');await settled('ACTIVE');
+  }else{
+   await settled('ACTIVE');
+   assert(!await item());
+   await run({op:'RESTORE',id});
+  }
+  await owner.api('studio',{...old,change:{op:'ARCHIVE',id}},409);
+  mark('studio.two-sessions+media-vs-variants+publish-vs-archive+transfer',{edits,publication,switching});
+ }
  assert.equal((await item()).sku,sku);
  await run({op:'ARCHIVE',id});
  await run({op:'GROUPS',groups:initial.groups});

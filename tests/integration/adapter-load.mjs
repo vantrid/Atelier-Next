@@ -36,6 +36,7 @@ export async function measure({root,admin,control,settled,current,mark,database}
  assert.equal(v().state,'READ_ONLY');
  const before=resources();
  mark('sql.ping',await sample(()=>database.query('SELECT 1'),1,50));
+ try{
  for(const state of ['READ_ONLY','ACTIVE']){
   if(state==='ACTIVE'){await control('lock');await settled(state)}
   const dto={action:'sync',epoch:v().epoch,digest:v().digest};
@@ -59,7 +60,11 @@ export async function measure({root,admin,control,settled,current,mark,database}
    assert.equal(result.errors,0);
   }
  }
- await control('release');await settled('READ_ONLY');
+ }finally{
+  if(v().state==='ACTIVE'){
+   await control('release');await settled('READ_ONLY');
+  }
+ }
  const events=async()=> (await database.query("SELECT count(*) n, max(d.seq)::int last, count(*) FILTER (WHERE d.state!='ACK') pending, percentile_disc(0.95) within group(order by extract(epoch from i.received_at-d.created_at)*1000) lag95 FROM integration_deliveries d LEFT JOIN integration_inbox i USING(tenant_id,site_id,event_id)")).rows[0];
  await database.query('BEGIN');
  try{

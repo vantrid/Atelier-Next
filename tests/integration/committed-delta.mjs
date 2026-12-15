@@ -183,6 +183,10 @@ try {
  }
  stage.close();
  mark('staged',{rows,inserted:4,replayed:0,conflictingBatch:'rejected',appliedToFashion:false});
+ if(process.argv.includes('--quota')){
+  const {race}=await import('./quota-race.mjs');
+  mark('mockQuota',await race({conn:{...conn,user:'atelier_app',password:cfg.runtime},tenant:shop.id,database,actor:owner.id,app}));
+ }
  if(process.argv.includes('--apply-copy')){
   const {restoreCopy}=await import('./restore-fashion.mjs');
   results.reverse=await restoreCopy({lab,database,orders,refunds,returns,receipts,moves,stock,p,v,variantId,supplierId:vendor.id});

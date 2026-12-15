@@ -188,6 +188,9 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   const headers={origin:base,'x-atelier-client':'1'};
   const duplicate=await Promise.all([1,2].map(()=>page.request.post(base+'/api/orders',{headers,data:body})));
   for(const r of duplicate){assert.equal(r.status(),200);assert.equal((await r.json()).id,charged.id)}
+  const conflict=await page.request.post(base+'/api/orders',{headers,data:{...body,items:body.items.map(x=>({...x,quantity:2}))}});
+  assert.equal(conflict.status(),409);
+  metrics.conflictingReplay=409;
   const stock=(await (await page.request.get(base+'/api/products')).json())[0].variants[0].stock;
   assert.equal(stock,amounts[0]-1);
   assert.equal(metrics.commits,1);

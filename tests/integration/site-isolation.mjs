@@ -20,7 +20,7 @@ try{
  assert.equal(realpathSync((await one('show data_directory')).data_directory),resolve(bridge,'pgdata'));
  await q('BEGIN');
  const home=await one("SELECT id FROM shops WHERE slug='shop-lab'");
- const peer=await one("INSERT INTO shops(slug,name,industry,ai_limit) VALUES('peer-'+gen_random_uuid()::text,'Peer','fashion',0) RETURNING id");
+ const peer=await one("INSERT INTO shops(slug,name,industry,ai_limit) VALUES('peer-'||gen_random_uuid()::text,'Peer','fashion',0) RETURNING id");
  await q('SET LOCAL ROLE atelier_app');
  assert.equal((await one('SELECT current_user')).current_user,'atelier_app');
  await bind(home.id);

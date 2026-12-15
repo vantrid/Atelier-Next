@@ -2399,3 +2399,17 @@ Fashion Node 166/166, Chrome 79/79. Next preflight 2/2, Edge 35/35, Vitest lần
 Đã kiểm ba shop mẫu và phục hồi lệnh nội dung. Đã commit giao dịch dịch vụ độc lập và kiểm vùng chờ SQLite, chưa chứng minh rollback qua Fashion. Thiếu cache PWA, bao phủ đường ghi, Guest Checkout xuyên hệ thống, tám Agent qua SPA, chính sách tài chính và nghiệm thu người dùng. D09 BLOCKED. Không phát hành.
 
 Tại D:\Atelier-Next dùng npm.cmd run integration:build khi cần dựng lại, npm.cmd run integration:start, npm.cmd run integration:health và npm.cmd run integration:stop ở cửa sổ thứ hai. Đợi launcher xác nhận dừng. Chỉ dùng tài khoản thử trong .atelier\integration-lab\next\.atelier\bridge\lab-accounts.json. Liên kết trả về READ_ONLY. Fashion giữ quyền ghi cả ba miền. Hướng dẫn, checkpoint và bảng hiện hành ở [chương 46](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#kq46). Bằng chứng tại docs/completion/evidence/integration-lab.json. Không thay đổi 62 ID của CSV.
+
+### Tích hợp Fashion ngày 15/12/2026
+
+Fashion dad1f07 → ba182ef. Next từ dd1ce65 tới mã ba3e6c6, bổ sung kiểm thử 464cac8, aca795c và edb8495. Xem git log -1 để nhận diện commit hồ sơ. [Chi tiết, số liệu và hướng dẫn](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#kq47). Bằng chứng docs/completion/evidence/integration-lab.json. Không thay đổi 62 ID của CSV.
+
+Trên 71 công việc có 21 PASS FIXTURE, 45 IN PROGRESS, 4 BLOCKED, 1 NOT TESTED, 0 FAIL hiện hành, 0 PASS toàn phạm vi. IT đạt 6/32, DM 10/22, SEC 3/15 trên fixture. M0, M1 đạt fixture. M2 đang kiểm đường ghi gián tiếp và cạnh tranh. M3, M4 khóa chuyển quyền. T36, T56 chờ an toàn toàn cụm, T50 thiếu chính sách tài chính, T69 chờ trải nghiệm. D09 chưa duyệt.
+
+M2 bổ sung khóa media, giữ định danh biến thể, kiểm giỏ cũ và cache, thử 25 lệnh SQLite bị chặn. Đã kiểm SKU trong đơn cũ tại tồn 0, từ chối nháp sai epoch và ba cặp lệnh đồng thời. Mỗi cặp chỉ nhận một lệnh. Worker phục hồi sau commit trước ACK. P95 đồng bộ ACTIVE 10 client 243,52 ms, chưa duyệt ngưỡng. Migration lab 025 giới hạn danh tính peer. Lab chính 25 migration, 107 bảng PostgreSQL, 90 FORCE RLS. Chưa thêm API công khai.
+
+Bản sao COD riêng qua SPA và Express gọi dịch vụ Next bằng gateway thử. Đã commit, phục hồi phản hồi bị mất, áp ngược hai đơn vào bản sao SQLite và chạy Fashion độc lập. Chưa trả quyền ghi sau commit, đơn mở và trả muộn còn chặn. Tám Agent kiểm dịch vụ Mock trên Next, kiểm quota cạnh tranh, chưa nối xuyên SPA.
+
+Fashion Node 166/166, Chrome 79/79. Vitest lần đầu 226/227, Edge 34/35 do quá hạn, máy ngủ trong ca Edge. Chạy lại toàn bộ đạt 227/227 và 35/35. Preflight 2/2 và TLS Next loopback đạt. Không thay đổi thời hạn kiểm thử.
+
+Đã dừng an toàn, READ_ONLY, Fashion giữ cả ba miền. Từ D:\Atelier-Next dùng npm.cmd run integration:start -- --rehearse, cửa sổ khác dùng npm.cmd run integration:health -- --rehearse. Sau trải nghiệm dùng npm.cmd run integration:stop -- --rehearse. [Tài khoản cục bộ, URL và kịch bản](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#lab47). Chưa tiếp nhận shop thật, chưa chuyển dữ liệu thật, không phát hành.

@@ -52,7 +52,18 @@ export class IntegrationController {
   return this.access.platform(req,async(db,a)=>{
    await bindLab(db);
    const {action,epoch,digest}=parse(management,input);
+   const begin=performance.now();
+   // Overlap signed reads only. Recheck the exact site version after acquiring the write lock.
+   let checked;
+   if(action==='sync'){
+    const prior=await link(db);
+    if(!prior||prior.epoch!==epoch||prior.digest!==digest||!['ACTIVE','READ_ONLY'].includes(prior.state))
+     throw conflict('Phiên bản không còn hiệu lực.');
+    checked=await readSnapshot();
+   }
+   const read=performance.now();
    const l=await link(db,true);
+   const acquired=performance.now();
    if(!l||l.digest!==digest||epoch!==l.epoch)throw conflict('Tải lại phiên bản kết nối.');
    if(action==='recover'){
     const e=await one(db,"SELECT payload FROM integration_deliveries WHERE state IN ('UNKNOWN','DEAD') AND seq=$1 FOR UPDATE",[l.watermark+1]);
@@ -78,7 +89,7 @@ export class IntegrationController {
     return overview(db,a.id);
    }
    if(await one(db,"SELECT 1 FROM integration_deliveries WHERE state!='ACK'"))throw conflict('Cần đối soát lệnh đang mở.');
-   if(action==='sync'&&['READ_ONLY','ACTIVE'].includes(l.state))await sync(db,l);
+   if(action==='sync'&&['READ_ONLY','ACTIVE'].includes(l.state))await sync(db,l,checked);
    else if(action==='lock'&&l.state==='READ_ONLY'){
     if((await readSnapshot()).digest!==l.digest)throw conflict('Cần đồng bộ lại trước khi khóa.');
     await enqueue(db,l,'LOCK',{expected:l.digest},principal(req,a.id));
@@ -95,7 +106,9 @@ export class IntegrationController {
    else throw conflict('Phải trả quyền nội dung và khóa liên kết theo đúng thứ tự.');
    await audit(db,a.id,l.site,'integration.'+action,requestId(req),'platform');
    await audit(db,null,l.site,'integration.'+action,requestId(req));
-   return overview(db,a.id);
+   const result=await overview(db,a.id);
+   if(action==='sync')return {...result,timingMs:{read:read-begin,lock:acquired-read,writeAndView:performance.now()-acquired}};
+   return result;
   });
  }
  @Get('shop')

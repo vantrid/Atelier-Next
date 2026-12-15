@@ -118,11 +118,14 @@ try {
  mark('refund',{amount:p.price,...await balance()});
  await q('COMMIT');
  await restart();
- const orders=await q(`SELECT o.id,o.status,o.subtotal,o.delivery_fee,o.total,p.captured,p.refunded,
+ const orders=await q(`SELECT o.id,o.status,o.subtotal,o.delivery_fee,o.total,o.placed_at,o.delivered_at,p.captured,p.refunded,
   p.reconciliation_ref,s.status AS shipment,s.tracking
   FROM orders o JOIN order_payments p ON p.tenant_id=o.tenant_id AND p.order_id=o.id
   LEFT JOIN shipments s ON s.tenant_id=o.tenant_id AND s.order_id=o.id ORDER BY o.id`);
- const refunds=await q('SELECT id,order_id,amount,reference FROM refunds');
+ const refunds=await q('SELECT id,order_id,return_id,amount,reference,created_at FROM refunds');
+ const moves=await q('SELECT id,kind,quantity,held,source_id,physical_balance,held_balance,occurred_at FROM stock_moves WHERE variant_id=$1',[variantId]);
+ const receipts=await q('SELECT r.id,r.received_at,l.accepted,l.rejected,l.unit_cost FROM purchase_receipts r JOIN receipt_lines l ON r.tenant_id=l.tenant_id AND r.id=l.receipt_id WHERE l.variant_id=$1',[variantId]);
+ const returns=await q('SELECT r.id,r.order_id,r.state,r.created_at,r.received_at,l.quantity,l.received,l.restocked FROM return_cases r JOIN return_lines l ON l.tenant_id=r.tenant_id AND l.return_id=r.id WHERE l.variant_id=$1',[variantId]);
  assert.equal(orders.length,2);
  assert.equal(orders.find(x=>x.id===cancelled.id).status,'CANCELLED');
  const paid=orders.find(x=>x.id===order.id);
@@ -166,10 +169,15 @@ try {
  assert.equal(stage.prepare('SELECT COUNT(*) n FROM reverse_stage').get().n,4);
  for(const [kind,key,expected] of rows){
   const data=stage.prepare('SELECT payload FROM reverse_stage WHERE kind=? AND target=?').get(kind,key);
-  assert.deepEqual(JSON.parse(data.payload),expected);
+  assert.deepEqual(JSON.parse(data.payload),JSON.parse(JSON.stringify(expected)));
  }
  stage.close();
  mark('staged',{rows,inserted:4,replayed:0,conflictingBatch:'rejected',appliedToFashion:false});
+ if(process.argv.includes('--apply-copy')){
+  const {restoreCopy}=await import('./restore-fashion.mjs');
+  results.reverse=await restoreCopy({lab,database,orders,refunds,returns,receipts,moves,stock,p,v,variantId,supplierId:vendor.id});
+  results.staged.appliedToFashion=true;
+ }
  writeFileSync(resolve(lab,database+'.json'),JSON.stringify(results,null,2));
- console.log(database,'COMMITTED + REOPEN + REVERSE STAGING ONLY');
+ console.log(database,results.reverse?'RECONCILED ON COPY':'COMMITTED + REOPEN + REVERSE STAGING ONLY');
 }finally{await db.end()}

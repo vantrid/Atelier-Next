@@ -39,15 +39,22 @@ export async function measure({root,admin,control,settled,current,mark,database}
  for(const state of ['READ_ONLY','ACTIVE']){
   if(state==='ACTIVE'){await control('lock');await settled(state)}
   const dto={action:'sync',epoch:v().epoch,digest:v().digest};
+  const segments=['read','lock','writeAndView'];
+  const timings=[];
   const sync=async()=>{
    const r=await admin.api('control',dto);
    assert.equal(r.state,state);assert.equal(r.digest,dto.digest);
    assert.equal(r.snapshot.items.length,v().snapshot.items.length);
    assert.equal(r.metrics.pending+r.metrics.failed+r.metrics.unknown,0);
+   assert(segments.every(k=>Number.isFinite(r.timingMs[k])));
+   timings.push(r.timingMs);
   };
   await sync();
   for(const clients of [1,5,10]){
+   timings.length=0;
    const result=await sample(sync,clients,clients===1?25:6);
+   assert.equal(timings.length,result.samples);
+   result.p95Ms=Object.fromEntries(segments.map(k=>[k,stats(timings.map(t=>t[k]),1).p95]));
    mark('adapter.'+state,result);
    assert.equal(result.errors,0);
   }

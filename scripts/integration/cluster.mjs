@@ -24,12 +24,23 @@ for(const port of [3800,3801,4380,55480]){
  const ping=createServer();
  await new Promise((ok,no)=>ping.once('error',no).listen(port,'127.0.0.1',()=>ping.close(ok)));
 }
-let closing=false,exit=false,cluster;
+let closing=false,exit=false,cluster,restarted=false;
 const children=[];
 function launch(cwd,file,args,env){
  const child=spawn(process.execPath,[file,...args],{cwd,env,windowsHide:true,stdio:['ignore','inherit','inherit']});
- children.push(child);
- child.once('exit',()=>{if(!closing){console.error('Tiến trình lab đã dừng',file);exit=true;process.exitCode=1}});
+ const worker=file==='apps/api/dist/worker.js';
+ if(worker&&restarted)children[1]=child;
+ else children.push(child);
+ child.once('exit',()=>{
+  if(closing||exit)return;
+  if(worker&&!restarted&&children.length===4){
+   restarted=true;
+   console.log('Worker lab gián đoạn. Khởi động lại một lần từ hàng đợi bền.');
+   launch(cwd,file,args,env);record(true);
+   return;
+  }
+  console.error('Tiến trình lab đã dừng',file);exit=true;process.exitCode=1;
+ });
 }
 async function wait(port,path){
  for(let n=0;n<150&&!exit;n++){

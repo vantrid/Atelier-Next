@@ -27,6 +27,14 @@ export async function exercise({owner,staff,admin,store,browser,catalog,mark,out
  for(const d of studio().drafts)if(d.design.sku.startsWith('M2-'))await run({op:'DISCARD',id:d.design.id});
  for(const p of v().snapshot.items)if(p.sku.startsWith('M2-'))await run({op:'ARCHIVE',id:p.id});
  const source=await catalog(),initial=studio(),code=randomUUID().slice(0,6),sku='M2-'+code;
+ const path='products/'+source[0].id;
+ const writes=[['POST','products'],['PUT',path],['PUT',path+'/images'],['PATCH','settings'],['POST','uploads'],['DELETE','media/fixture.webp']];
+ for(const [method,route] of writes){
+  const response=await shop.request.fetch(store+'/api/manage/'+route,{method,headers:{'x-atelier-client':'1',origin:store},data:{}});
+  assert.equal(response.status(),423,method+' '+route);
+ }
+ assert.deepEqual(await catalog(),source);
+ mark('fashion.content-writes.blocked',writes.map(([method,route])=>method+' '+route));
  const group='Vải '+code;
  if(process.argv.includes('forms')){
   const ui=owner.page;
@@ -128,6 +136,17 @@ export async function exercise({owner,staff,admin,store,browser,catalog,mark,out
  client.setDefaultTimeout(9000);
  await client.route('**/*',r=>new URL(r.request().url()).origin===store?r.continue():r.abort());
  await client.goto(store+'/shop');
+ await client.waitForFunction(()=>navigator.serviceWorker.controller!==null,null,{timeout:12000});
+ const checkCache=async()=>{
+  const paths=await client.evaluate(async()=>{
+   const paths=[];
+   for(const key of await caches.keys())for(const r of await (await caches.open(key)).keys())paths.push(new URL(r.url).pathname);
+   return paths;
+  });
+  assert(paths.includes('/offline.html'));
+  assert(!paths.some(p=>p.startsWith('/api/')||p.includes('/uploads/')||p==='/cart'));
+ };
+ await checkCache();
  await expect(client.getByText(profile.tagline,{exact:true})).toBeVisible();
  await expect(client.getByText(profile.about,{exact:true})).toBeVisible();
  await client.getByRole('button',{name:group,exact:true}).click();
@@ -165,9 +184,57 @@ export async function exercise({owner,staff,admin,store,browser,catalog,mark,out
  const revised=await item();
  assert.equal(revised.name,changed.name);assert.equal(revised.image,changed.photos[0].url);
  assert.equal(revised.price,live.price);assert.deepEqual(revised.variants,live.variants);
+ await client.reload();
+ const row=client.locator('.cart-row');
+ const buy=client.getByRole('button',{name:'Xem trước đơn COD'});
+ await expect(row).toContainText(changed.name);
+ await expect(row).toContainText('L / Xanh');
+ await expect(buy).toBeEnabled();
+ const altered=structuredClone(changed);
+ altered.variants[1].size='XXL';
+ await run({op:'DRAFT',design:altered},409);
  await run({op:'ARCHIVE',id});
  assert(!await item());
+ await client.reload();
+ await expect(row).toContainText('Sản phẩm đã ngừng bán');
+ await expect(buy).toBeDisabled();
+ const denied=await client.request.post(store+'/api/checkout/quote',{headers:{'x-atelier-client':'1',origin:store},
+  data:{items:[{productId:id,variantId:options[1].id,quantity:1}]}});
+ assert.equal(denied.status(),409);
+ await checkCache();
  await run({op:'RESTORE',id});
+ await client.reload();
+ await expect(row).toContainText(changed.name);
+ await expect(row).toContainText('L / Xanh');
+ await expect(buy).toBeEnabled();
+ await checkCache();
+ mark('pwa.controlled+old-cart+archive+quote+restore');
+ // The warehouse in Fashion alone may retire stock, then Next may remove the empty variant.
+ const restored=await item();
+ const adjust=()=>shop.request.patch(store+'/api/manage/products/'+id+'/stock',{
+  headers:{'x-atelier-client':'1',origin:store},data:{revision:restored.revision,variantId:options[1].id,stock:0}});
+ assert.equal((await adjust()).status(),200);
+ assert.equal((await adjust()).status(),409);
+ await control('sync');
+ await run({op:'DRAFT',design:altered},409);
+ const reduced={...changed,variants:options.filter((_,i)=>i!==1)};
+ await run({op:'DRAFT',design:reduced});
+ await run({op:'PUBLISH',id});
+ assert.deepEqual((await item()).variants,live.variants.filter((_,i)=>i!==1));
+ await client.reload();
+ await expect(row).toContainText('Biến thể không còn tồn tại');
+ await expect(buy).toBeDisabled();
+ await run({op:'DRAFT',design:changed},409);
+ await run({op:'DRAFT',design:{...reduced,photos:[{...reduced.photos[0],color:null}]}});
+ await run({op:'PUBLISH',id});
+ assert.equal((await item()).images.length,1);
+ const retained=await shop.request.get(store+image.url);
+ assert.equal(retained.status(),200);
+ assert.equal(createHash('sha256').update(await retained.body()).digest('hex'),image.sha);
+ await run({op:'DRAFT',design:reduced});
+ await run({op:'PUBLISH',id});
+ assert.equal((await item()).images.length,2);
+ mark('warehouse.revision+variant.retired+media.relinked');
  assert.equal((await item()).sku,sku);
  await run({op:'ARCHIVE',id});
  await run({op:'GROUPS',groups:initial.groups});

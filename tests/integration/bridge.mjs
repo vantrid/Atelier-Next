@@ -150,6 +150,9 @@ try{
   await control('resume');assert.equal(v.state,'READ_ONLY');
   mark('M1.pause+resume+write-denied');
  }
+ if(mode==='crash'){
+  await (await import('./worker-crash.mjs')).exercise({root,owner,control,settled,current:()=>v,catalog,mark});
+ }
  if(mode==='load'){
   assert(realpathSync(root).endsWith('integration-lab\\m2\\.atelier\\integration-lab'));
   await (await import('./adapter-load.mjs')).measure({root,admin,control,settled,current:()=>v,mark,database});

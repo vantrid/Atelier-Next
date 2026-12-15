@@ -20,9 +20,13 @@ export async function status(db:Tx){
  const blocked=await one(db,"SELECT event_id AS id,payload FROM integration_deliveries WHERE state='DEAD' AND last_error='AUTHORITY' AND payload->>'type' IN ('STUDIO','EDIT','BRAND')");
  return {...l,scopes,deliveries,history,metrics,blocked};
 }
-export async function sync(db:Tx,l:Link) {
- const {data,digest}=await readSnapshot();
+export async function sync(db:Tx,l:Link,checked?:Awaited<ReturnType<typeof readSnapshot>>) {
+ const {data,digest}=checked??await readSnapshot();
  if(data.seq!==l.watermark||data.epoch!==l.epoch||Boolean(data.locked)!==(l.state==='ACTIVE'))throw conflict('Chưa khớp quyền hoặc thứ tự.');
+ if(digest===l.digest){
+  await db.query('UPDATE site_links SET synced_at=clock_timestamp() WHERE site_id=$1',[l.site]);
+  return 0;
+ }
  const changed=data.items.filter(p=>!l.snapshot.items.some(q=>p.id===q.id&&p.revision===q.revision));
  await mapSnapshot(db,l.site,data);
  await db.query('UPDATE site_links SET snapshot=$1,digest=$2,synced_at=now()',[data,digest]);

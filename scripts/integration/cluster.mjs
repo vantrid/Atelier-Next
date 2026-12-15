@@ -52,7 +52,7 @@ async function wait(port,path){
 async function setup(db,accounts){
  await db.query('BEGIN');
  try{
-  for(const name of ['integration/022_fashion_fixture.sql','integration/023_staging.sql','integration/024_delivery_authority.sql']){
+  for(const name of ['integration/022_fashion_fixture.sql','integration/023_staging.sql','integration/024_delivery_authority.sql','integration/025_peer_identity.sql']){
   const ddl=readFileSync('db/'+name,'utf8').replaceAll('\r\n','\n');
   const sha=createHash('sha256').update(ddl).digest('hex');
   const applied=(await db.query('SELECT sha256 FROM atelier_migrations WHERE name=$1',[name])).rows[0];

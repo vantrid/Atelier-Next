@@ -1,0 +1,58 @@
+import {readFileSync,writeFileSync,realpathSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {Client} from 'pg';
+import {randomUUID} from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const lab=realpathSync('.atelier/integration-lab');
+assert.equal(lab,fileURLToPath(new URL('../../.atelier/integration-lab/m2/.atelier/integration-lab',import.meta.url)));
+const bridge=resolve(lab,'next/.atelier/bridge');
+const cfg=JSON.parse(readFileSync(resolve(bridge,'pg-config.json')));
+const db=new Client({host:'127.0.0.1',port:55480,user:'atelier_dev_migrator',password:cfg.migrator,database:'postgres'});
+const q=async(s,a)=>(await db.query(s,a)).rows;
+const one=async(...a)=>(await q(...a))[0];
+const bind=tenant=>q("SELECT set_config('atelier.tenant_id',$1,true)",[tenant]);
+const visible=()=>q("SELECT source_id,site_id,target_id FROM external_ids WHERE kind='product' AND source_id=$1",[source]);
+let source;
+await db.connect();
+try{
+ assert.equal(realpathSync((await one('show data_directory')).data_directory),resolve(bridge,'pgdata'));
+ await q('BEGIN');
+ const home=await one("SELECT id FROM shops WHERE slug='shop-lab'");
+ const peer=await one("INSERT INTO shops(slug,name,industry,ai_limit) VALUES('peer-'+gen_random_uuid()::text,'Peer','fashion',0) RETURNING id");
+ await q('SET LOCAL ROLE atelier_app');
+ assert.equal((await one('SELECT current_user')).current_user,'atelier_app');
+ await bind(home.id);
+ const original=await one("SELECT source_id,site_id,target_id FROM external_ids WHERE kind='product' ORDER BY source_id LIMIT 1");
+ source=original.source_id;
+ const event=randomUUID();
+ await q("INSERT INTO integration_inbox(tenant_id,site_id,event_id,digest) VALUES(current_tenant(),$1,$2,'home')",[original.site_id,event]);
+ await bind(peer.id);
+ assert.equal((await visible()).length,0);
+ const site=await one("INSERT INTO external_sites(tenant_id,driver,source_shop,host,prefix,client_ref,config_version) VALUES(current_tenant(),'fashion-v1','fashion-peer','fashion-peer.localhost','/','peer-session',1) RETURNING id");
+ await q("INSERT INTO site_links(tenant_id,site_id,state,snapshot,digest) VALUES(current_tenant(),$1,'READ_ONLY','{}','peer')",[site.id]);
+ await q("INSERT INTO external_ids(tenant_id,site_id,kind,source_id) VALUES(current_tenant(),$1,'product',$2)",[site.id,source]);
+ const rows=await visible();
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].site_id,site.id);
+ assert.notEqual(rows[0].target_id,original.target_id);
+ await q("INSERT INTO integration_inbox(tenant_id,site_id,event_id,digest) VALUES(current_tenant(),$1,$2,'peer')",[site.id,event]);
+ await q('SAVEPOINT wrong');
+ await assert.rejects(q("INSERT INTO external_ids(tenant_id,site_id,kind,source_id) VALUES($1,$2,'product',$3)",[home.id,original.site_id,randomUUID()]),e=>e.code==='42501');
+ await q('ROLLBACK TO wrong');
+ const inbox=()=>q('SELECT digest FROM integration_inbox WHERE event_id=$1',[event]);
+ assert.deepEqual(await inbox(),[{digest:'peer'}]);
+ await bind(home.id);
+ assert.deepEqual(await inbox(),[{digest:'home'}]);
+ assert.deepEqual(await visible(),[original]);
+ await bind('');
+ assert.deepEqual(await visible(),[]);
+ assert.deepEqual(await inbox(),[]);
+ await q('ROLLBACK');
+ assert.equal((await q('SELECT 1 FROM shops WHERE id=$1',[peer.id])).length,0);
+ const out=resolve(lab,'peer-'+Date.now()+'.json');
+ writeFileSync(out,JSON.stringify({build:JSON.parse(readFileSync(resolve(lab,'build.json'))).sum,source,sites:2,
+  distinctTargets:true,sharedEvent:true,denied:'42501',missingBinding:0,peerRolledBack:true},null,2));
+ console.log(out);
+}finally{await q('ROLLBACK');await db.end()}

@@ -143,11 +143,17 @@ export async function portalDrill({lab,db,first,q,owner,actors,item,id,sandbox,a
    assert.equal(proof.runs.at(-1).kind,kind);
    if(proof.runs.at(-1).state==='WAITING_APPROVAL'){
     await page.reload();
-    await button('Xem và xử lý').first().click();
-    const dialog=page.getByRole('dialog');
+    // All inserts in this transaction can have the same created_at. Never
+    // depend on the order of approval cards when selecting a pending decision.
+    const title=kind==='PRODUCT'?'Duyệt đăng sản phẩm':'Bản nháp Facebook';
+    const pending=page.getByRole('article').filter({hasText:title}).filter({hasText:'Chờ duyệt'});
+    await expect(pending).toHaveCount(1);
+    await pending.getByRole('button',{name:'Xem và xử lý',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:title,exact:true});
     await dialog.locator('select').selectOption(kind==='PRODUCT'?'APPROVE':'REJECT');
     await dialog.getByLabel('Lý do quyết định').fill('Đối chiếu chứng từ thử nghiệm');
     await submit('Xác nhận quyết định');
+    assert.equal(proof.decisions.at(-1).kind,kind);
    }
    await page.screenshot({path:join(out,kind+'.png'),fullPage:true});
    mark('portal',proof);

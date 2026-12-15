@@ -1,0 +1,216 @@
+// Test-only gateway and browser drill. One guest, one SKU, one COD order.
+// The active link and normal Fashion database are never passed to this adapter.
+import {createServer} from 'node:http';
+import {createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {cpSync,realpathSync,mkdirSync} from 'node:fs';
+import {DatabaseSync,backup} from 'node:sqlite';
+import {once} from 'node:events';
+import {setTimeout as delay} from 'node:timers/promises';
+import {fork} from 'node:child_process';
+import {Client} from 'pg';
+import {chromium,expect} from '@playwright/test';
+import assert from 'node:assert/strict';
+import environment from '../../scripts/integration/environment.mjs';
+
+export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,actions,mark,finish}){
+ const root=fileURLToPath(new URL('../../.atelier/integration-lab/gate47',import.meta.url));
+ assert.equal(realpathSync(root),root);
+ assert.equal(realpathSync(lab),resolve(root,'../m2/.atelier/integration-lab'));
+ assert.match(database,/^atelier_restore_[a-f0-9]{12}$/);
+ assert.equal(conn.user,'atelier_app');assert.equal(conn.host,'127.0.0.1');assert.equal(conn.port,55480);
+ const cold=join(root,'cold/fashion/work/bridge/shop.sqlite');
+ assert.equal(realpathSync(cold),cold);
+ const folder=join(root,database+'-checkout');
+ mkdirSync(folder);
+ const cwd=join(folder,'integration-lab/fashion');
+ mkdirSync(join(cwd,'work/bridge'),{recursive:true});
+ const file=join(cwd,'work/bridge/shop.sqlite');
+ const origin=new DatabaseSync(cold,{readOnly:true});
+ try{
+  assert.equal(origin.prepare('SELECT locked FROM lab_writer').get().locked,0);
+  const local=origin.prepare('SELECT price,variants FROM products WHERE id=? AND active=1').get(p.id);
+  assert.equal(local.price,p.price);
+  assert.equal(JSON.parse(local.variants).find(x=>x.id===v.id).stock,v.stock);
+  await backup(origin,file);
+ }finally{origin.close()}
+ for(const part of ['dist','public'])cpSync(join(lab,'fashion',part),join(cwd,part),{recursive:true});
+ const key=randomBytes(32).toString('hex');
+ const mac=raw=>createHmac('sha256',key).update(raw).digest('hex');
+ const seen=new Set();
+ let principal,orderKey,quoteId,charged,frozen=false,beforeCommit=true,afterCommit=true;
+ const metrics={quotes:0,commits:0,lostResponse:0,recovered:0};
+ const amounts=[];
+ const command=async(subject,action,body)=>{
+  assert(frozen);
+  const db=new Client({...conn,database});
+  await db.connect();
+  const q=async(s,a)=>(await db.query(s,a)).rows;
+  try{
+   await q('BEGIN');
+   await q("SELECT set_config('atelier.tenant_id',$1,true)",[tenant]);
+   const [row]=await q("SELECT v.price,v.on_hand-v.reserved AS available FROM variants v JOIN products p ON p.tenant_id=v.tenant_id AND p.id=v.product_id WHERE v.id=$1 AND p.status='PUBLISHED'",[variantId]);
+   assert(row);
+   const line={productId:p.id,variantId:v.id,quantity:1,name:p.name,image:p.album[0].file.url,
+    thumbnail:p.album[0].thumbnail.url,color:v.color,size:v.size,price:Number(row.price)};
+   if(action==='catalog'){
+    amounts.push(row.available);
+    return {id:p.id,name:p.name,description:p.description,category:p.category,sku:p.sku,price:line.price,
+     image:line.image,active:true,revision:p.revision,variants:[{...v,stock:row.available}],
+     images:p.album.map((a,i)=>({id:a.file.sha,url:a.file.url,thumbnail:a.thumbnail.url,cover:i===0,alt:a.alt,color:a.color}))};
+   }
+   assert(/^[0-9a-f]{64}$/.test(subject));
+   if(principal&&principal!==subject)throw Error('SUBJECT');
+   if(action==='quote'){
+    assert.equal(body.items?.length,1);
+    assert.equal(body.items[0].productId,p.id);assert.equal(body.items[0].variantId,v.id);
+    assert.equal(body.items[0].quantity,1);
+    assert(!principal);
+    principal=subject;
+    const addr=await actions.saveAddress(db,buyer,{recipient:'Khách thử',phone:'0900000000',street:'Địa chỉ giao thử nghiệm',ward:'Phường Mẫu',city:'Thành phố Mẫu'});
+    await actions.updateCart(db,buyer,{variantId,quantity:1,mode:'set'});
+    const quote=await actions.createQuote(db,buyer,{addressId:addr.id,payment:'COD',delivery:'MANUAL'});
+    quoteId=quote.id;
+    assert.equal(quote.total,line.price+quote.fee);
+    await q('COMMIT');metrics.quotes++;
+    return {id:quoteId,token:mac(subject+quoteId),expires:quote.expiresAt,shippingFee:quote.fee,items:[line],subtotal:line.price,total:quote.total};
+   }
+   assert.equal(subject,principal);
+   if(action==='history'){
+    return await q("SELECT o.id,o.status,o.total,p.captured,p.refunded,s.status shipment FROM orders o JOIN order_payments p ON o.tenant_id=p.tenant_id AND o.id=p.order_id LEFT JOIN shipments s ON o.tenant_id=s.tenant_id AND o.id=s.order_id WHERE o.buyer_id=$1 AND o.request_key=$2",[buyer,orderKey]);
+   }
+   if(action==='lookup'){
+    assert.equal(body.key,orderKey);
+    if(!charged){
+     assert.equal((await q("SELECT id FROM orders WHERE buyer_id=$1 AND request_key=$2",[buyer,orderKey])).length,0);
+     metrics.missingBeforeRetry=true;
+     throw Error('NO_COMMIT');
+    }
+    const result=await actions.recoverOrder(db,buyer,body.key);
+    metrics.recovered++;
+    return {id:result.id,total:Number(result.total)};
+   }
+   assert.equal(action,'order');
+   assert.equal(body.confirmed,true);
+   assert.equal(body.quoteId,quoteId);assert.equal(body.quoteToken,mac(subject+quoteId));
+   assert.equal(body.items?.length,1);assert.equal(body.items[0].variantId,v.id);
+   assert.equal(body.items[0].productId,p.id);assert.equal(body.items[0].quantity,1);
+   assert.equal(body.name,'Khách thử');assert.equal(body.phone,'0900000000');assert.equal(body.address,'Địa chỉ giao thử nghiệm');
+   assert.match(body.idempotencyKey,/^[0-9a-f-]{36}$/);
+   if(orderKey)assert.equal(body.idempotencyKey,orderKey);
+   orderKey=body.idempotencyKey;
+   const result=await actions.checkout(db,buyer,{quoteId,key:orderKey});
+   if(beforeCommit){
+    beforeCommit=false;
+    await q('ROLLBACK');metrics.rolledBackBeforeCommit=true;
+    return null;
+   }
+   assert(metrics.missingBeforeRetry);
+   await q('COMMIT');
+   if(charged)assert.equal(charged.id,result.id);
+   else {metrics.commits++;charged=result}
+   return {id:result.id,total:Number(result.total)};
+  }finally{await db.end()}
+ };
+ const gateway=createServer(async(req,res)=>{
+  if(req.method!=='POST'||req.url!=='/internal/fixture/v1'||req.headers.origin){res.writeHead(403).end();return}
+  let raw='';
+  for await(const part of req){raw+=part;if(raw.length>16384){res.writeHead(413).end();return}}
+  const sig=req.headers['x-proof']||'';
+  if(!/^[a-f0-9]{64}$/.test(sig)||!timingSafeEqual(Buffer.from(sig),Buffer.from(mac('POST /internal/fixture/v1\n'+raw)))){res.writeHead(403).end();return}
+  const msg=JSON.parse(raw);
+  if(msg.scope!==database||Math.abs(Date.now()-msg.time)>15000||seen.has(msg.nonce)){res.writeHead(403).end();return}
+  seen.add(msg.nonce);
+  let code=200,data;
+  try{
+   data=await command(msg.subject,msg.action,msg.input);
+   if(msg.action==='order'&&data===null){res.destroy();return}
+   if(msg.action==='order'&&afterCommit){
+    afterCommit=false;
+    metrics.lostResponse++;
+    res.destroy();return;
+   }
+  }catch(e){code=e.message==='SUBJECT'?403:e.message==='NO_COMMIT'?404:409;data={error:'Fixture conflict'};if(code===409)console.log('DRILL',msg.action,e.code||e.name,e.stack?.split('\n').find(s=>s.includes('checkout-browser'))?.trim())}
+  const payload=JSON.stringify(data);
+  res.writeHead(code,{'x-proof':mac(msg.nonce+'\n'+code+'\n'+payload),'content-type':'application/json'}).end(payload);
+ });
+ gateway.listen(0,'127.0.0.1');await once(gateway,'listening');
+ const probe=createServer();probe.listen(0,'127.0.0.1');await once(probe,'listening');
+ const port=probe.address().port;await new Promise(done=>probe.close(done));
+ const base='http://127.0.0.1:'+port;
+ const proc=fork(join(lab,'fashion/server/index.mjs'),[],{cwd,windowsHide:true,silent:true,env:{...environment(),HOST:'127.0.0.1',PORT:String(port),
+  NODE_ENV:'test',AI_TEST_PROVIDER:'fixture',DB_PATH:file,ATELIER_DRILL_SCOPE:database,ATELIER_DRILL_PORT:String(gateway.address().port),ATELIER_DRILL_SECRET:key}});
+ proc.on('message',m=>{if(m.type==='frozen'&&m.scope===database)frozen=true});
+ const closed=once(proc,'exit');
+ let browser;
+
+ try{
+  let ready=false;
+  for(let i=0;i<80&&!ready;i++){
+   if(proc.exitCode!==null)throw Error('Fixture server exited '+proc.exitCode);
+   try{ready=(await fetch(base+'/api/health')).ok}catch{await delay(250)}
+  }
+  assert(ready&&frozen);
+  browser=await chromium.launch({channel:'msedge',args:['--no-proxy-server']});
+  const page=await browser.newPage();
+  page.setDefaultTimeout(9000);
+  await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+  await page.goto(base+'/shop');
+  await page.getByRole('button',{name:'Xem '+p.name,exact:true}).click();
+  await page.getByRole('radio',{name:v.size+' · '+v.color,exact:true}).check();
+  await page.getByRole('button',{name:'Thêm vào giỏ',exact:true}).click();
+  await page.getByRole('link',{name:'Xem giỏ hàng',exact:true}).click();
+  for(const [name,value] of Object.entries({name:'Khách thử',phone:'0900000000',address:'Địa chỉ giao thử nghiệm'}))
+   await page.locator('[name="'+name+'"]').fill(value);
+  await page.getByRole('button',{name:'Xem trước đơn COD'}).click();
+  const submit=page.getByRole('button',{name:/Xác nhận đặt đơn COD/});
+  await expect(submit).toBeVisible({timeout:9000});
+  const posted=page.waitForRequest(r=>r.url()===base+'/api/orders');
+  const lost=page.waitForResponse(r=>r.url()===base+'/api/orders');
+  await submit.click();
+  const body=(await posted).postDataJSON();
+  assert.equal((await lost).status(),503);
+  await expect(page.getByText(/Chưa xác nhận kết quả/).first()).toBeVisible();
+  const missing=page.waitForResponse(r=>r.url().includes('/api/checkout/requests/'));
+  const second=page.waitForResponse(r=>r.url()===base+'/api/orders');
+  await submit.click();
+  assert.equal((await missing).status(),404);
+  assert.equal((await second).status(),503);
+  await expect(page.getByText(/Chưa xác nhận kết quả/).first()).toBeVisible();
+  await submit.click();
+  await expect(page.locator('.success-card')).toContainText(charged.id);
+  assert.equal(metrics.recovered,1);
+  const history=await page.request.get(base+'/api/guest/orders');
+  assert.equal((await history.json())[0].id,charged.id);
+  const stranger=await browser.newPage();
+  assert.equal((await stranger.request.get(base+'/api/guest/orders')).status(),403);
+  const headers={origin:base,'x-atelier-client':'1'};
+  const duplicate=await Promise.all([1,2].map(()=>page.request.post(base+'/api/orders',{headers,data:body})));
+  for(const r of duplicate){assert.equal(r.status(),200);assert.equal((await r.json()).id,charged.id)}
+  const stock=(await (await page.request.get(base+'/api/products')).json())[0].variants[0].stock;
+  assert.equal(stock,amounts[0]-1);
+  assert.equal(metrics.commits,1);
+  await page.screenshot({path:join(folder,'order.png')});
+  await finish(charged);
+  const observed=await page.evaluate(async()=>await (await fetch('/api/guest/orders')).json());
+  assert.equal(observed.length,1);
+  const [record]=observed;
+  assert.equal(record.id,charged.id);assert.equal(record.status,'COMPLETED');
+  assert.equal(record.shipment,'DELIVERED');
+  assert.equal(Number(record.captured),Number(charged.total));
+  assert.equal(Number(record.refunded),p.price);
+  const returned=(await (await page.request.get(base+'/api/products')).json())[0].variants[0].stock;
+  assert.equal(returned,amounts[0]);
+  mark('reflected',{...record,available:returned});
+  mark('browser',{...metrics,order:charged.id,initial:amounts[0],available:stock,otherGuestDenied:true,replayed:2});
+  return charged;
+ }finally{
+  await browser?.close();
+  if(proc.exitCode===null)proc.kill();
+  await closed;
+  gateway.closeAllConnections();gateway.close();
+  const check=new DatabaseSync(file,{readOnly:true});
+  try{assert.equal(check.prepare('SELECT count(*) n FROM orders').get().n,0)}finally{check.close()}
+ }
+}

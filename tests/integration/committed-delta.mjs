@@ -93,31 +93,41 @@ try {
  assert.equal((await balance()).reserved,1);
  await transition(db,cancelled.id,{action:'CANCEL'},owner);
  assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
- const order=await create();
- await q('COMMIT');
- await restart();
- assert.equal((await balance()).reserved,1);
- let current;
- for(const action of ['CONFIRM','PREPARE','PACK','DISPATCH','TRANSIT','DELIVER','COMPLETE'])
-  current=await transition(db,order.id,{action,tracking:'FIXTURE001'},owner);
- assert.equal(Number(current.payment.captured),Number(order.total));
- assert.deepEqual(await balance(),{on_hand:v.stock,reserved:0});
- const reconcile={action:'RECONCILE',reference:'LAB-COD-001',reconcileAmount:Number(order.total)};
- await transition(db,order.id,reconcile,owner);await transition(db,order.id,reconcile,owner);
- await q('COMMIT');
- await restart();
- mark('checkout',{total:order.total,fee:order.fee,price:p.price,captured:current.payment.captured});
- const c=await requestReturn(db,buyer.id,{orderId:order.id,reason:'Thử hoàn',lines:[{variantId,quantity:1}]});
- await actReturn(db,c.id,{action:'APPROVE',note:'Duyệt thử'},owner);
- await actReturn(db,c.id,{action:'RECEIVE',lines:[{variantId,received:1,restocked:1}],note:'Nhận lại'},owner);
- const refund={action:'REFUND',amount:p.price,key:randomUUID(),reference:'LAB-REF-001',note:'Hoàn thử'};
- await assert.rejects(actReturn(db,c.id,{...refund,amount:Number(order.total)+1},owner));
- await actReturn(db,c.id,refund,owner);await actReturn(db,c.id,refund,owner);
- assert.equal((await count()).refunds,'1');
- assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
- mark('refund',{amount:p.price,...await balance()});
- await q('COMMIT');
- await restart();
+ const codReference='LAB-COD-001';
+ async function finish(order){
+   await restart();
+   assert.equal((await balance()).reserved,1);
+   let current;
+   for(const action of ['CONFIRM','PREPARE','PACK','DISPATCH','TRANSIT','DELIVER','COMPLETE'])
+    current=await transition(db,order.id,{action,tracking:'FIXTURE001'},owner);
+   assert.equal(Number(current.payment.captured),Number(order.total));
+   assert.deepEqual(await balance(),{on_hand:v.stock,reserved:0});
+   const reconcile={action:'RECONCILE',reference:codReference,reconcileAmount:Number(order.total)};
+   await transition(db,order.id,reconcile,owner);await transition(db,order.id,reconcile,owner);
+   await q('COMMIT');
+   await restart();
+   mark('checkout',{total:order.total,fee:order.fee,price:p.price,captured:current.payment.captured});
+   const c=await requestReturn(db,buyer.id,{orderId:order.id,reason:'Thử hoàn',lines:[{variantId,quantity:1}]});
+   await actReturn(db,c.id,{action:'APPROVE',note:'Duyệt thử'},owner);
+   await actReturn(db,c.id,{action:'RECEIVE',lines:[{variantId,received:1,restocked:1}],note:'Nhận lại'},owner);
+   const refund={action:'REFUND',amount:p.price,key:randomUUID(),reference:'LAB-REF-001',note:'Hoàn thử'};
+   await assert.rejects(actReturn(db,c.id,{...refund,amount:Number(order.total)+1},owner));
+   await actReturn(db,c.id,refund,owner);await actReturn(db,c.id,refund,owner);
+   assert.equal((await count()).refunds,'1');
+   assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
+   mark('refund',{amount:p.price,...await balance()});
+   await q('COMMIT');
+   await restart();
+ }
+ let order;
+ if(process.argv.includes('--browser')){
+  await q('COMMIT');
+  const {runCheckout}=await import('./checkout-browser.mjs');
+  order=await runCheckout({lab,database,conn:{...conn,user:'atelier_app',password:cfg.runtime},tenant:shop.id,
+    buyer:buyer.id,variantId,p,v,actions:{saveAddress,updateCart,createQuote,checkout,recoverOrder},mark,finish});
+ }else{
+  order=await create();await q('COMMIT');await finish(order);
+ }
  const orders=await q(`SELECT o.id,o.status,o.subtotal,o.delivery_fee,o.total,o.placed_at,o.delivered_at,p.captured,p.refunded,
   p.reconciliation_ref,s.status AS shipment,s.tracking
   FROM orders o JOIN order_payments p ON p.tenant_id=o.tenant_id AND p.order_id=o.id
@@ -131,7 +141,7 @@ try {
  const paid=orders.find(x=>x.id===order.id);
  assert.equal(paid.status,'COMPLETED');
  assert.equal(paid.shipment,'DELIVERED');
- assert.equal(paid.reconciliation_ref,reconcile.reference);
+ assert.equal(paid.reconciliation_ref,codReference);
  assert.equal(Number(paid.captured),Number(paid.total));
  assert.equal(Number(paid.refunded),p.price);
  assert.equal(refunds.length,1);

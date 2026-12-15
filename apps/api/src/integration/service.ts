@@ -86,9 +86,12 @@ export async function tick(pool:Database){
     await audit(db,null,l.site,'integration.epoch_blocked',randomUUID());
     return;
    }
+   // Serialize with revocation in 026 without granting UPDATE on credentials.
+   // Re-read in a separate statement after any waiting revocation commits.
+   await db.query('SELECT pg_advisory_xact_lock_shared(48026,hashtext($1::text))',[e.principal]);
    const sessions=await db.query(transfer?
-    "SELECT s.digest FROM platform_sessions s JOIN platform_users u ON u.id=s.user_id WHERE u.id=$1 AND u.active AND s.expires_at>clock_timestamp() AND s.host='admin-lab.localhost' FOR SHARE OF s,u":
-    "SELECT s.digest FROM shop_sessions s JOIN shop_users u ON u.tenant_id=s.tenant_id AND u.id=s.user_id WHERE u.id=$1 AND u.active AND u.role='OWNER' AND s.expires_at>clock_timestamp() AND s.host='shop-lab.localhost' FOR SHARE OF s,u",[e.principal]);
+    "SELECT s.digest FROM platform_sessions s JOIN platform_users u ON u.id=s.user_id WHERE u.id=$1 AND u.active AND s.expires_at>clock_timestamp() AND s.host='admin-lab.localhost'":
+    "SELECT s.digest FROM shop_sessions s JOIN shop_users u ON u.tenant_id=s.tenant_id AND u.id=s.user_id WHERE u.id=$1 AND u.active AND u.role='OWNER' AND s.expires_at>clock_timestamp() AND s.host='shop-lab.localhost'",[e.principal]);
    const valid=sessions.rows.some(row=>hash(row.digest)===e.session_proof);
    // A lost ACK can be settled after logout. A revoked session cannot issue a new mutation.
    let ack;

@@ -70,7 +70,10 @@ try{
   draft(design.variants.filter(v=>v.id!==free.id));
   assert(catalog.read().drafts.some(x=>x.design.id===p.id));
   assert.throws(()=>catalog.apply({op:'PUBLISH',id:p.id},epoch+1),/OFFER_OR_REVISION/);
-  assert.equal(get('SELECT items FROM orders WHERE id=?',proof.reverse.paid).items,paid.items);
+  db.prepare("INSERT INTO orders(id,name,phone,address,items,total,status,created,idempotency,payload_hash) SELECT 'test-history-new',name,phone,address,?,total,'pending',created,'test-history-new',payload_hash FROM orders WHERE id=?").run(JSON.stringify([{...line,variantId:free.id}]),proof.reverse.paid);
+  assert.throws(()=>catalog.apply({op:'PUBLISH',id:p.id},epoch),/IN_USE/);
+  result.referenceAfterDraftBlocked=true;
+    assert.equal(get('SELECT items FROM orders WHERE id=?',proof.reverse.paid).items,paid.items);
   result.referencedBlocked=true;
   result.unreferencedDraftAccepted=true;
   result.stalePublicationBlocked=true;

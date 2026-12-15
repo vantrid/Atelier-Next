@@ -4,12 +4,15 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {realpathSync} from 'node:fs';
 import assert from 'node:assert/strict';
 process.env.ATELIER_AI_EGRESS='disabled';
 process.env.ATELIER_MODE='local';
 process.env.ATELIER_DOMAIN_DNS='disabled';
 delete process.env.GROQ_API_KEY;
 const lab=resolve('.atelier/integration-lab');
+const storefront=process.argv.includes('--fashion-chat');
+if(storefront||process.argv.includes('--portal'))assert.equal(realpathSync(lab),resolve(import.meta.dirname,'../../.atelier/integration-lab/m2/.atelier/integration-lab'));
 const app=path=>import(pathToFileURL(resolve(lab,'next/apps/api/dist',path+'.js')));
 const {catalog,mapSnapshot}=await app('integration/driver');
 const {checkout,saveAddress,updateCart,createQuote,recoverOrder}=await app('commerce/checkout');
@@ -33,6 +36,11 @@ const mark=(key,data)=>{results[key]=data;writeFileSync(output,JSON.stringify(re
 console.log(output);
 await db.connect();
 try{
+ if(storefront||process.argv.includes('--portal')){
+  const info=await first("SELECT current_database() AS name,current_user AS actor");
+  assert.equal(info.name,'postgres');assert.equal(info.actor,extended?'atelier_dev_migrator':'atelier_app');
+  if(extended)assert.equal(realpathSync((await first('SHOW data_directory')).data_directory),resolve(lab,'next/.atelier/bridge/pgdata'));
+ }
  await q('BEGIN');
  const {id}=await first("SELECT id FROM shops WHERE slug='shop-lab'");
  await q("SELECT set_config('atelier.tenant_id',$1,true)",[id]);
@@ -138,6 +146,22 @@ try{
  assert.equal((await count()).refunds,'1');
  assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
  mark('refund',{amount:p.price,...await balance()});
+ if(storefront||process.argv.includes('--portal')){
+  const sandbox={async inShop(tenant,work){assert.equal(tenant,id);return work(db,25000)}};
+  if(storefront){
+   assert(!extended);
+   await (await import('./fashion-chat.mjs')).chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,item,variantId,id,sandbox,app,mark});
+  }else{
+   const draft=await first("INSERT INTO products(tenant_id,category_id,name,description,sku,price,stock,status) VALUES(current_tenant(),$1,$2,$3,$4,$5,0,'DRAFT') RETURNING id",[cat.id,p.name,p.description,'DRAFT-LAB',p.price]);
+   await (await import('./portal.mjs')).portalDrill({lab,db,first,q,owner,actors,item,id,sandbox,app,mark,extended,draft});
+  }
+  const usage=await first('SELECT count(*) calls,coalesce(sum(estimated_cost),0) cost FROM ai_usage_entries');
+  assert.equal(Number(usage.cost),0);assert(Number(usage.calls)>0);
+  const check=await quota(db,25000);
+  assert.equal(check.reserved,0);
+  assert.equal(check.used,Number((await first('SELECT sum(units) n FROM ai_usage_entries')).n));
+  mark('quota',{...usage,used:check.used,reserved:check.reserved});
+ }else{
  const day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
  for(const [agent,tool,input] of [
   ['SHOPPING','catalog.price',{variantId}],['SUPPORT','order.status',{orderId:order.id}],
@@ -216,6 +240,7 @@ try{
  assert.equal((await first("SELECT count(*) n FROM ai_messages WHERE conversation_id=$1",[held.id])).n,'0');
  assert.equal((await first("SELECT count(*) n FROM ai_conversations WHERE id=$1",[held.id])).n,'0');
  mark('humanAndRetention',{handler:handler.role,duplicateDenied:true,botRuns:0,expiredMessages:0,units:check.used,overQuotaDenied:true});
+ }
  await q('ROLLBACK');
  await q('BEGIN');
  if(extended)await q('SET LOCAL ROLE atelier_app');

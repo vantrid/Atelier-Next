@@ -38,7 +38,11 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
  for(const part of ['dist','public'])cpSync(join(lab,'fashion',part),join(cwd,part),{recursive:true});
  const key=randomBytes(32).toString('hex');
  const mac=raw=>createHmac('sha256',key).update(raw).digest('hex');
- const seen=new Set();
+ // Persist replay protection separately from the guest's transactional database.
+ const journal=join(folder,'transport.sqlite');
+ const seen=new DatabaseSync(journal);
+ seen.exec('CREATE TABLE receipts(scope TEXT NOT NULL,nonce TEXT NOT NULL,PRIMARY KEY(scope,nonce))');
+ const claim=seen.prepare('INSERT INTO receipts VALUES(?,?) ON CONFLICT DO NOTHING');
  let principal,orderKey,quoteId,charged,frozen=false,beforeCommit=true,afterCommit=true;
  const metrics={quotes:0,commits:0,lostResponse:0,recovered:0};
  const amounts=[];
@@ -115,13 +119,22 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
  };
  const gateway=createServer(async(req,res)=>{
   if(req.method!=='POST'||req.url!=='/internal/fixture/v1'||req.headers.origin){res.writeHead(403).end();return}
-  let raw='';
-  for await(const part of req){raw+=part;if(raw.length>16384){res.writeHead(413).end();return}}
+  const chunks=[];
+  let length=0;
+  for await(const part of req){length+=part.length;if(length>16384){res.writeHead(413).end();return}chunks.push(part)}
+  const raw=Buffer.concat(chunks);
   const sig=req.headers['x-proof']||'';
-  if(!/^[a-f0-9]{64}$/.test(sig)||!timingSafeEqual(Buffer.from(sig),Buffer.from(mac('POST /internal/fixture/v1\n'+raw)))){res.writeHead(403).end();return}
-  const msg=JSON.parse(raw);
-  if(msg.scope!==database||Math.abs(Date.now()-msg.time)>15000||seen.has(msg.nonce)){res.writeHead(403).end();return}
-  seen.add(msg.nonce);
+  const expected=mac(Buffer.concat([Buffer.from('POST /internal/fixture/v1\n'),raw]));
+  if(typeof sig!=='string'||!/^[a-f0-9]{64}$/.test(sig)||!timingSafeEqual(Buffer.from(sig),Buffer.from(expected))){res.writeHead(403).end();return}
+  let msg;
+  try{msg=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))}
+  catch{res.writeHead(400).end();return}
+  if(msg?.scope!==database||!Number.isSafeInteger(msg.time)||Math.abs(Date.now()-msg.time)>15000||
+    typeof msg.nonce!=='string'||!/^[0-9a-f-]{36}$/.test(msg.nonce)||!['catalog','order','history','quote','lookup'].includes(msg.action)){
+   res.writeHead(403).end();return;
+  }
+  try{if(claim.run(database,msg.nonce).changes!==1){res.writeHead(403).end();return}}
+  catch{res.writeHead(503).end();return}
   let code=200,data;
   try{
    data=await command(msg.subject,msg.action,msg.input);
@@ -152,6 +165,25 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
    try{ready=(await fetch(base+'/api/health')).ok}catch{await delay(250)}
   }
   assert(ready&&frozen);
+  // Claim in another process, exit, then send the signed read to this gateway.
+  const nonce=randomUUID();
+  const other=fork(join(import.meta.dirname,'nonce-writer.mjs'),[database,nonce],{cwd:folder,windowsHide:true,env:environment()});
+  assert.equal((await once(other,'exit'))[0],0);
+  const packet={scope:database,nonce,time:Date.now(),action:'catalog',input:{},subject:'public'};
+  const test=async(data,signature)=>{
+   const body=JSON.stringify(data);
+   const result=await fetch('http://127.0.0.1:'+gateway.address().port+'/internal/fixture/v1',{
+    method:'POST',body,redirect:'error',headers:{'x-proof':signature??mac('POST /internal/fixture/v1\n'+body)}});
+   await result.arrayBuffer();return result.status;
+  };
+  assert.equal(await test(packet),403);
+  const fresh={...packet,nonce:randomUUID()};
+  assert.equal(await test(fresh,'0'.repeat(64)),403);
+  assert.equal(await test({...fresh,scope:'other'}),403);
+  assert.equal(await test({...fresh,time:Date.now()-30000}),403);
+  assert.equal(await test({...fresh,time:null}),403);
+  assert.deepEqual((await Promise.all([test(fresh),test(fresh)])).sort(),[200,403]);
+  metrics.transport={afterExit:403,badSignature:403,wrongScope:403,expired:403,missingTime:403,concurrent:[200,403]};
   browser=await chromium.launch({channel:'msedge',args:['--no-proxy-server']});
   const page=await browser.newPage();
   page.setDefaultTimeout(9000);
@@ -212,7 +244,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   await browser?.close();
   if(proc.exitCode===null)proc.kill();
   await closed;
-  gateway.closeAllConnections();gateway.close();
+  gateway.closeAllConnections();gateway.close();seen.close();
   const check=new DatabaseSync(file,{readOnly:true});
   try{assert.equal(check.prepare('SELECT count(*) n FROM orders').get().n,0)}finally{check.close()}
  }

@@ -1,0 +1,83 @@
+// Reconcile only the pre-approved copies from the legacy and committed-delta drills.
+import {DatabaseSync} from 'node:sqlite';
+import {join,resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {realpathSync,readFileSync,writeFileSync,mkdtempSync} from 'node:fs';
+import assert from 'node:assert/strict';
+
+const [legacy,restore]=process.argv.slice(2);
+assert.match(legacy,/^legacy-[a-zA-Z0-9_-]{6}$/);
+assert.match(restore,/^atelier_restore_[0-9a-f]{12}$/);
+const root=resolve(import.meta.dirname,'../../.atelier/integration-lab');
+const path=p=>{const s=join(root,p);assert.equal(realpathSync(s),s);return s};
+const digest=b=>createHash('sha256').update(b).digest('hex');
+const read=p=>JSON.parse(readFileSync(path(p)));
+const k=read(legacy+'/evidence.json'),c=read('m2/.atelier/integration-lab/'+restore+'.json');
+assert.equal(k.build,c.build);assert.equal(c.reverse.database,restore);
+assert.equal(c.reverse.writerTransferred,false);assert.equal(k.writerTransferred,false);
+const inputs=[legacy+'/shop.sqlite','gate47/'+restore+'/integration-lab/fashion/work/bridge/shop.sqlite'];
+const result={build:k.build,fixture:digest(JSON.stringify(inputs.map(n=>digest(readFileSync(path(n)))))),reports:[]};
+function reconcile(events,current){
+ const lines=new Map(),seen=new Set();
+ for(const {product_id,variant_id,idempotency,source,delta,balance} of events){
+  const key=product_id+'/'+variant_id;
+  assert(!seen.has(idempotency),'DUPLICATE');
+  seen.add(idempotency);
+  const snap=source==='sample_snapshot'||source==='upgrade_snapshot';
+  if(snap){assert.equal(delta,0);assert(!lines.has(key),'DUPLICATE_SNAPSHOT')}
+  const line=lines.get(key)??{opening:snap?balance:0,delta:0};
+  assert(Number.isSafeInteger(delta)&&Number.isSafeInteger(balance)&&balance>=0);
+  line.delta+=delta;
+  assert.equal(line.opening+line.delta,balance,'LEDGER');
+  line.closing=balance;
+  lines.set(key,line);
+ }
+ const active=new Set();
+ for(const {product,variant,stock} of current){
+  const key=product+'/'+variant;
+  assert(!active.has(key),'DUPLICATE_SKU');
+  active.add(key);
+  assert.equal(lines.get(key)?.closing,stock,'STOCK');
+ }
+ for(const [key,line] of lines)if(!active.has(key))assert.equal(line.closing,0,'RETIRED');
+ return [...lines].map(([key,line])=>({skuKey:digest(key),...line,retired:!active.has(key)}));
+}
+for(const [i,input] of inputs.entries()){
+ const db=new DatabaseSync(path(input),{readOnly:true});
+ try{
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  const events=db.prepare('SELECT * FROM inventory_ledger ORDER BY rowid').all();
+  const variants=db.prepare("SELECT p.id product,json_extract(i.value,'$.id') variant,json_extract(i.value,'$.stock') stock FROM products p,json_each(p.variants) i").all();
+  const lines=reconcile(events,variants);
+  assert.throws(()=>reconcile([...events,events[0]],variants),/DUPLICATE/);
+  assert.throws(()=>reconcile(events,[{...variants[0],stock:variants[0].stock+1},...variants.slice(1)]),/STOCK/);
+  assert.throws(()=>reconcile([...events.slice(0,-1),{...events.at(-1),delta:events.at(-1).delta+1}],variants),/LEDGER/);
+  const docs=db.prepare("SELECT id,items,total,coalesce(m.shipping_fee,0) fee,f.cod_received,f.refund_amount FROM orders o LEFT JOIN order_metadata m ON o.id=m.order_id LEFT JOIN order_financials f ON o.id=f.order_id").all();
+  assert.equal(docs.length,i?c.reverse.orders:k.initial.length);
+  const keys=new Set(variants.map(x=>x.product+'/'+x.variant));
+  for(const d of docs){
+   const items=JSON.parse(d.items);
+   assert(items.length);
+   for(const x of items)assert(keys.has(x.productId+'/'+x.variantId));
+   assert.equal(items.reduce((sum,x)=>sum+x.price*x.quantity,d.fee),d.total);
+   assert((d.refund_amount??0)<=(d.cod_received??0));
+   if(i&&d.id===c.reverse.paid){
+    assert.equal(d.cod_received,c.reverse.cod);
+    assert.equal(d.refund_amount,c.reverse.refunded);
+    assert.equal(d.fee,c.reverse.deliveryFee);
+   }
+  }
+  result.reports.push({source:i?'REVERSE':'HISTORY',events:events.length,variants:variants.length,documents:docs.length,lines});
+ }finally{db.close()}
+}
+const {initial,available}=c.browser;
+assert.equal(initial,c.receiptReplay.on_hand);
+assert.equal(c.receiptReplay.reserved,0);
+assert.equal(available,initial-1);
+assert.equal(c.reflected.available,c.refund.on_hand-c.refund.reserved);
+assert.equal(c.reflected.available,c.reverse.ending);
+result.next={onHand:initial,reservedAtCheckout:initial-available,available,returned:c.reflected.available};
+result.rejected=['duplicate','changed stock','changed movement'];
+const folder=mkdtempSync(join(root,'ledger-'));
+writeFileSync(join(folder,'evidence.json'),JSON.stringify(result,null,2),{flag:'wx'});
+console.log(folder,result.reports.map(({lines,...r})=>({...r,checked:lines.length})));

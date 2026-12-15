@@ -66,9 +66,11 @@ export class IntegrationController {
    const acquired=performance.now();
    if(!l||l.digest!==digest||epoch!==l.epoch)throw conflict('Tải lại phiên bản kết nối.');
    if(action==='recover'){
-    const e=await one(db,"SELECT payload FROM integration_deliveries WHERE state IN ('UNKNOWN','DEAD') AND seq=$1 FOR UPDATE",[l.watermark+1]);
+    const e=await one(db,"SELECT site_id,event_id,epoch,payload FROM integration_deliveries WHERE state IN ('UNKNOWN','DEAD') AND seq=$1 FOR UPDATE",[l.watermark+1]);
     const p=e?.payload;
-    if(!p||!['LOCK','RELEASE','EDIT','BRAND','STUDIO'].includes(p.type)||!['ACTIVE','TRANSFERRING'].includes(l.state))
+    const transfer=['LOCK','RELEASE'].includes(p?.type);
+    if(!e||!p||e.site_id!==l.site||p.id!==e.event_id||p.seq!==l.watermark+1||Number(e.epoch)!==p.epoch||
+       p.epoch!==l.epoch+Number(transfer)||(transfer?l.state!=='TRANSFERRING':l.state!=='ACTIVE'||!['EDIT','BRAND','STUDIO'].includes(p.type)))
      throw conflict('Không có lệnh nội dung phù hợp.');
     const proof=JSON.parse(await transport({action:'receipt',id:p.id}));
     const matched=proof.receipt

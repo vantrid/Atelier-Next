@@ -4,11 +4,12 @@ import {conflict} from '../errors.js';
 import {bindLab,hash,mapSnapshot,readSnapshot,transport,type Snapshot} from './driver.js';
 
 type Link={site:string,state:string,epoch:number,watermark:number,snapshot:Snapshot,digest:string,synced:string};
-export async function link(db:Tx,lock=false){
- return one<Link>(db,'SELECT site_id as site,state,epoch::int,watermark::int,snapshot,digest,synced_at as synced FROM site_links'+(lock?' FOR UPDATE':''));
+export async function link(db:Tx,lock:boolean|'share'=false){
+ return one<Link>(db,'SELECT site_id as site,state,epoch::int,watermark::int,snapshot,digest,synced_at as synced FROM site_links'+(lock==='share'?' FOR SHARE':lock?' FOR UPDATE':''));
 }
 export async function status(db:Tx){
- const l=await link(db);
+ // Keep the watermark, digest and queue counters on the same side of an ACK.
+ const l=await link(db,'share');
  if(!l)return {state:'UNREGISTERED'};
  const scopes=(await db.query('SELECT domain,authority,epoch FROM integration_scopes ORDER BY domain')).rows;
  const deliveries=(await db.query("SELECT state,seq,attempts,last_error,created_at FROM integration_deliveries ORDER BY seq DESC LIMIT 10")).rows;
@@ -77,10 +78,17 @@ export async function tick(pool:Database){
   let failure:string|undefined;
   let checked:Awaited<ReturnType<typeof readSnapshot>>|undefined;
   try{
-   const transfer=['LOCK','RELEASE'].includes(p.type);
+   const transfer=['LOCK','RELEASE'].includes(p?.type);
+   if(!p||e.site_id!==l.site||e.event_id!==p.id||Number(e.seq)!==p.seq||p.seq!==l.watermark+1||
+      Number(e.epoch)!==p.epoch||p.epoch!==l.epoch+Number(transfer)||
+      (transfer?l.state!=='TRANSFERRING':l.state!=='ACTIVE'||!['BRAND','EDIT','STUDIO'].includes(p.type))){
+    await db.query("UPDATE integration_deliveries SET state='DEAD',last_error='FENCE' WHERE event_id=$1",[e.event_id]);
+    await audit(db,null,l.site,'integration.epoch_blocked',randomUUID());
+    return;
+   }
    const sessions=await db.query(transfer?
-    "SELECT s.digest FROM platform_sessions s JOIN platform_users u ON u.id=s.user_id WHERE u.id=$1 AND u.active AND s.expires_at>now() AND s.host='admin-lab.localhost'":
-    "SELECT s.digest FROM shop_sessions s JOIN shop_users u ON u.tenant_id=s.tenant_id AND u.id=s.user_id WHERE u.id=$1 AND u.active AND u.role='OWNER' AND s.expires_at>now() AND s.host='shop-lab.localhost'",[e.principal]);
+    "SELECT s.digest FROM platform_sessions s JOIN platform_users u ON u.id=s.user_id WHERE u.id=$1 AND u.active AND s.expires_at>clock_timestamp() AND s.host='admin-lab.localhost' FOR SHARE OF s,u":
+    "SELECT s.digest FROM shop_sessions s JOIN shop_users u ON u.tenant_id=s.tenant_id AND u.id=s.user_id WHERE u.id=$1 AND u.active AND u.role='OWNER' AND s.expires_at>clock_timestamp() AND s.host='shop-lab.localhost' FOR SHARE OF s,u",[e.principal]);
    const valid=sessions.rows.some(row=>hash(row.digest)===e.session_proof);
    // A lost ACK can be settled after logout. A revoked session cannot issue a new mutation.
    let ack;

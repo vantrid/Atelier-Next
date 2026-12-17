@@ -118,7 +118,7 @@ try {
   await q('COMMIT');
  };
  const codReference='LAB-COD-001';
- async function finish(order){
+ async function finish(order,observe){
    await restart();
    assert.equal((await balance()).reserved,1);
    let current;
@@ -127,8 +127,24 @@ try {
     assert.deepEqual(events.map(x=>x.event),['order.confirm','order.prepare','order.pack']);
     mark('orderHistory',{events,actor:'STAFF'});
    }
-   for(const action of [...(staff.id?[]:['CONFIRM','PREPARE','PACK']),'DISPATCH','TRANSIT','DELIVER','COMPLETE'])
+   for(const action of [...(staff.id?[]:['CONFIRM','PREPARE','PACK']),'DISPATCH','TRANSIT','DELIVER','COMPLETE']){
     current=await transition(db,order.id,{action,tracking:'FIXTURE001'},owner);
+    if(observe&&action!=='COMPLETE'){
+     // A separate HTTP read must see each committed step, including handover.
+     await q('COMMIT');
+     const [row]=await observe();
+     assert.equal(row.status,{DISPATCH:'HANDED_OVER',TRANSIT:'IN_TRANSIT',DELIVER:'DELIVERED'}[action]);
+     assert.equal(row.shipment,{DISPATCH:'DISPATCHED',TRANSIT:'IN_TRANSIT',DELIVER:'DELIVERED'}[action]);
+     assert.equal(Number(row.captured),action==='DELIVER'?Number(order.total):0);
+     await restart();
+    }
+   }
+   if(observe){
+    const events=await q(`SELECT event,status FROM order_history WHERE order_id=$1 AND actor_id=$2
+     AND event IN ('order.dispatch','order.transit','order.deliver','order.complete') ORDER BY created_at`,[order.id,owner.id]);
+    assert.deepEqual(events.map(r=>r.event),['order.dispatch','order.transit','order.deliver','order.complete']);
+    mark('shippingHistory',{events,order:order.id,actor:'OWNER'});
+   }
    assert.equal(Number(current.payment.captured),Number(order.total));
    assert.deepEqual(await balance(),{on_hand:v.stock,reserved:0});
    const reconcile={action:'RECONCILE',reference:codReference,reconcileAmount:Number(order.total)};

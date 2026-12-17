@@ -94,8 +94,11 @@ if(manifest.chapter===50){
   assert.equal(x.browser.recovered,1);
   assert.equal(x.myOrders.wrongGuest,403);
   assert.equal(x.myOrders.unknownOrder,404);
-  assert.deepEqual(x.myOrders.views.map(v=>v.status),['NEW','CONFIRMED','PREPARING','PACKED','COMPLETED']);
-  assert.deepEqual(x.myOrders.views.map(v=>v.shipping),['waiting','waiting','waiting','packed','delivered']);
+  assert.equal(x.shippingHistory.order,x.browser.order);
+  assert.deepEqual(x.shippingHistory.events.map(e=>e.status),['HANDED_OVER','IN_TRANSIT','DELIVERED','COMPLETED']);
+  assert.deepEqual(x.myOrders.views.map(v=>v.status),['NEW',...x.staffSale.guestSaw,...x.shippingHistory.events.map(e=>e.status)]);
+  assert.deepEqual(x.myOrders.views.map(v=>v.shipping),['waiting','waiting','waiting','packed','dispatched','dispatched','delivered','delivered']);
+  for(const {status} of x.shippingHistory.events)assert(manifest.sha256['gate47/'+x.database+'-checkout/guest-'+status+'.png']);
   assert.equal(x.staffSale.order,x.browser.order);
   assert.equal(x.reflected.id,x.browser.order);
   assert(x.nextDeniedAfterReturn&&x.reverse.independentServer);

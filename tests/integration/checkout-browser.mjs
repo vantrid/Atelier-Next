@@ -345,7 +345,8 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
    const card=page.locator('.orders-grid article');
    await expect(card).toHaveCount(1);
    await expect(card.getByRole('heading',{name:charged.id,exact:true})).toBeVisible();
-   const labels={NEW:'Chờ xác nhận',CONFIRMED:'Đã xác nhận',PREPARING:'Đang chuẩn bị',PACKED:'Đã đóng gói',COMPLETED:'Hoàn tất'};
+   const labels={NEW:'Chờ xác nhận',CONFIRMED:'Đã xác nhận',PREPARING:'Đang chuẩn bị',PACKED:'Đã đóng gói',
+    HANDED_OVER:'Đã bàn giao',IN_TRANSIT:'Đang giao',DELIVERED:'Đã giao',COMPLETED:'Hoàn tất'};
    assert(Object.hasOwn(labels,row.status));
    await expect(card.locator('.badge')).toHaveText(labels[row.status]);
    await expect(card).toContainText(p.name+' · '+v.size+'/'+v.color+' × 1');
@@ -354,15 +355,21 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
    const detail=await shipmentResponse;
    assert.equal(detail.status(),200);
    const shipping=await detail.json();
-   assert.equal(shipping.state,row.status==='COMPLETED'?'delivered':row.status==='PACKED'?'packed':'waiting');
-   await expect(card.locator('.shipment-tracking')).toContainText({waiting:'Chờ đóng gói',packed:'Đã đóng gói',delivered:'Đã giao'}[shipping.state]);
-   if(row.status==='COMPLETED')await expect(card.locator('.shipment-tracking')).toContainText('FIXTURE001');
+   assert.equal(shipping.state,({PACKED:'packed',HANDED_OVER:'dispatched',IN_TRANSIT:'dispatched',DELIVERED:'delivered',COMPLETED:'delivered'})[row.status]??'waiting');
+   await expect(card.locator('.shipment-tracking')).toContainText({waiting:'Chờ đóng gói',packed:'Đã đóng gói',dispatched:'Đã bàn giao',delivered:'Đã giao'}[shipping.state]);
+   if(row.shipment){
+    await expect(card.locator('.shipment-tracking')).toContainText('FIXTURE001');
+    const denied=await stranger.request.get(tracking(charged.id));
+    assert.equal(denied.status(),403);
+    assert(!(await denied.text()).includes('FIXTURE001'));
+    await page.screenshot({path:join(folder,'guest-'+row.status+'.png')});
+   }
    views.push({status:row.status,shipping:shipping.state});
    return rows;
   };
   assert.equal((await observe())[0].status,'NEW');
   await pack({browser,lab,folder,order:charged,staff,conn,database,observe,mark});
-  await finish(charged);
+  await finish(charged,observe);
   const observed=await observe();
   assert.equal(observed.length,1);
   const [record]=observed;

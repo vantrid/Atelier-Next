@@ -2439,3 +2439,16 @@ M0 và M1 đạt fixture. M2 còn T11, T14. Đã thử mất phản hồi thu h�
 Fashion Node 166/166, Chrome 79/79 sau sửa kiểm bộ lọc bất đồng bộ. Next Vitest 227/227, Edge 35/35, preflight 2/2 và HTTPS staging loopback đạt. S5-08 từ 34,415 giây còn 6,744–8,543 giây, giữ giới hạn 35 giây. ACTIVE 10 client, P95 163,86 ms. SEC15 còn bốn gói dev trong dải cảnh báo lưu cục bộ, chưa có dữ liệu cảnh báo hiện hành được phép. Chưa kiểm native hoặc chặn mạng cấp hệ điều hành.
 
 Đã dừng launcher. Cụm diễn tập READ_ONLY, epoch 64, 257 ACK, Fashion giữ ba miền. DB chính và trial không dùng để chạy thử. Không dịch vụ ngoài, không shop thật, không phát hành. D01–D08 giữ nguyên. D09 BLOCKED. T69 chờ chủ nền tảng, T70 chờ phản hồi thật. [Kết quả và điều kiện](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#kq49) · [140 ID](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#matrix49) · [Lệnh và tài khoản cục bộ](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#lab49).
+
+
+### Bàn giao tích hợp Fashion ngày 17/12/2026 · Chương 50
+
+Next 810021a cho ứng dụng, 00ead54 cho checkout, e5dd2c9 cho kiểm chứng hồ sơ, Fashion 9c63423, trước phiên f556d66 và 4d1adf4. Commit hồ sơ xem git log -1. 62/140 PASS FIXTURE, 70 IN PROGRESS, 7 BLOCKED, 1 NOT TESTED. 864 SHA-256 đã kiểm từ tệp, bao gồm 536 tệp lịch sử. Mới đạt T11, T14, T26, T27, T47, T48, IT03, IT05, IT07, IT08, IT12, IT13, IT14, IT15, IT28, DM11. 71 công việc có 29 PASS FIXTURE, 37 IN PROGRESS, 4 BLOCKED, 1 NOT TESTED. 69 kiểm thử có 33 PASS FIXTURE, 33 IN PROGRESS và 3 BLOCKED. Chương 22 và CSV giữ nguyên 62 ID, 42 PASS, 16 BLOCKED, 3 NOT TESTED và 1 NOT APPLICABLE.
+
+M0–M2 đạt fixture một website. ON18 là biên nhận kỹ thuật. M3 và M4 còn khóa chuyển quyền. Migration 027 riêng lab, 108 bảng, 91 FORCE RLS. Cụm diễn tập đã dừng, READ_ONLY, epoch 104, ACK 389/389. Fashion giữ cả ba miền. Không thay đổi lab chính hoặc trial. D01–D08 giữ nguyên, D09 BLOCKED.
+
+Tám đơn cũ và hai đơn mới trên cùng SQLite, rollback sau commit cho phạm vi COD, chặn ghi sau trả và khởi động Fashion độc lập. Đối soát 34 khóa SKU, 48 biến động, COD 4.565.000, hoàn 2.170.000 VND. UNKNOWN ở sổ chung xử lý bằng chứng từ âm Mock có chữ ký. Ca thiếu chứng từ vẫn bị khóa. Staff xử lý đúng đơn từ SPA, Guest đối chiếu tám trạng thái trên MyOrders. Ba phiên Staff tách quyền kho, hỗ trợ và xử lý đơn. Gỡ quyền có hiệu lực ngay, khóa nhân viên thu hồi phiên. Tám Agent cùng giao dịch fixture theo từng gói, quota và retention đạt trong phạm vi thử. Chưa chuyển toàn cụm, phiên AI và đơn COD chưa vận hành liên tục.
+
+Fashion Node 166/166, Chrome 79/79, Next Vitest 227/227, Edge 35/35, preflight 2/2 và HTTPS loopback đạt. ACTIVE 10 client P95 trước thay đổi MyOrders 165,32 ms khi đo riêng. Sau thay đổi đạt 203,12 ms lần đầu. Lần cuối 249,51 ms, 0 lỗi. SEC15 thiếu advisory hiện hành được phép. T50, DM06 và IT18 cần chính sách. Tiếp tục kiểm nhiều SKU, hai giỏ, T32–T36, T54–T56, đồng bộ xuyên phiên và các khoảng trống bảo mật. T69 chờ chủ nền tảng, T70 chờ phản hồi thật. Không phát hành.
+
+[Kết quả](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#kq50) · [Ma trận 140 ID](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#matrix50) · [Hướng dẫn chạy thử](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#lab50)

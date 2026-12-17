@@ -4846,3 +4846,411 @@ M3 xem báo giá, chờ kịch bản thử mất phản hồi, xem đơn trướ
 Nếu gián đoạn, kiểm tiến trình và cổng, không xóa PID hoặc dữ liệu. Dùng stop cùng --rehearse cho launcher đang chạy. Sau khi dừng hẳn kiểm node tests/integration/chat-demo.mjs --state. Nếu có lệnh treo, xem biên nhận và epoch trong Admin, đối chiếu trước khi xác nhận lại bằng người còn quyền. Không tự gửi lại UNKNOWN, không mở khóa bằng SQL. Nếu giá hoặc tồn SKU nền sai khác, giữ bản cũ để đối chiếu, không ép chạy COD. Không khởi động lại DB đích đã đóng băng để ghi thêm. Kiểm ngoại tuyến bằng node tests/integration/verify-record.mjs khi hai launcher dừng và manifest còn nguyên.
 
 Tiếp theo xử lý T11 và T14, kiểm cùng sổ T35–T36, T54–T56 rồi nối phiên quản trị. D09 chờ chủ shop, slug, host, quyền, tenant, phạm vi và chấp thuận. T69 chờ trải nghiệm. T70 chỉ ghi phản hồi thực sau khi nhận. Không phát hành.
+
+
+<a id="kq50"></a>
+## Chương 50. Bàn giao nội dung và kiểm định một sổ giao dịch ngày 17/12/2026
+
+### Phạm vi và kết luận
+
+62/140 PASS FIXTURE, 70 IN PROGRESS, 7 BLOCKED, 1 NOT TESTED. 864 SHA-256 đã kiểm từ tệp, bao gồm 536 tệp lịch sử. Mới đạt T11, T14, T26, T27, T47, T48, IT03, IT05, IT07, IT08, IT12, IT13, IT14, IT15, IT28, DM11. Tất cả kết quả mới dùng dữ liệu synthetic, Mock và loopback. T69 vẫn do chủ nền tảng thực hiện.
+
+| Nhóm | Tổng | PASS FIXTURE trước → sau | IN PROGRESS trước → sau | BLOCKED trước → sau | NOT TESTED |
+|---|---:|---:|---:|---:|---:|
+| T | 71 | 23 → 29 | 43 → 37 | 4 → 4 | 1 |
+| IT | 32 | 7 → 16 | 21 → 15 | 4 → 1 | 0 |
+| DM | 22 | 13 → 14 | 7 → 7 | 2 → 1 | 0 |
+| SEC | 15 | 3 → 3 | 11 → 11 | 1 → 1 | 0 |
+| Tổng | 140 | 46 → 62 | 82 → 70 | 11 → 7 | 1 |
+
+- M0 và M1 giữ PASS FIXTURE. M2 đạt cổng kỹ thuật cho driver fashion-v1 và các writer đã kiểm kê. Giới hạn một site đã xác minh trên máy cục bộ, riêng nội dung và sản phẩm. Chưa mở nguồn thật, cron mới, driver khác hoặc vận hành hai máy.
+- M3 vẫn BLOCKED về chuyển toàn cụm. C đã chạy chung một SQLite và một PostgreSQL thử cho COD. T35 thiếu các phụ thuộc T33, T34. T36 chưa có đường xử lý toàn bộ miền và mọi callback theo epoch. T56 còn phụ thuộc T36, T54, T55.
+- M4 vẫn BLOCKED về quyền vận hành. Có thể xem tám Agent trên cùng một giao dịch thử theo gói. Portal AI dùng phiên thử của adapter. Phiên đăng nhập Staff xử lý đơn chạy qua Web và API Next thật trên bản sao C. Hai phạm vi chưa dùng chung phiên vận hành với nhau.
+- Xuất phát từ f556d66 và 4d1adf4. Next 810021a cho ứng dụng, 00ead54 cho checkout, e5dd2c9 cho kiểm chứng hồ sơ, Fashion 9c63423, mã hồ sơ xem git log -1. Hai tệp untracked có trước phiên vẫn giữ ngoài Git. Không thay đổi D01–D08. D09 BLOCKED. Không shop thật, không thao tác trial, không gọi mạng ngoài, không phát hành.
+
+### Tiếp nhận và bàn giao kỹ thuật
+
+| Bước | Triển khai và điều kiện nghiệm thu fixture |
+|---|---|
+| ON01–ON05 | Cố định source fashion-fixture, tên miền fashion-lab.localhost, prefix / và shop-lab. Đối chiếu bằng khóa máy của lab, phiên quản trị và đúng một Owner đang hoạt động. Chỉ cho driver SPA phiên bản 1, giữ /shop. Không xác minh DNS thật hay ứng dụng native. |
+| ON06–ON08 | Fashion server/integration-lab.mjs trả capabilities trên POST nội bộ có chữ ký. Driver kiểm schema, nonce, chữ ký, digest snapshot, ảnh WebP, guest cục bộ, mã lỗi, quyền đọc và chỉ cho chuyển content. Mọi năng lực ngoài danh sách bị từ chối. |
+| ON09–ON12 | Kiểm SKU, biến thể, quan hệ ảnh, source và cấu trúc. Dry-run lưu JSON preview gồm dữ liệu và năng lực trong integration_runs. Admin thấy số thêm, số ghi đè, lỗi và hash. Nguồn sai không được duyệt. |
+| ON13–ON15 | Bản duyệt gắn hash nguồn, năng lực, tenant, Owner và thời hạn 15 phút. Đọc lại trước khi gắn. Chặn tự duyệt, hash sai, preview bị sửa và hết hạn. Khóa tư vấn PostgreSQL và unique ngăn gắn lần hai. Lặp đúng trả site cũ. Giữ digest snapshot nguyên bản riêng cho đồng bộ. |
+| ON16–ON17 | So watermark, scope, epoch và nguồn ghi. Admin lọc website ngoài hoặc SaaS, xem lỗi theo số lệnh, tạm dừng và khôi phục. Khi PAUSED, Owner và Staff không lấy được danh mục. Xem ON, V, O và L. |
+| ON18 | POST /v1/integration/handover chỉ cho Owner tại shop-lab khi READ_ONLY, có Staff đang đăng nhập, nguồn khớp và không còn lệnh treo. Owner xác nhận URL, phạm vi và hướng dẫn dừng trên màn hình mẫu. Audit lưu actor, site, thời điểm và digest biên nhận. Sai URL, epoch, Customer và Staff bị chặn. Biên nhận kỹ thuật không xác nhận T69. |
+
+Các tệp Next liên quan gồm apps/api/src/integration/{driver,service,controller,identity}.ts, apps/web/src/components/fashion-bridge.tsx, saas/wizard.tsx, scripts/integration-lab.mjs và scripts/integration/cluster.mjs. Dùng POST qua BFF /api/integration/* cùng origin. API identity chỉ hoạt động với khóa công khai của bên xác minh thử được truyền khi diễn tập. Launcher thường không có khóa này.
+
+### Khóa ghi và phục hồi M2
+
+- Y chạy import danh mục dưới FOR SHARE. Hai yêu cầu Admin cạnh tranh phải đợi khóa, đo bằng pg_blocking_pids. Provision tạo tenant thử riêng. AI Product chờ duyệt trước đổi epoch và duyệt sau đổi. Sai version trả STALE. Cùng SKU tại bảng native không phát sinh delivery Fashion. Lệnh cũ và import cũ bị chặn 409.
+- Kiểm lại site, epoch, watermark, authority ở mapSnapshot, enqueue, tick và khi tải ảnh. Khóa phiên đồng bộ với trigger 026. D chặn epoch sai trước transport, mất kết nối giữa hai bước và giữ FROZEN sau năm lần không có biên nhận. V chặn lệnh hết quyền, yêu cầu duyệt lại, đối soát đúng biên nhận. R dừng worker sau commit, khởi động lại và trả quyền. O kiểm đủ 12 tổ hợp của PENDING, UNKNOWN và DEAD với bốn thao tác quản trị.
+- F kiểm 25 thao tác SQL, U kiểm 16 đường gián tiếp, Z kiểm crash và replay SQLite. S kiểm nháp, ảnh, bốn biến thể, quyền giá và tồn, công bố, thay SKU, thao tác song song, giỏ cũ, cache PWA, lưu trữ, khôi phục và trả quyền. Không thay hash của nep, moc và bep.
+- M cho thấy READ_ONLY, epoch 104, ACK 389/389. Fashion giữ content, commerce và ai. Đã dừng các launcher. Migration 027_subjects.sql chỉ áp cho bản diễn tập. Kiểm lại 27 checksum migration, 108 bảng và 91 FORCE RLS. Không sửa checksum cũ. Giữ nguyên manifest và DB lab chính.
+
+### Danh tính và giao dịch
+
+Bảng integration_subjects có FK tới site_links và shop_users, unique hai chiều theo tenant và site, vai trò, version và trạng thái. Nguồn Mock ký Ed25519 gắn audience, issuer, tenant, site, epoch, subject, đích, vai trò, hành động, hạn và version. LINK cần phiên đích, không gộp bằng email. REVOKE, RENEW và RESET thu hồi phiên. RESET chỉ thử với Customer và mật khẩu mới. Không nạp mật khẩu, hash, cookie, token hoặc quyền nền tảng từ Fashion. ID kiểm hai phiên đua cùng mã, mã dùng lại 409, sai nguồn hoặc phiên 403, khóa Customer trả 401 và mã đặt lại bị từ chối. Guest ở C dùng định danh riêng và không thể đọc đơn của người khác. Còn thiếu bên xác minh vận hành và đồng ý chuyển giỏ vào phiên đăng nhập.
+
+C, J và X cùng tham chiếu atelier_restore_6a9121193fe1. Thử nghiệm chỉ áp trên thư mục bản sao do runner tạo. Không dùng snapshot để xóa đơn mới. Các bước có bằng chứng như sau.
+
+1. Thêm tám đơn vào đúng SQLite trước khi đóng băng. Các tình huống gồm pending, held, paid, packed, shipping, cod_due, return_requested và unknown. Lưu id gốc và FASHION làm chủ chứng từ. Chọn SKU lịch sử khác sản phẩm checkout mới.
+2. Fashion server/lab-settlement.mjs xác minh chứng từ từ ngân hàng Mock bằng khóa công khai ghim trước, phạm vi, mã đơn, giao dịch, VND, tiền, thời điểm và event. PENDING không kết luận. Sai chữ ký, sai đơn và sai giao dịch bị từ chối. Chứng từ trả muộn SUCCESS đọc lại được khi mở lại DB. Sai tiền hoặc mâu thuẫn giữ CONFLICT. Chỉ bản ghi FAILED đã ký của tình huống âm cho phép hủy đơn tranh chấp trên sổ chung. K giữ riêng đối chứng không đủ chứng từ, vẫn UNKNOWN. Không tự gán kết quả, không phát lại lệnh thu tiền.
+3. Fashion server/commerce-lab.mjs kiểm digest lịch sử và khóa 67 bảng SQLite. Guest đặt hàng qua SPA và Express adapter có chữ ký. Khi giỏ đang mở, giá 591000 → 590000 VND, tồn khả dụng 12 → 13, revision 35 → 36. Báo giá cũ và báo giá đến muộn đều trả 409, không commit. Kiểm ba lần xem trước, đối chiếu nguyên giá và tồn sau lỗi hết hạn. Phải xem và xác nhận báo giá mới. Tra cứu sau mất phản hồi trước và sau commit, lặp cùng khóa không tạo đơn mới.
+4. Staff đăng nhập Web Next vào cùng DB đích, thấy đúng đơn. Bỏ bước trả 409. Xác nhận, chuẩn bị và đóng gói tạo ba dòng order_history theo actor. Vượt quyền vận chuyển trả 403. Sau từng bước khách làm mới /my-orders. Bàn giao, vận chuyển và giao thành công commit riêng. Hệ thống thu COD, kiểm nhận và hoàn qua service trong thử nghiệm. Chưa thao tác giao, trả và hoàn qua nút trên portal.
+5. Next khóa 98 bảng trước reverse. Chỉ khi khóa này đã có, xử lý tiếp đơn lịch sử và trả muộn bằng service Fashion bên trong giao dịch nhận lại. Chứng từ cũ không trở thành đơn Next. Nếu tổng tồn lỗi, bên ngoài vẫn thấy FROZEN. Sau khi khớp, commit delta vào schema nghiệp vụ, mở lại DB, áp lặp thêm 0 dòng và chặn digest mâu thuẫn. Khởi động Fashion độc lập, kiểm /shop, sản phẩm, giá, tồn, FK, tính toàn vẹn và chặn ghi Next sau khi trả.
+6. Bằng chứng này chưa xử lý đơn lịch sử bằng Next trong lúc đang nhận quyền. Scope đóng băng theo mã DB thử, chưa phải epoch cho toàn cụm giao dịch. Chỉ dùng một SKU mới và một SKU lịch sử. Chưa có kết luận chuyển tất cả writer, worker, callback, đơn mở hoặc hoàn tiền ngoài hệ thống. Không mở quyền M3.
+
+LU kiểm hai khách tranh SKU cuối ở tầng dịch vụ, hủy, hết hold, hai worker và callback Mock. Một lần giữ thành công, lần kia OUT_OF_STOCK. Callback sai tiền, đến muộn bị từ chối. Hai callback hợp lệ trùng nhau chỉ ghi một lần. Q kiểm giao thất bại, nhận lại, hai đợt hoàn có duyệt, một hàng lỗi không nhập và một hàng tốt có đúng một move. Từng đợt 590.000 VND. Không phát sinh hoàn trùng hoặc vượt. Đây là hai phiếu cho hai sản phẩm cùng SKU trên một đơn. Không thay quy tắc một chứng từ hoàn mỗi phiếu.
+
+### Phiên nhân viên và theo dõi đơn hàng
+
+C và C0 kiểm cùng mã đơn từ Express đến PostgreSQL, Staff Portal và MyOrders. Fashion server/commerce-lab.mjs chỉ tìm vận đơn trong lịch sử có chữ ký của phiên khách, không truy ngược SQLite khi thiếu đơn. Next tests/integration/checkout-browser.mjs đọc thời điểm, địa chỉ và dòng hàng từ chứng từ lúc chốt trong transaction theo tenant. Fashion src/pages/Store.tsx và Shipping.tsx hiển thị trạng thái liên kết riêng, không thay vòng đời đơn gốc.
+
+IT14 kiểm cả trang trống trước khi mua và tám trạng thái NEW → CONFIRMED → PREPARING → PACKED → HANDED_OVER → IN_TRANSIT → DELIVERED → COMPLETED. Đối chiếu dòng hàng, cỡ, màu, số tiền, địa chỉ, mã vận đơn, ba event Staff và bốn event Owner. Khách khác nhận 403 kể cả khi biết mã, không lộ tracking. Tra cứu mã ngoài lịch sử trả 404. Ảnh từng bước giao trong gate47/atelier_restore_6a9121193fe1-checkout/guest-*.png. Đạt nhánh giao thành công theo tiêu chí gốc. Giao thất bại có kiểm service Q, còn thiếu hiển thị toàn bộ nhánh đó.
+
+IT05 dùng phiên trình duyệt tách biệt qua /api/auth/login. Kiểm GET theo từng vai trò ở /api/commerce/manage. Hai vai trò kho và hỗ trợ thử xác nhận cùng một đơn đều nhận 403. Kiểm phản hồi từ chối không lộ mã đơn, địa chỉ, điện thoại hoặc tracking mẫu.
+
+| Quyền | inventory | threads | orders/{id} | finance | Sau khi Owner PATCH /api/shop/staff/{id} lúc đơn đã xác nhận |
+|---|---:|---:|---:|---:|---|
+| INVENTORY | 200 | 403 | 403 | 403 | Bỏ quyền, phiên cũ truy cập kho nhận 403 |
+| HANDOFF | 403 | 200 | 403 | 403 | Khóa tài khoản, phiên cũ đọc và thử chuẩn bị đơn đều nhận 401 |
+| ORDERS | 403 | 403 | 200 | 403 | Vẫn đọc được đơn và tiếp tục đóng gói. Vận chuyển bị từ chối |
+
+### T50 và quyết định cần duyệt
+
+J đối soát lại độc lập đúng một tệp. 48 biến động, 34 khóa SKU và 10 đơn, không cộng chồng với 100 biến động và 84 khóa của hai sổ chương 49. Đã thử khóa trùng, sửa số dư và sửa delta. Tổng tiền sau đây là số ghi trên chứng từ. Báo cáo ghi ngày chứng từ theo UTC để đối chiếu kỹ thuật. Không ghi nhận doanh thu theo kỳ thay chủ nền tảng.
+
+| Nguồn gốc | Đơn | COD ghi nhận (VND) | Hoàn (VND) | Ghi chú |
+|---|---:|---:|---:|---|
+| Fashion | 8 | 3.950.000 | 1.580.000 | Trả trước mẫu 790.000 tách riêng |
+| Next | 2 | 615.000 | 590.000 | Phí giao ghi trên đơn 25.000, đã nằm trong COD |
+| Cùng sổ | 10 | 4.565.000 | 2.170.000 | Không cộng doanh thu SaaS |
+
+| Quyết định | Cần chủ nền tảng xác nhận trước khi hạch toán |
+|---|---|
+| Số dư đầu kỳ | Chọn ngày cắt, múi giờ, sao kê gốc, COD đang đi và công nợ nào chuyển tiếp |
+| Doanh thu | Ghi theo giao thành công, hoàn tất hay thu tiền. Chọn cách xử lý đơn trước ngày cắt |
+| Giá vốn | Chọn phương pháp, phân bổ chi phí nhập, giá trị hàng lỗi và giá vốn khi thiếu lô |
+| Phí giao và phí dịch vụ | Chọn bên chịu, phần hoàn, thời điểm ghi và chứng từ nhà cung cấp |
+| Hoàn và chênh COD | Chọn kỳ điều chỉnh, thẩm quyền duyệt và xử lý chênh với sao kê |
+| Chi phí, lợi nhuận và khóa kỳ | Xác định khoản được trừ, công thức, người khóa và điều kiện mở lại. Sổ SaaS giữ riêng |
+
+T50 và IT18 BLOCKED. Số dư tiền đầu kỳ, tiền ngân hàng thực nhận, phí dịch vụ, doanh thu ghi nhận, chi phí, giá vốn và lợi nhuận chưa xác định. Không thay dữ liệu thiếu bằng 0. DM06 chờ phê duyệt quy tắc chuẩn hóa.
+
+### M4 và kiểm định
+
+WB và WP dùng lại SPA và biểu mẫu portal trên hai gói riêng. Trong mỗi lần chạy có một giao dịch PG, một tenant, một đơn và cùng kết nối cho phần tư vấn, tiếp quản và quản trị. Kiểm tra txid và PID trước và sau. Cuối mỗi phiên hoàn tác dữ liệu AI thử. Không dùng bước dọn dữ liệu này làm chứng cứ rollback M3.
+
+| Agent | Chứng cứ giao diện, workflow và backend |
+|---|---|
+| Sales | Hỏi tư vấn, thẻ theo giá và tồn lấy qua tool, chọn biến thể và thêm vào giỏ |
+| Customer Service | Hỏi tiếp, chuyển người, Staff nhận và trả lời. Bot không chạy thêm. Kết nối lại SSE cùng khóa chỉ một run |
+| Product | Bản nháp có version, chờ duyệt, thực thi. Y kiểm STALE |
+| Marketing | Business bị từ chối theo gói. Professional tạo yêu cầu rồi từ chối duyệt, không đăng thật |
+| Operations | Owner và Staff được cấp quyền thử gọi kiểm tra vận hành |
+| Supplier Assistant | Đề xuất mua và tra dữ liệu nhập qua tool |
+| Analytics | Báo cáo theo kỳ trên dữ liệu thử, giới hạn quy tắc tài chính tại T50 |
+| Owner Assistant | Chạy câu hỏi của chủ shop theo phiên được gắn tenant |
+
+WB dùng 293 đơn vị, WP dùng 353. Hai lần đều không còn đơn vị đặt trước và chi phí Mock bằng 0. Tranh quota C chỉ cấp một trong hai yêu cầu, một usage. TTL 30 ngày và xóa tin hết hạn trên DB thử. Chưa chứng minh xóa mọi bản sao, chat checkout trên tài khoản liên kết, provider ngoài, hoặc quản trị đầy đủ trên launcher lâu dài. Chưa đóng T38–T46, T51 và T60.
+
+HTTPS staging loopback kiểm storefront 200, sai host 421, bỏ qua proxy 404, sai origin 403 và cookie secure host. O, C, ID kiểm khóa cũ, replay, scope, RLS, session và RBAC. Chưa đủ HTTPS hai host lab, mọi tuyến CSRF, SSRF, XSS, rate limit, media riêng, prompt injection và audit xuyên hệ thống. Chưa thay firewall, chưa chứng minh egress cấp OS, thiết bị Android/iOS và screen reader thật.
+
+E kiểm package-lock, node_modules, giấy phép và npm cache offline. @capacitor/cli 8.5.3 trực tiếp dev, MIT. rimraf 6.1.3 → glob 13.0.6 → minimatch 10.2.6 gián tiếp dev, BlueOak-1.0.0. Không có bản runtime trong lock. Phạm vi ảnh hưởng cần xem ở công cụ build và đóng gói native. Ba trong bốn báo cáo cũ khớp dải, chưa chứng minh lỗ hổng hiện hành. Cache chỉ có đúng bốn phiên bản trên. Không thay lockfile. SEC15 BLOCKED cho đến khi có nguồn advisory mới được phép và kiểm bản vá tương thích, giấy phép hoặc ngoại lệ được duyệt.
+
+### Hồi quy, lỗi và đo tải
+
+Fashion 9c63423 chạy trong clone cục bộ, npm ci offline, Node 166/166, Chrome 79/79. Next d631fc5 với runtime 810021a chạy Vitest 227/227, Edge 35/35, preflight 2/2. HTTPS staging loopback sẵn sàng sau 8834 ms. Giữ timeout và assertion. Không dùng số S5-08 chương 49 làm thời gian của phiên này.
+
+| Hiện tượng | Xử lý và kết quả |
+|---|---|
+| suite1 timeout tìm mã đơn sau đăng nhập Staff | Lần lỗi chưa thu được phản hồi danh sách nên chưa kết luận nguyên nhân backend. Bổ sung đợi tổng quan, kiểm JSON 200 có duy nhất mã đơn đã commit và kiểm heading. suite2, suite3 và suite-final chạy hết |
+| content-final thiếu phiên Owner | Ca thu hồi đã xóa các phiên. delivery-faults tạo phiên kiểm tra riêng bên trong transaction sẽ hoàn tác. content-rerun và content-gate đạt |
+| onboard-final không tìm được bộ lọc theo nhãn bao quanh select | PRE ghi nhận bước ký, liên kết và ON18 trước lỗi. Chọn theo role combobox và tên truy cập chính xác. ON chạy lại trên cùng site, kiểm pause và detach. V kiểm lỗi DEAD |
+| Mô phỏng hết hạn bằng UPDATE trả 42501 | Giữ quyền bất biến. Dùng INSERT trên DB phục hồi để tạo chứng từ đến muộn. QUOTE_CHANGED và QUOTE_EXPIRED đều yêu cầu xác nhận lại. Đã thử qua trang giỏ |
+| Lỗi assertion từng có thể bị ánh xạ chung thành 409 | 5b19ee1 bắt riêng REPLAY_CONFLICT và đòi đúng mã trong body. Lỗi ngoài dự kiến trả 500 và làm hỏng ca thử. C và C0 đều chỉ có một commit khách |
+| APIRequestContext không phân giải drill.localhost | Chuyển sang fetch cùng origin trong từng trình duyệt thật. Không đổi DNS, quyền hoặc timeout. C và C0 kiểm đủ ma trận quyền |
+
+P95 ACTIVE 10 client chương 49 là 163,86 ms. Lần đo L0 trước MyOrders cho 263,69 ms, P95 chờ khóa 124,54 ms. Có thao tác kiểm mã đồng thời. prevL đo lại riêng ở cùng build đạt 165,32 ms. Trên build có MyOrders, lần đầu L1 và H1 cho P50 152,94 ms, P95 203,12 ms, P99 288,32 ms, 61,08 yêu cầu/giây, 0/60 lỗi và P95 chờ khóa 65,44 ms ở 10 client ACTIVE. M1 ghi nhận epoch 102 và ACK 387/387. L và H dưới đây đo lại riêng vì P95 cao hơn mốc ban đầu. Không kết luận nguyên nhân chỉ từ tương quan. Không tăng giới hạn RAM hay bỏ khóa. Bảng dưới là lần đo riêng, P50–P99 theo ms và thông lượng theo yêu cầu/giây.
+
+| Đường đo | Client | Mẫu | P50 | P95 | P99 | RPS | Lỗi |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| adapter.READ_ONLY | 1 | 25 | 79.22 | 96.82 | 99.05 | 12.91 | 0 |
+| adapter.READ_ONLY | 5 | 30 | 85.70 | 156.48 | 168.98 | 51.57 | 0 |
+| adapter.READ_ONLY | 10 | 60 | 155.26 | 231.90 | 347.18 | 57.52 | 0 |
+| adapter.ACTIVE | 1 | 25 | 63.34 | 95.21 | 113.01 | 14.72 | 0 |
+| adapter.ACTIVE | 5 | 30 | 82.17 | 120.57 | 135.18 | 57.90 | 0 |
+| adapter.ACTIVE | 10 | 60 | 165.51 | 249.51 | 277.11 | 55.70 | 0 |
+| Fashion direct | 1 | 150 | 15.45 | 17.11 | 18.95 | 74.18 | 0 |
+| Fashion liên kết | 1 | 150 | 15.11 | 16.94 | 18.64 | 82.20 | 0 |
+| SSE direct | 1 | 5 | 28.92 | 55.01 | 55.01 | 28.09 | 0 |
+| SSE liên kết | 1 | 5 | 36.93 | 44.15 | 44.15 | 27.17 | 0 |
+
+P95 từ tạo delivery tới inbox 595,53 ms trên toàn lịch sử, còn 0 lệnh chờ. L và H lưu CPU, RAM từng tiến trình và heap runner. Thời gian khởi động lab 6826 ms. Cần tải M3 và M4 cùng nhiều tenant trước khi chốt T63.
+
+Lần cuối P95 ACTIVE 10 client cao hơn 85,65 ms so với chương 49. So hai lượt L1 và L, P95 đọc snapshot giảm từ 66,72 xuống 63,67 ms, thời gian lấy khóa tăng từ 65,44 lên 124,46 ms, ghi và đọc lại tăng từ 19,52 lên 20,89 ms. Các phân vị được tính riêng, không cộng chúng để suy ra tổng thời gian. Với một client, bước lấy khóa trên L chỉ mất 0,84 ms ở P95.
+
+Đường đo gọi control với action sync trên cùng site. Trong apps/api/src/integration/controller.ts, đoạn đo khóa bao gồm câu truy vấn link(db,true) với FOR UPDATE, cả thời gian đợi, đọc và giải mã snapshot. Transaction vẫn giữ khóa trong lúc kiểm epoch, ghi synced_at, audit hai phía và đọc overview. Hai lượt chưa tách riêng thời gian chờ PostgreSQL khỏi thời gian xử lý của ứng dụng. MyOrders không nằm trên đường gọi này. Cần lấy thêm pg_blocking_pids và thời gian từng truy vấn ở mức tải 10 client trước khi thay phạm vi khóa. Giữ IT30 và T63 IN PROGRESS.
+
+### Bằng chứng và 140 ID
+
+Gốc đường dẫn là .atelier/integration-lab/. JSON lưu manifest, log lỗi và hồi quy, hash ảnh và tệp JSON. Các chữ cái trong bảng sau chỉ dùng trong chương 50. Dòng giữ kết quả cũ dẫn tới đúng chương có chứng cứ. Chương 22 và MASTER_CHECKLIST.csv giữ 62 ID chính thức, 42 PASS, 16 BLOCKED, 3 NOT TESTED và 1 NOT APPLICABLE.
+
+Bản trước MyOrders d5e20977d33f được đối chiếu lại ở thư mục onboarding. Bản cuối 172549befab9 chỉ khác ba tệp Fashion nêu trên. beforeTracking.cases trong JSON chỉ rõ bằng chứng thuộc bản trước, gồm ca tiếp nhận và khóa ghi. Bản cuối chạy lại Fashion Node, Chrome, suite tích hợp, đo tải và hồi quy Next. Sau d631fc5 chỉ thay kiểm thử, chạy lại checkout thường và có lịch sử, đối soát sổ và khóa ghi. Mã C và C0 ghi bằng chứng cuối. Mã C1–C5 và prev lưu lượt kiểm trước.
+
+| Mã | Tệp | SHA-256 |
+|---|---|---|
+| M | m2/.atelier/integration-lab/state-1797498702629.json | cc02e62bf1aefe1c67965a34603d455bd07cdbb6a50368e9c62728a17fba6bef |
+| O | m2/.atelier/integration-lab/controls-1797498166452.json | 16da402862bdfce2f162211960cb1716dc2de7fe46bad16d14ba330cdb9572ae |
+| C | m2/.atelier/integration-lab/atelier_restore_6a9121193fe1.json | aa16965662680cf1063a4dd10a2c176009e1bf50c466802bf0ee2f76f956b201 |
+| C0 | m2/.atelier/integration-lab/atelier_restore_918611df5b56.json | 49dcfb536b6cb500f6a1b5aa87f05ce1ea64ecb6a7fa6539feacdd28c567a191 |
+| C1 | m2/.atelier/integration-lab/atelier_restore_7e4210019bab.json | 97b7921cf33ab3ec5e6ae109e787aee4e87dce99dd164ef4b8808becf412cdb8 |
+| C2 | m2/.atelier/integration-lab/atelier_restore_f2bd7976b2ed.json | 830d057cee5110dfa100c7c0450f4e2d4c06e279a6ab01e0369af91e43f63803 |
+| C3 | m2/.atelier/integration-lab/atelier_restore_feba74a6ddc2.json | c1731a20e50bc4d1263f17634c67f1a719e3766da0f2514a347cf8fdba80f8c3 |
+| A | m2/.atelier/integration-lab/rehearsal-1797498202751.json | 6d06f065db8c1ca4dfcbb4c46b5ea33883fe9a09e6277331baea439268816bdd |
+| B | m2/.atelier/integration-lab/rehearsal-1797498214100.json | 5455b0bd624226652245f8417ade7f9755fd14273c54a377e9cd333786879ab6 |
+| P | m2/.atelier/integration-lab/rehearsal-1797498223124.json | 32385ee21585c0e0c6e811cdcdf70ed0143a89d8205ecbcd663157c5fb51e1d1 |
+| WB | m2/.atelier/integration-lab/rehearsal-1797498232619.json | f66fd8c4bd7d246458b60a259dbb0b590bce3cdba173c2ab5da57fa2ccc1a72c |
+| WP | m2/.atelier/integration-lab/rehearsal-1797498251364.json | b5f2020296205bc26e8931576fb1dca0140b8d067963be6d8e21dfd98b0de607 |
+| Q | m2/.atelier/integration-lab/rehearsal-1797498269570.json | 1f5f71f3dcbde311240b3a0a7d5e8ae544907af3dba26d2bf746668f39b0b21a |
+| LU | m2/.atelier/integration-lab/last-unit-1797498172725.json | 58789bce8034d5be3e966483b424969221b6072789743971b5ba59c9b0cc72f3 |
+| M0 | m2/.atelier/integration-lab/state-1797498160252.json | 228dfeb7c504857f3c7ad3db8e45bd0d4281207954a8a3ca828e0c76cf1a3d03 |
+| L | m2/.atelier/integration-lab/checks-1797498671520/checks.json | dea1d1d5a92b5e89853c36dde2ae8d0850f8c012c61c4619b81a1d093196ecc0 |
+| H | m2/.atelier/integration-lab/perf-1797498697798.json | cd3eb80c420f1217d9e99a1e9e386b170d9e992bff0d1ded38d1f4605f9255b2 |
+| L1 | m2/.atelier/integration-lab/checks-1797498616981/checks.json | 58fd579fda6d531a1197408f15560df157fda1dee25bcbf52907ba6895377af1 |
+| M1 | m2/.atelier/integration-lab/state-1797498649114.json | aa57544d0f33de0824605a0bb914eb5de4c1787fe48d4d50ecc26dd99d092f3c |
+| H1 | m2/.atelier/integration-lab/perf-1797498644715.json | cce15ce0232967fe682bc742561835abf17fcf7e8045723a67e85fd7ad78126e |
+| J | ledger-fLZc5A/evidence.json | 430d99e88ff395aa79dc5b599a13fb6c3defbeff550c6d3ca28c924727792d83 |
+| X | history-qaZqYW/evidence.json | 1f0576f1f0be0c1537d19ced2140870250bea27952d8a81a2788f50893573eee |
+| J1 | ledger-L9mhdJ/evidence.json | a44f024d1860ae45e60a7bb0de9f419d779c1e73ac7f416ebfc6cc372861f2f6 |
+| X1 | history-FFhxzL/evidence.json | 49adc4ed41310634f00ed4a6d250653cdbb282fb3f0b98eb86776bec5fd675f8 |
+| C4 | m2/.atelier/integration-lab/atelier_restore_b37ee3c79b7a.json | 4c11edff2c44c23105990efdd7390f217a9128cd6c0c4f560b56ed4a0f6bb6d3 |
+| C5 | m2/.atelier/integration-lab/atelier_restore_2b7ea2243b4a.json | 2731cc188d41e064497a2b22c481f0d5d9be47ffd2059b83b6a0d22cbe8223c7 |
+| J2 | ledger-a8spuD/evidence.json | eb40c660225c42145d15477785fe3ccc987721671c3b63fcdb110b7664073052 |
+| X2 | history-E2sSOG/evidence.json | 00c318fec3410a534139469b9a95f035ef15cfd1f5157064d10a122b44e39606 |
+| prevM | m2/.atelier/integration-lab/state-1797497637812.json | 1738092825ac1b15d8b0a9ccd335ac3acfa1cf57a59a777fba5da458da3d321d |
+| prevO | m2/.atelier/integration-lab/controls-1797497476198.json | 388e11ef8af5808f9e75a741eadcb7b0fd32b9d9c75b2e82a399684eae9c8b59 |
+| prevC | m2/.atelier/integration-lab/atelier_restore_551f828de44a.json | ed6c97dea2b9c844f8d3b287b73a3f97455a34dcf2d7a3ac722a1086286cad13 |
+| prevA | m2/.atelier/integration-lab/rehearsal-1797497501774.json | 9522fd4aad98fe66b0d66dc57d717a79cccd65fe4f82730c95638ebbe059862a |
+| prevB | m2/.atelier/integration-lab/rehearsal-1797497511098.json | 97290775d329555be76c78060772cc9df4a362195694b397b96c108a1579fbef |
+| prevP | m2/.atelier/integration-lab/rehearsal-1797497516884.json | 4d18d99003dd41a9444ca99c6a82b9828c85fa4b78bd53c10cec033d3eece56a |
+| prevWB | m2/.atelier/integration-lab/rehearsal-1797497522749.json | a5155f7eae8b8a623c163b6d2eadbae4f87ed9e5a1a7aa3c271d20b9237f7490 |
+| prevWP | m2/.atelier/integration-lab/rehearsal-1797497535291.json | 34e01688ae0accd30a891f0732c555bd89549cf148b8c7393f1a395e27148654 |
+| prevQ | m2/.atelier/integration-lab/rehearsal-1797497548781.json | 4d22d7149a6a60e1e1480f94bd79e1a86e374c944d3e908e2816c805a4ce12df |
+| N | m2/.atelier/integration-lab/mixed-1797497123651.json | a8c452e2a743e79b22cce1d7fa39eec23370bbeae9b41e7107cf8c82a262fe0f |
+| I | m2/.atelier/integration-lab/peer-1797497276360.json | 3fad5786b65aa596997edf5e480d825ec03a3564f2c49460df337aadca0942e5 |
+| D | m2/.atelier/integration-lab/faults-1797497275986.json | a93114b5d9f792f191957794a05222a6d2960887ef4aaea979e3e7d1b80c5dff |
+| prevH | m2/.atelier/integration-lab/perf-1797497633274.json | b4edfc4a56ed7283c9eeaf77e897288e3ea09e7f46a20f6d25757607bf57a9ab |
+| prevLU | m2/.atelier/integration-lab/last-unit-1797497482558.json | d78e0e2069ff011b1b1228cc91b42fded1e5f43879d24c0a14f9b6c308a08a81 |
+| Y | m2/.atelier/integration-lab/checks-1797497276933/checks.json | ffd015ad0163d674ebf01012f77c9bd78f710774f5b9b57288eeb9ff1f491e89 |
+| V | m2/.atelier/integration-lab/checks-1797497293293/checks.json | b48b64a3c77ff682163514a07b926c35a7b162c8bca59d372685e5a02c3a588f |
+| R | m2/.atelier/integration-lab/checks-1797497311757/checks.json | b8622a385de778a05d29682a3294de7710ee173297b63e814304f6f452090207 |
+| S | m2/.atelier/integration-lab/checks-1797497367131/checks.json | 201ad79dbf5eeddd147972900e3b6b98480614f34adc84f763a16ba5ebd0bf89 |
+| L0 | m2/.atelier/integration-lab/checks-1797497435836/checks.json | 8963363c1dfa6414aebb5ed79c657ff9cca6dfd007e3a5f52e094d2c585e44a1 |
+| prevL | m2/.atelier/integration-lab/checks-1797497606224/checks.json | 1252b2fbe5690ed400ec154f62e15e3b216516c0a4eba165e11b21e2eddae895 |
+| prevM0 | m2/.atelier/integration-lab/state-1797497470951.json | 588538b11e52878c6594299cf95c87e9dea58f4845e47d2493a051431de91fa8 |
+| ID | m2/.atelier/integration-lab/checks-1797497341117/checks.json | 3685fc3cb782fa42dc651b1ec89e18f295e5f8f6da95017daa57da80b6f7b75b |
+| ON | onboard-1797497000001/.atelier/integration-lab/checks-1797497415833/checks.json | f3a32243d5a02b7239ceeee5b6db74d893a1d3099839b19cc4886e0a8ad76afc |
+| PRE | onboard-1797497000001/.atelier/integration-lab/checks-1797497234836/checks.json | a8ebf8613774e3e02cacf2348f922350d6be9f2b40e594655cc61ae3efdf60f0 |
+| K | legacy-Du33Jm/evidence.json | e469026558cec2b363df3832a041516961ec12c7fe327a793cdf06601def6819 |
+| prevJ | ledger-CbY9EJ/evidence.json | 6e6e4043e2c48244f7ec7ff57f1e3f33ff24452de4b6d005de1e099a2c615c0c |
+| prevX | history-SCkDP4/evidence.json | c66f0785c179612cc18b46e4d7337e2cc7b985e0b5bd733112e4085b4ee58f6f |
+| U | indirect-rmbDNg/evidence.json | a4289eddd496c7c701554163c6d35e6ce08044929fae637edcebe60944b7fc90 |
+| F | fence-hoZR5K/evidence.json | 540a1c54a898f8dc169cdf086ffa5c8ec630af2f616ea81b158c7837dd58e15c |
+| Z | interruption-x9OXLF/evidence.json | d98f5cbcd6ee00f45117af73d89704152972ab852f28207289f15783a7a2718a |
+| G | documents-n39xDg/evidence.json | 368822470e0c1b64e72ebb6719c0ebf65d9ab118e44f20bd2302a7a2a13e1505 |
+| E | gate50/dependency.json | 51bfd9482667e46aa7d8fb4115950343f6646eadf54004d24184e3da99f5076c |
+| QA1 | m2/.atelier/integration-lab/atelier_restore_46f485d0d039.json | fe38d8cafec177aa08dbd649d397d5c7ae0be319ea8f7d7854472843bd9f21dd |
+| QA2 | m2/.atelier/integration-lab/atelier_restore_f8ecd70c5417.json | b1d8cb169544fb83226fc63f283612ecb8dbacf85146352881c8e564597b9978 |
+| QAJ | ledger-LkjQfz/evidence.json | 00bdaf2e1bf6c31b65e5650f9eb681cdbd1d15e460335e828f73c090d1db1012 |
+| QAX | history-xTPiuj/evidence.json | 59c58081b318cb416db681172298f6ecb41b11421da29b6bdb9464174421c97e |
+
+<a id="matrix50"></a>
+### Ma trận công việc và kiểm thử
+
+Cột loại và mã nguồn theo chú giải chương 48. Tên file triển khai và test xem git diff --stat f556d66..00ead54 và git diff --stat 4d1adf4..9c63423 trong từng kho. Thứ tự xử lý còn lại là danh tính vận hành và hai giỏ, nhiều SKU nhập kho, quote nhiều dòng, thanh toán và giao hàng, rồi T35–T36. T54 và T55 kiểm phủ trước T56. Các việc vận hành M4 chờ đúng quyền. Chính sách, thiết bị, cấp phép mạng và T69–T70 theo điều kiện từng dòng.
+
+| ID | Tiêu chí gốc | Phụ thuộc | Trước | Sau | Đã làm và bằng chứng | Loại | Mã nguồn | Thiếu, bước kiểm tiếp và điều kiện |
+|---|---|---|---|---|---|---|---|---|
+| T01 | Đọc lại báo cáo, lập biên bản phạm vi, shop, người duyệt và ngoại lệ | DUYỆT | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • D09 giữ nguyên | Đ | VH | Chờ lựa chọn và quyền quản lý shop thật |
+| T02 | So Git hai kho, bảo toàn untracked và checkpoint riêng sau khi được phép | T01 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • gate48 • bundle hai kho đã kiểm bằng git bundle verify | Đ | VH | Giữ các tệp ngoài Git, không kèm trong bundle |
+| T03 | Sao lưu mã và ref, kiểm hash bản giải nén độc lập | T02 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • gate48 • bundle hai kho đã kiểm bằng git bundle verify | Đ | VH | Giữ các tệp ngoài Git, không kèm trong bundle |
+| T04 | Sao lưu SQLite nhất quán, PG, media, registry và cấu hình tách bí mật | T02 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | Đ | VH | Chưa cấp phép sao lưu shop thật |
+| T05 | Tạo cụm cô lập, role, host, port và fixture không egress | T03, T04 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Bản sao m2, build khớp lab chính | Đ | VH | Xác minh thêm egress cấp máy |
+| T06 | Diễn tập restore, so manifest, xác nhận đường về độc lập | T05 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | Đ | VH | Kiểm thêm cụm có chứng từ sau tích hợp |
+| T07 | Chụp baseline UI, API, luồng đặc thù và ba shop mẫu | T06 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | Đ | VH | Thiết bị thật chưa thử |
+| T08 | Thiết kế schema mới cho registry ngoài, khóa duy nhất, RLS và audit | T07 | PASS FIXTURE | PASS FIXTURE | M I ID • 27 migration, 108 bảng, 91 FORCE RLS. Khác tenant không đọc được ánh xạ | Đ | LK VH | Chỉ lab riêng, chưa triển khai ngoài. |
+| T09 | Xác minh quyền nguồn, hostname, prefix và tạo map tenant thử | T08 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | Đ | LK VH | D09 khóa xác minh ngoài lab |
+| T10 | Quản lý cấu hình driver, phiên bản, scope, epoch và client server | T08 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | Đ | LK VH | Kho khóa và vòng đời nhiều client chưa có |
+| T11 | Bổ sung wizard ON01–18, tách provision và phê duyệt hash | T09, T10 | IN PROGRESS | PASS FIXTURE | PRE ON • khám phá ký, duyệt hai người, hết hạn, sửa preview, Owner nhận URL và quy trình dừng có audit | Đ | LK VH | Đạt ON01–18 cho một website mẫu. Bàn giao thật thuộc T69. |
+| T12 | Xây inbox, outbox delivery, kiểm lặp, gap và checkpoint sự kiện | T10 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • D R V Z • chặn epoch cũ, 5 lần không có biên nhận, replay, DEAD và phục hồi | Đ | LK VH | Giới hạn nội dung |
+| T13 | Bảng theo dõi lag, health, lỗi, cách ly, pause và thu hồi | T12 | PASS FIXTURE | PASS FIXTURE | O V ON • trạng thái, lag, pause, tiếp tục, chặn và tra lại lệnh | Đ | LK VH | Cần môi trường riêng khi kiểm chứng hai máy. |
+| T14 | Kiểm chuyển quyền, chặn ghi cả hai phía khi mất kết nối, thử detach | T11, T13 | IN PROGRESS | PASS FIXTURE | Y V R D O S ON • khóa import, provision, AI Product, quyền phiên, crash, ACK, trả quyền, detach | Đ | ND LK | Đạt fixture các writer đã đăng ký. Thêm driver, cron hoặc SQL mới phải kiểm lại. |
+| T15 | Chốt từng cột DM, phân loại bí mật, chứng từ và các trường phải giữ | T14 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | Đ | DL GD | Rà lại giá trị khi có nguồn được phép |
+| T16 | Bộ kiểm tra nguồn, JSON, slug, trùng, tiền, ngày và quan hệ | T15 | PASS FIXTURE | PASS FIXTURE | Ch.49 • G N • lô danh mục, tài khoản, đơn nhiều dòng, thu và hoàn. Có JSON hỏng, 25 biến thể lỗi, 5 xung đột | Đ | DL GD | Đạt hợp đồng fixture. Xác minh lại khi thay nguồn hoặc phiên bản |
+| T17 | Tạo external_ids và tra cứu ngược theo site, tenant, loại và ID | T16 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • I • hai tenant cùng mã có hai đích | Đ | DL GD | Chưa mở site thứ hai thật |
+| T18 | Map ảnh màu, thumbnail, hash, alt, định dạng và URL | T17 | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • S U Z N • ảnh riêng, thumbnail, quyền, MIME thật, sai kích thước, mất tệp và checksum | F | DL GD | Thử tải riêng từ site thứ hai, metadata phức tạp, ảnh cũ của chứng từ qua adapter |
+| T19 | Map subject, guest, SKU, đơn, trạng thái và receipt | T17 | IN PROGRESS | IN PROGRESS | ID C G • xác minh subject, đơn, chứng từ, nguồn và số tiền | F | DL GD | Chưa nhập nguyên lô đơn nhiều dòng và toàn bộ trạng thái vào schema đích. |
+| T20 | Viết công cụ nhập thử theo lô, manifest và reject, không phát tác dụng ngoài | T18, T19 | IN PROGRESS | IN PROGRESS | G N ID C • lô có digest, ngắt, kiểm FK, subject và reverse commit | K | DL GD | Còn nguyên lô đích nhiều dòng, ảnh riêng, chủ thể, đối soát mọi trạng thái và bản lưu. |
+| T21 | Dry-run hai lượt, ngắt giữa lô, kiểm RLS, số lượng và FK | T20 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Import có ngắt, tiếp tục, phát lại và undo | Đ | DL GD | Bảo toàn staging thử |
+| T22 | Đối chiếu từng SKU, tổng đơn, COD, phí, hoàn và giá vốn | T21 | IN PROGRESS | IN PROGRESS | J C LU • 10 đơn cùng SQLite, tách kỳ chứng từ theo nguồn, cấm tính SaaS và lợi nhuận thiếu dữ kiện | F | DL GD | Chờ phê duyệt bảng quyết định tài chính và số dư có nguồn xác thực. |
+| T23 | Kiểm reverse delta, phục hồi và ký biên bản DM01–22 | T22 | IN PROGRESS | IN PROGRESS | C J X • giữ 8 đơn cũ tại Fashion và trả 2 đơn đã commit, chặn ghi ở Next | K | DL GD | Còn quyền nguyên cụm, chứng từ khi Next đang ghi, nhiều SKU mới, phiên và phục hồi đầy đủ. |
+| T24 | Dựng adapter đọc ở F và endpoint N, schema lỗi, scope, health | T23 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | Đ | LK VH | Chỉ giao thức fixture, không mở quyền ngoài |
+| T25 | Thử M1 đối chiếu snapshot có version. Không ghi nguồn | T24 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | Đ | LK VH | Chưa nghiệm thu nguồn thật |
+| T26 | Thiết kế phiên máy và người, khách kích hoạt, liên kết và reset fixture | T25 | IN PROGRESS | PASS FIXTURE | ID C • Guest tách phiên. Ba vai trò có chữ ký gắn subject và tài khoản đích. Đua mã, trùng email, khóa, reset và thu hồi | Đ | GD LK | Chỉ nguồn xác minh synthetic. Không nhập credential và không cấp quyền từ nguồn. Còn đăng nhập liên hệ thống vận hành. |
+| T27 | Thử guest, chặn trùng tài khoản, map staff và khóa tài khoản | T26 | IN PROGRESS | PASS FIXTURE | ID C • Guest tách phiên. Ba vai trò có chữ ký gắn subject và tài khoản đích. Đua mã, trùng email, khóa, reset và thu hồi | Đ | GD LK | Chỉ nguồn xác minh synthetic. Không nhập credential và không cấp quyền từ nguồn. Còn đăng nhập liên hệ thống vận hành. |
+| T28 | Đồng bộ mẫu, danh mục, SKU, thuộc tính, album và trạng thái công bố | T25 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • S U X • duyệt, công bố, biến thể, album, giỏ cũ, cache, giá và tồn | Đ | ND LK | SKU ngừng dùng vẫn giữ chứng từ cũ |
+| T29 | Kiểm cache, phân trang, tìm kiếm và tương đương UI trước M2 | T28 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • S U X • duyệt, công bố, biến thể, album, giỏ cũ, cache, giá và tồn | Đ | ND LK | SKU ngừng dùng vẫn giữ chứng từ cũ |
+| T30 | Xây hồ sơ khách, địa chỉ và hai giỏ có kiểm phiên bản | T27, T29 | IN PROGRESS | IN PROGRESS | C WB WP • guest và giỏ thẻ sản phẩm có phiên thử | K | GD LK | Chưa đồng ý chuyển giỏ vào tài khoản liên kết hoặc lưu bền giỏ AI. |
+| T31 | Map NCC, nhập, điều chỉnh và giữ kho, đối chiếu số dư | T29 | IN PROGRESS | IN PROGRESS | C J LU • giữ kho, nhập hàng, kiểm SKU cuối và sổ biến động | F | GD LK | Thiếu thao tác nhiều SKU qua Owner trên cùng cầu nối. |
+| T32 | Tích hợp quote, giá, xác nhận đơn và recover theo key | T30, T31 | IN PROGRESS | IN PROGRESS | C C0 Q • quote cũ, hết hạn, thay phí, gián đoạn trước và sau commit, tra cứu lại theo mã | K | GD LK | Còn phiên đăng nhập, ranh giới 40/41/50 dòng qua adapter. |
+| T33 | Thanh toán thử, COD, đối soát và hàng đợi UNKNOWN | T32 | IN PROGRESS | IN PROGRESS | C LU • sai số COD, lặp, Mock sai tiền, callback trễ, chữ ký và chứng từ mâu thuẫn | K | GD LK | Chờ T32 và callback cùng worker trên cụm đã chuyển. |
+| T34 | Vận chuyển thử, trạng thái, nhãn và phiếu, tra đơn cũ | T32 | IN PROGRESS | IN PROGRESS | C C0 Q • Guest theo dõi vận đơn trên MyOrders, kiểm nhận giao thất bại ở service | K | GD LK | Còn nhãn, in và hiển thị khi giao thất bại. |
+| T35 | Hủy, kiểm nhận trả, nhập lại và hoàn thử có duyệt | T33, T34 | IN PROGRESS | IN PROGRESS | Q C J • hai đợt hàng trả, Staff kiểm nhận, Owner hoàn, chặn vượt và lặp, trả muộn trong reverse | K | GD LK | Chờ T33, T34. Cần xử lý nhiều đợt qua Staff Portal với chứng từ mới ngay trong thời gian Next nắm quyền. |
+| T36 | Diễn tập chuyển nguyên cụm M3, khóa nguồn cũ và thử rollback | T35 | BLOCKED | BLOCKED | C J X • giữ 8 đơn cũ tại Fashion và trả 2 đơn đã commit, chặn ghi ở Next | K | GD LK | Còn quyền nguyên cụm, chứng từ khi Next đang ghi, nhiều SKU mới, phiên và phục hồi đầy đủ. |
+| T37 | Bảo toàn marketing, opt-out, lịch và CSV. Cấm phát thật | T29 | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | F | GD LK | Cần đối chiếu lại sau khi nối giao dịch |
+| T38 | Hợp đồng chat, SSE, usage, quota, phê duyệt, TTL và audit fixture | T36 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T39 | Sales tra SKU, phối đồ, giá và giỏ đúng shop | T38 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T40 | Customer Service kiểm chủ đơn, chuyển người và ngừng bot | T38 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T41 | Product tạo nháp và kiểm version trước khi duyệt | T38 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T42 | Marketing dùng nội dung đã duyệt với Facebook Mock | T37, T38 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T43 | Operations đọc đúng số tồn và báo bất thường | T38 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T44 | Supplier Assistant so chứng từ nhập và đề nghị mua | T38 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T45 | Analytics phân tích kỳ có đủ dữ kiện và cảnh báo thiếu vốn | T38 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T46 | Owner Assistant khóa theo role, trình việc cần duyệt | T38 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T47 | Admin liệt kê site, trạng thái đồng bộ và xem chi tiết lỗi | T14, T25 | IN PROGRESS | PASS FIXTURE | ON V • bộ lọc ngoài/SaaS, tenant, nguồn, pause, đọc lại, audit và lỗi DEAD trên giao diện | Đ | LK VH | Chỉ registry mẫu một website ngoài. Không cấp scope site thật. |
+| T48 | Owner quản lý thương hiệu, công bố và truy vết storefront | T29, T47 | IN PROGRESS | PASS FIXTURE | S V • Owner quản lý thương hiệu, ảnh, công bố và đối chiếu storefront, xử lý phiên bị thu hồi | Đ | ND LK | Giới hạn nội dung đã duyệt của M2. Quyền bán hàng thuộc Fashion. |
+| T49 | Staff Portal bám quyền từng bước và nguồn đơn | T36, T47 | IN PROGRESS | IN PROGRESS | C ID • phiên Staff thật trên DB thử. ORDERS được xử lý, vận chuyển trả 403 | K | GD LK | Còn các vai trò kho, hỗ trợ, quyền xem báo cáo và thu hồi giữa các bước trên cùng đơn. |
+| T50 | Bảng doanh thu, chi phí và lợi nhuận theo định nghĩa đã duyệt | T36, T45 | BLOCKED | BLOCKED | J C LU • 10 đơn cùng SQLite, tách kỳ chứng từ theo nguồn, cấm tính SaaS và lợi nhuận thiếu dữ kiện | Q | GD LK | Chờ phê duyệt bảng quyết định tài chính và số dư có nguồn xác thực. |
+| T51 | Gói SaaS thử, quota, trạng thái dịch vụ và đối chiếu usage riêng | T38, T47 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI VH | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T52 | Rà audit, thông báo, accessibility và màn hình dừng kết nối | T48, T49, T50, T51 | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | E | AI VH | Thiếu kiểm bàn phím, AT và bàn giao |
+| T53 | Unit test quy đổi, trạng thái, hash và khóa | T16, T24 | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Giữ kết quả chương 33 | Đ | LK VH | Duy trì bộ kiểm khi mở thêm miền |
+| T54 | Contract test API, SSE, upload, lỗi và phân trang | T29, T53 | IN PROGRESS | IN PROGRESS | C N G WB • adapter, mapping lỗi, Guest, SSE, tệp và hồ sơ nhiều dòng | F | LK VH | Chưa phủ 152 tuyến và 204 FN, phân trang, sort và upload cùng gateway. |
+| T55 | Migration test DM, chạy lặp, kiểm bản lưu và FK | T23, T53 | IN PROGRESS | IN PROGRESS | G N ID C • lô có digest, ngắt, kiểm FK, subject và reverse commit | K | DL GD | Còn nguyên lô đích nhiều dòng, ảnh riêng, chủ thể, đối soát mọi trạng thái và bản lưu. |
+| T56 | Integration test mua, COD, giao, trả, hoàn trên cụm riêng | T36, T54, T55 | BLOCKED | BLOCKED | C • SPA đến Staff Portal cùng đơn thật trên PG thử. Guest theo dõi tám trạng thái trên MyOrders và kiểm COD qua API | K | GD LK | Chờ T36, T54, T55, xử lý giao, trả và hoàn xuyên UI với worker. |
+| T57 | Tenant isolation test shop thứ tư, worker và các route riêng tư | T52, T56 | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • I U • trùng ID khác đích, RLS chặn ghi, ảnh riêng kiểm một shop | K | DL GD | Thử nhận event, media riêng và SSE đồng thời hai site |
+| T58 | Security test phòng vệ, thu hồi credential và tách realm | T57 | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Ch.47 • I, V, S, C và hồi quy | K | LK VH | Xem giới hạn từng SEC |
+| T59 | Synchronization test mất kết nối, lặp, sai thứ tự, khôi phục queue | T56 | IN PROGRESS | IN PROGRESS | Ch.49 • D R Z O • mất DB, mất phản hồi, khởi động lại, chặn nonce cũ | K | LK VH | Thử tồn đọng lớn và gateway restart giữa lệnh đang commit |
+| T60 | Kiểm định tám Agent bằng fixture, quota, retention và bàn giao | T39, T40, T41, T42, T43, T44, T45, T46, T51 | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | K | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| T61 | E2E Chrome và Edge, UI di động, native theo điều kiện và accessibility | T58, T59, T60 | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • S A2 • Edge nhiều kích thước và thao tác thật | E | VH | Cần thiết bị native, screen reader, zoom và kiểm bàn phím tất cả màn |
+| T62 | Regression test hai kho, ba shop mẫu, marketing, URL và báo cáo | T37, T61 | IN PROGRESS | IN PROGRESS | Regression • Fashion 166 và 79, Next 227 và 35. Preflight 2, HTTPS đạt | K | VH | Chờ hồi quy sau chuyển quyền hoàn chỉnh. |
+| T63 | Đo tải, độ trễ, queue và tiêu chí vận hành đã thống nhất | T62 | IN PROGRESS | IN PROGRESS | L H • thống kê API, adapter, queue, SSE và tài nguyên | K | VH | Chưa chốt ngưỡng, tải M3 và M4 nhiều tenant. |
+| T64 | Rollback test trước và sau ghi, chốt sai lệch và điều kiện dừng | T63 | IN PROGRESS | IN PROGRESS | C J X • giữ 8 đơn cũ tại Fashion và trả 2 đơn đã commit, chặn ghi ở Next | K | GD LK | Còn quyền nguyên cụm, chứng từ khi Next đang ghi, nhiều SKU mới, phiên và phục hồi đầy đủ. |
+| T65 | Kiểm tra hồ sơ IT, xử lý lỗi và duyệt cho chạy thử riêng | T64 | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Chương 48, bảng 140 ID và SHA-256 | K | VH | Chờ các phụ thuộc chương 29 và người dùng |
+| T66 | Chuẩn bị cách start/stop hai dự án thử, xác nhận chủ nền tảng tự khởi động | T65 | PASS FIXTURE | PASS FIXTURE | ON S C WB WP • launcher nội dung, COD, Staff và chế độ tám Agent chung giao dịch thử | Đ | VH | Chưa duyệt quyền giao dịch, AI vận hành hoặc trải nghiệm của chủ nền tảng. |
+| T67 | Xác nhận F hiện trong Admin và map đúng một tenant | T66 | PASS FIXTURE | PASS FIXTURE | ON S C WB WP • launcher nội dung, COD, Staff và chế độ tám Agent chung giao dịch thử | Đ | VH | Chưa duyệt quyền giao dịch, AI vận hành hoặc trải nghiệm của chủ nền tảng. |
+| T68 | Thử quản lý từ N và đối chiếu từng thay đổi trên F | T67 | IN PROGRESS | IN PROGRESS | ON S C WB WP • launcher nội dung, COD, Staff và chế độ tám Agent chung giao dịch thử | F | VH | Chưa duyệt quyền giao dịch, AI vận hành hoặc trải nghiệm của chủ nền tảng. |
+| T69 | Chủ shop kiểm giao diện, URL, giỏ, đơn, trạng thái và chat | T68 | BLOCKED | BLOCKED | Ch.49 • Ch.48 • Ch.47 • Kịch bản thử ở cuối chương | U | VH | Chờ chủ nền tảng trực tiếp trải nghiệm |
+| T70 | Hướng dẫn trải nghiệm, thu phản hồi, ghi yêu cầu chỉnh sửa | T69 | NOT TESTED | NOT TESTED | Ch.49 • Ch.48 • Ch.47 • Không tạo phản hồi thay người dùng | U | VH | Chờ yêu cầu và kiểm chứng sau sửa |
+| T71 | Cập nhật báo cáo tích hợp và hồ sơ tổng hợp sau triển khai, dừng chờ ý kiến | T70 | IN PROGRESS | IN PROGRESS | Chương 50 • 140 ID và định danh chứng cứ theo SHA-256 | K | VH | T69, T70 và các phụ thuộc chương 29. |
+| IT01 | Onboarding • Admin tiếp nhận một slug, lặp lại cùng request và thử host trùng • Một liên kết, không tạo shop lần hai, host trùng bị chặn • Registry và audit | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • P dùng liên kết có sẵn. Không đăng ký lại. | Đ | LK VH | Giữ phạm vi fixture đã kiểm |
+| IT02 | Thương hiệu • So ảnh 375 và 1440 px cùng mẫu trước và sau • Tên, màu, gallery, URL, back và focus giữ đúng, mọi sai khác có duyệt • Ảnh fixture và route | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Ch.47 • S, V • giữ thương hiệu, đổi và hoàn nguyên, kiểm ảnh trên web | E | ND LK | Chưa thử native |
+| IT03 | Danh sách site • Lọc website ngoài, mở chi tiết, pause và xem lại • Đúng tenant, hostname, nguồn ghi và trạng thái • Ảnh Admin, audit | — | IN PROGRESS | PASS FIXTURE | ON V • bộ lọc ngoài/SaaS, tenant, nguồn, pause, đọc lại, audit và lỗi DEAD trên giao diện | Đ | LK VH | Chỉ registry mẫu một website ngoài. Không cấp scope site thật. |
+| IT04 | Owner • Owner A sửa nội dung A và thử xem B • Chỉ A thay đổi, B giữ nguyên • Grant và hash shop | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • S quyền Owner, V duyệt lại sự kiện. | Đ | LK VH | Giữ phạm vi fixture đã kiểm |
+| IT05 | Staff • Dùng tài khoản kho, support, người bị thu hồi • Chỉ hành động đã cấp, không lộ báo cáo, quyền cũ hết hiệu lực • Ma trận quyền | — | IN PROGRESS | PASS FIXTURE | C C0 • ba vai trò, cô lập báo cáo, thu hồi quyền và phiên qua Owner | Đ | LK VH | Phạm vi tài khoản thử và tuyến đã ghi trong ma trận quyền. |
+| IT06 | Sản phẩm • Tạo mẫu, SKU, ảnh, duyệt và công bố ở N • F chỉ thấy mẫu đã duyệt, đúng ảnh màu và mã biến thể • ID map và version | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • S U X • duyệt, công bố, biến thể, album, giỏ cũ, cache, giá và tồn | Đ | ND LK | SKU ngừng dùng vẫn giữ chứng từ cũ |
+| IT07 | Giá và tồn • Thay giá và số khả dụng khi F đang mở giỏ • F cập nhật revision, quote cũ phải xác nhận lại • Bản chiếu và quote | — | BLOCKED | PASS FIXTURE | C • F đổi revision, giá và khả dụng. Báo giá cũ trả 409, 0 commit, yêu cầu báo giá mới | Đ | GD LK | Phạm vi một SKU Guest. |
+| IT08 | Tài khoản • Đăng ký hợp lệ, thử trùng, kích hoạt và dùng lại mã • Đúng shop, không gộp ngầm, mã một lần, phiên bị thu hồi hết hiệu lực • Kết quả đã che | — | BLOCKED | PASS FIXTURE | ID C • Guest tách phiên. Ba vai trò có chữ ký gắn subject và tài khoản đích. Đua mã, trùng email, khóa, reset và thu hồi | Đ | GD LK | Chỉ nguồn xác minh synthetic. Không nhập credential và không cấp quyền từ nguồn. Còn đăng nhập liên hệ thống vận hành. |
+| IT09 | Giỏ • Guest thêm, đổi cỡ, đăng nhập, đồng thời mở chat • Không mất dòng, không gộp ngầm, tách giỏ chat • Cart revision | — | IN PROGRESS | IN PROGRESS | C WB WP • guest và giỏ thẻ sản phẩm có phiên thử | F | ND LK | Chưa đồng ý chuyển giỏ vào tài khoản liên kết hoặc lưu bền giỏ AI. |
+| IT10 | Đặt hàng • Thử buyer và guest, đổi phí, quá hạn, 40/41/50 dòng • Đúng quote và tiền, từ chối rõ khi chưa hỗ trợ, không cắt dòng • Mã thử và snapshot | — | IN PROGRESS | IN PROGRESS | C C0 Q • quote cũ, hết hạn, thay phí, gián đoạn trước và sau commit, tra cứu lại theo mã | F | GD LK | Còn phiên đăng nhập, ranh giới 40/41/50 dòng qua adapter. |
+| IT11 | Đúng một lần • Bấm đôi, gửi đồng thời cùng khóa và thay payload • Một đơn, một tập hold, cùng kết quả hoặc 409 khi thay nội dung • Đếm theo key | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • C • hai lần lặp song song cùng key về một đơn, giữ một lần, đổi số lượng bị 409 | Đ | GD LK | Một SKU, gửi đồng thời sau mất phản hồi |
+| IT12 | Tồn kho • Hai khách tranh SKU cuối, hủy, hết hold, giao thất bại và nhận lại • Không âm, không giải phóng hoặc nhập lại hai lần • Sổ move và số dư | — | IN PROGRESS | PASS FIXTURE | LU Q C • hai giao dịch tranh đơn vị cuối, hủy, hết giữ, giao thất bại và nhận lại | Đ | GD LK | Cạnh tranh tại service PostgreSQL với hai buyer. Chưa thử hai thiết bị Fashion. |
+| IT13 | Staff xử lý • Thử bước sai rồi xác nhận, chuẩn bị và đóng gói • Sai bước bị chặn, lịch sử có actor và trình tự • order_history | — | BLOCKED | PASS FIXTURE | C • đăng nhập Staff, bỏ bước 409, ba chuyển trạng thái đúng actor và thứ tự, vượt quyền 403 | Đ | GD LK | Đơn COD trên bản sao tổng hợp. |
+| IT14 | Khách theo dõi • Chuyển giao, giao thành công hoặc thất bại, làm mới MyOrders • Chỉ đúng khách thấy tracking và tình trạng mới • Ảnh và chuỗi event | — | IN PROGRESS | PASS FIXTURE | C C0 • tám trạng thái đúng đơn trên MyOrders, ảnh, event, khách khác 403 và sai đơn 404 | Đ | GD LK | Đạt nhánh giao thành công. Giao thất bại qua UI còn theo T34. |
+| IT15 | Đổi trả và hoàn • Yêu cầu một phần, nhận hàng lỗi, hoàn lặp và vượt mức • Không vượt lượng bán hoặc tiền thu, hàng lỗi không tự nhập • Case, move và refunds | — | IN PROGRESS | PASS FIXTURE | Q C • hai case, hai refund, một move nhập lại. Hàng lỗi không nhập, chặn vượt và nhận trùng | Đ | GD LK | Kiểm nhận nhiều đợt ở service, chưa cấp quyền hoàn trên launcher. |
+| IT16 | AI tư vấn • Hỏi mẫu trùng tên hai shop, màu hết, giá mới và phối đồ • Thẻ và câu trả lời chỉ từ F, có nguồn, không gọi live • Fixture và trace lọc | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • A2 • Sales tra công cụ, hiện thẻ và chọn biến thể | F | AI | Kiểm trùng tên giữa tenant, phối đồ, màu hết, giá thay đổi, giỏ tư vấn |
+| IT17 | AI bàn giao • Khách yêu cầu người, staff nhận rồi chat tiếp • Một người nhận, bot ngừng, giữ đúng context • Handoff và sequence | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • A • Staff nhận, chặn nhận lặp, tin sau bàn giao không tạo run | Đ | AI | Giới hạn phiên và adapter thử |
+| IT18 | Doanh thu • So đơn hoàn, chênh COD, đơn thiếu giá vốn và ngày giáp kỳ • Khớp quy tắc được duyệt, thiếu dữ kiện có cảnh báo • Bảng tổng theo kỳ | — | BLOCKED | BLOCKED | J • tách kỳ chứng từ, phí giao ghi nhận, chi phí và giá vốn thiếu để trống | Q | GD LK | Chờ quy tắc theo kỳ, phí, hoàn, COD và giá vốn. |
+| IT19 | Quota và dịch vụ • Gần hết quota, hai run, thay entitlement Mock • Không vượt trần, không phát sinh phí, Admin thấy đúng tenant • Usage và ledger SaaS | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • C2 A2 B2 P2 • cạnh tranh quota, ghi usage một lần, Mock không tốn phí | F | AI | Kiểm thuê bao, ân hạn và chứng từ tách tiền hàng trong portal |
+| IT20 | Cách ly • Hai tenant cùng external ID, kiểm API, ảnh, worker, SSE và giao dịch thiếu bind • Không đọc hoặc ghi chéo, không lộ metadata • Kết quả role ứng dụng | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • I U • trùng ID khác đích, RLS chặn ghi, ảnh riêng kiểm một shop | F | LK VH | Thử nhận event, media riêng và SSE đồng thời hai site |
+| IT21 | Đứt kết nối • Ngắt sau commit trước ACK, khởi động lại consumer • Tra được cùng đơn, không mất hoặc gửi lại tiền, gap được bù • Inbox, outbox, audit | — | IN PROGRESS | IN PROGRESS | Ch.49 • D R Z O • mất DB, mất phản hồi, khởi động lại, chặn nonce cũ | F | LK VH | Thử tồn đọng lớn và gateway restart giữa lệnh đang commit |
+| IT22 | Khôi phục • Thử tách trước và sau ghi mới, restore bản lưu và delta • F độc lập, thu hồi client, tiền và kho khớp, giữ mọi giao dịch mới • Biên bản restore | — | IN PROGRESS | IN PROGRESS | C J X • giữ 8 đơn cũ tại Fashion và trả 2 đơn đã commit, chặn ghi ở Next | F | GD LK | Còn quyền nguyên cụm, chứng từ khi Next đang ghi, nhiều SKU mới, phiên và phục hồi đầy đủ. |
+| IT23 | Hồi quy F • Chạy node:test, Chrome, PWA, CSV, nhãn, consent và native trên bản sao • Luồng cũ cần giữ qua kiểm thử, mục chưa chạy ghi riêng • So từng ca cũ và mới | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Ch.47 • Hồi quy hai kho trong chương này | F | VH | Chờ T37, T61 và hồi quy sau chuyển quyền |
+| IT24 | Ba shop demo N • Dùng bản sao bep, nep, moc, so trước và sau tiếp nhận shop thứ tư • Host, owner, giá, kho, dữ liệu, quota từng shop giữ nguyên • Hash nghiệp vụ và Edge | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • P, S, R, V • hash ba shop trước và sau | Đ | VH | Giới hạn fixture |
+| IT25 | Hợp đồng • Kiểm 152 dòng A, 204 FN theo phạm vi, mã lỗi, trang cuối, sort và SSE • Mỗi tuyến có kết quả hoặc lý do loại, trang không trùng hoặc thiếu • Bảng kết quả theo ID | — | IN PROGRESS | IN PROGRESS | C N G WB • adapter, mapping lỗi, Guest, SSE, tệp và hồ sơ nhiều dòng | F | LK VH | Chưa phủ 152 tuyến và 204 FN, phân trang, sort và upload cùng gateway. |
+| IT26 | Di chuyển • Chạy hai lần và ngắt giữa lô có SKU trùng, FK thiếu, ảnh hỏng • Cách ly đúng, không nhân bản, tổng kiểm khớp • Manifest và biên bản DM | — | IN PROGRESS | IN PROGRESS | G N ID C • lô có digest, ngắt, kiểm FK, subject và reverse commit | F | LK VH | Còn nguyên lô đích nhiều dòng, ảnh riêng, chủ thể, đối soát mọi trạng thái và bản lưu. |
+| IT27 | Đồng bộ • Đảo thứ tự, lặp event, cùng version khác hash, dừng worker • Không ghi đè mới hơn, không vòng lặp, có dead letter và khôi phục • Watermark và lag | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • D R V Z • chặn epoch cũ, 5 lần không có biên nhận, replay, DEAD và phục hồi | Đ | LK VH | Giới hạn nội dung |
+| IT28 | Tiền • Sự kiện COD trùng, sai số, callback fixture muộn, UNKNOWN • Không ghi thu lặp, không cấn trừ SaaS, tra chứng từ trước đóng • Sổ đơn và đối soát | — | IN PROGRESS | PASS FIXTURE | C LU J • COD sai số và trùng, callback muộn, tra chứng từ UNKNOWN, không bù trừ SaaS | Đ | GD LK | Chỉ Mock và đối soát chứng từ fixture. |
+| IT29 | Bảo mật • Kiểm cookie, CSRF, scope máy, chữ ký, nonce, hết hạn và thu hồi trên fixture • Từ chối sai phạm vi, nhật ký không có bí mật • Biên bản SEC | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Ch.47 • I, V, S, C và hồi quy | F | LK VH | Xem giới hạn từng SEC |
+| IT30 | Hiệu năng • So baseline độc lập và qua adapter cùng bộ mẫu, tải và cấu hình • Ghi độ trễ p50/p95/p99, lỗi, queue, bộ nhớ, SSE. Ngưỡng cần duyệt trước nghiệm thu • Kết quả đo lặp | — | IN PROGRESS | IN PROGRESS | L H • thống kê API, adapter, queue, SSE và tài nguyên | F | VH | Chưa chốt ngưỡng, tải M3 và M4 nhiều tenant. |
+| IT31 | Tám Agent • Kiểm từng vai trò và công cụ, lỗi provider, quá quota, hết 30 ngày • Đúng grant, không tự duyệt, dọn đủ bản sao, không paid fallback • Trace và TTL fixture | — | IN PROGRESS | IN PROGRESS | A B P WB WP Y • Chat, Staff và Owner trên giao dịch thử chung. Duyệt, từ chối, phiên bản và usage | F | AI | Giữ yêu cầu riêng chương 49. Còn liên kết vận hành, phiên thật của launcher và kiểm provider theo từng vai trò. |
+| IT32 | Accessibility • Dùng bàn phím, đọc màn hình, zoom, focus modal và báo lỗi • Đi hết mua, xác nhận, bàn giao và dừng bằng bàn phím, không mất focus • Biên bản thủ công | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • S A2 • Edge nhiều kích thước và thao tác thật | E | VH | Cần thiết bị native, screen reader, zoom và kiểm bàn phím tất cả màn |
+| DM01 | Kiểm kê • Mỗi DB, shop, tệp, bản ghi và luồng đang mở có chủ | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • K J • 8 luồng cũ có chủ Fashion, tài liệu mới theo đích C2 | Q | DL GD | Kiểm kê toàn bộ DB, tệp và chứng từ đang mở theo phạm vi D09 |
+| DM02 | Sao lưu • Khôi phục được SQLite nhất quán cùng WAL liên quan, media, registry, N và cấu hình tách bí mật | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | DL GD | Giữ phạm vi fixture đã kiểm |
+| DM03 | Đối chiếu cấu trúc • Xác nhận version thực tế từng DB, hash DDL, mã, hợp đồng và migration áp dụng | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | DL GD | Giữ phạm vi fixture đã kiểm |
+| DM04 | Mapping • Chốt từng trường theo ch.15, ghi rõ trường cấm | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | DL GD | Giữ phạm vi fixture đã kiểm |
+| DM05 | Validation • Kiểm JSON, kiểu, số âm, bắt buộc, enum và giới hạn | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • G N • lô danh mục, tài khoản, đơn nhiều dòng, thu và hoàn. Có JSON hỏng, 25 biến thể lỗi, 5 xung đột | Đ | DL GD | Đạt hợp đồng fixture. Xác minh lại khi thay nguồn hoặc phiên bản |
+| DM06 | Chuẩn hóa • Tên, case, Unicode, TZ, tiền và đơn vị theo quy tắc đã duyệt | — | BLOCKED | BLOCKED | Ch.49 • Ch.48 • N • NFC, VND, đơn vị piece, TZ và ngày lịch có kiểm tra | Q | DL GD | Chờ chính sách chuẩn hóa và xử lý sai khác đơn vị |
+| DM07 | Trùng • Cách ly email, slug, ảnh, SKU, số chứng từ và khóa lệnh trùng | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • N G • 6 cặp trùng và 5 ca va chạm, cách ly hai phía | Đ | DL GD | Không gộp dữ liệu |
+| DM08 | Map ID • Dành ID bền, duy nhất theo nguồn, kiểm ánh xạ ngược | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | DL GD | Giữ phạm vi fixture đã kiểm |
+| DM09 | Map tenant • Chỉ một shop vào tenant cô lập, không lấy tenant từ payload | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | DL GD | Giữ phạm vi fixture đã kiểm |
+| DM10 | Map SKU • Map category, mẫu, variant, size và màu, giữ variant cũ trong snapshot | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | DL GD | Giữ phạm vi fixture đã kiểm |
+| DM11 | Tài khoản • Map subject khi xác minh. Loại hash, phiên và quyền nền tảng | — | BLOCKED | PASS FIXTURE | ID C • Guest tách phiên. Ba vai trò có chữ ký gắn subject và tài khoản đích. Đua mã, trùng email, khóa, reset và thu hồi | Đ | DL GD | Chỉ nguồn xác minh synthetic. Không nhập credential và không cấp quyền từ nguồn. Còn đăng nhập liên hệ thống vận hành. |
+| DM12 | Đơn • Map dòng, giao, trả, thu và hoàn theo đơn gốc. Đơn lịch sử chỉ đối chiếu | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • K C2 J • kiểm dòng đơn, COD, vận chuyển, nhận trả và hoàn từ chứng từ gốc | F | DL GD | Thử nhiều dòng nhiều đợt, gắn subject đã xác minh và chứng từ UNKNOWN |
+| DM13 | Ảnh • Hash gốc, tập dẫn xuất, quyền, alt, URL cũ và tình trạng tệp thiếu | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • S U Z N • ảnh riêng, thumbnail, quyền, MIME thật, sai kích thước, mất tệp và checksum | F | DL GD | Thử tải riêng từ site thứ hai, metadata phức tạp, ảnh cũ của chứng từ qua adapter |
+| DM14 | Nhập thử • Nạp theo thứ tự dưới, transaction từng lô, lưu reject có lý do và số đếm | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | DL GD | Giữ phạm vi fixture đã kiểm |
+| DM15 | Số lượng • Nguồn = nhận + loại theo chính sách + cách ly. Quan hệ 1:n so thêm số phần tử | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | DL GD | Giữ phạm vi fixture đã kiểm |
+| DM16 | Tiền • Tổng từng đơn và từng kỳ, tách phí, COD đã thu và đã về, hoàn, COGS, SaaS | — | IN PROGRESS | IN PROGRESS | J C LU • 10 đơn cùng SQLite, tách kỳ chứng từ theo nguồn, cấm tính SaaS và lợi nhuận thiếu dữ kiện | F | DL GD | Chờ phê duyệt bảng quyết định tài chính và số dư có nguồn xác thực. |
+| DM17 | Kho • Tồn đầu + biến động = tồn cuối. Khả dụng = vật lý − giữ, so từng SKU | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • J C • 84 khóa, 100 biến động, giữ và hoàn theo SKU | Đ | DL GD | Hai sổ được kiểm riêng |
+| DM18 | Quan hệ • Không orphan hoặc FK sai tenant. So cả tham chiếu trong JSON và ảnh | — | IN PROGRESS | IN PROGRESS | Ch.49 • G J I • khác tenant, ảnh và FK, dòng đơn, trùng chứng từ | F | DL GD | Chưa phủ mọi tham chiếu trong JSON và quyền trên kho ảnh nhiều site |
+| DM19 | RLS • Thử bằng role ứng dụng với bind và thiếu bind, không cấp bypass | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | DL GD | Giữ phạm vi fixture đã kiểm |
+| DM20 | Chéo tenant • Cùng ID ngoài ở hai shop không đọc, ghi, tải ảnh hoặc nhận sự kiện chéo | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • I U • trùng ID khác đích, RLS chặn ghi, ảnh riêng kiểm một shop | F | DL GD | Thử nhận event, media riêng và SSE đồng thời hai site |
+| DM21 | Lặp • Chạy lại cùng batch rồi ngắt giữa lô. Không tăng dòng, số tiền, tồn hay phát sự kiện trùng | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | DL GD | Giữ phạm vi fixture đã kiểm |
+| DM22 | Rollback • Phục hồi bản sao, áp delta hợp lệ, so lại checksum, số dư, phiên và quyền | — | IN PROGRESS | IN PROGRESS | C J X • giữ 8 đơn cũ tại Fashion và trả 2 đơn đã commit, chặn ghi ở Next | F | DL GD | Còn quyền nguyên cụm, chứng từ khi Next đang ghi, nhiều SKU mới, phiên và phục hồi đầy đủ. |
+| SEC01 | Định danh site • Đối chiếu host chuẩn, prefix, shop, phiên bản chứng minh và tenant đích. Sai một thành phần thì dừng | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | LK VH | Giữ phạm vi fixture đã kiểm |
+| SEC02 | Credential • Cấp client server riêng mỗi site và môi trường sau duyệt, chỉ scope cần thiết. Bí mật nằm ở kho bí mật, cấu hình chỉ giữ tham chiếu. Xoay có thời hạn giao nhau, audit theo key ID. Thu hồi ngay, hủy phiên máy và kiểm lệnh đang chờ | — | IN PROGRESS | IN PROGRESS | Ch.49 • O C • khởi động lại, từ chối khóa cũ, phát lại, sai chữ ký và scope | F | LK VH | Xoay khóa từng site, kiểm key ID và giai đoạn chuyển tiếp |
+| SEC03 | Tenant và RLS • Mọi giao dịch tenant bind qua db.ts, dùng role ứng dụng, áp FORCE cho bảng tenant mới. Kiểm các bảng global riêng. Không cấp truy cập DB cho F | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • M, I • migration 026 không cấp thêm quyền, 90 FORCE, thiếu binding trả 0 | Đ | LK VH | Phạm vi DB diễn tập |
+| SEC04 | RBAC và API • Kiểm lại grant, trạng thái shop, quyền trên ID, giới hạn đọc trường và điều kiện phê duyệt tại service | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • O2 D A2 P2 • lệnh mất phiên, quyền workflow và Staff | F | LK VH | Kiểm toàn bộ phiên Reviewer, Customer, Staff bị thu hồi giữa lệnh |
+| SEC05 | Cookie và session • Giữ host-only, HttpOnly, Secure trên TLS, SameSite phù hợp, giới hạn thời gian, đổi khi nâng quyền. Path chỉ hỗ trợ định tuyến | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Ch.47 • TLS Next riêng và cookie trong Edge | F | LK VH | Chưa HTTPS đồng bộ cả hai host lab, đổi và thu hồi session |
+| SEC06 | CORS và CSRF • Dùng cùng origin, không wildcard có credential. So Origin, anti-CSRF và method cho thao tác ghi. Không chỉ dựa vào header client F | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Ch.47 • C, S và Edge • Origin, quyền ghi, cookie | F | LK VH | Cần kiểm CSRF đủ tuyến |
+| SEC07 | XSS • Mã hóa theo ngữ cảnh, kiểm URL và nội dung HTML/Markdown trong chat, album, marketing. Chính sách tài nguyên phù hợp | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Ch.47 • S • mô tả chứa thẻ được hiển thị như chữ | F | ND LK | Cần kiểm chat và báo cáo |
+| SEC08 | SSRF • Danh sách host đích được phê duyệt, chặn redirect ngoài phạm vi, không nhận URL tùy ý từ giao diện. Local fixture chỉ cho đúng đích nội bộ thử | — | PASS FIXTURE | PASS FIXTURE | Ch.49 • Ch.48 • Ch.47 • Ch.46 • Kế thừa kết quả và giới hạn chương 41. | Đ | LK VH | Giữ phạm vi fixture đã kiểm |
+| SEC09 | Webhook và replay • Ký thân thô, method, path, thời điểm, nonce, site, audience và eventId. Xác thực trước phân tích, từ chối hết hạn và sai chữ ký. Lặp cùng sự kiện hợp lệ chỉ trả biên nhận cũ | — | IN PROGRESS | IN PROGRESS | Ch.49 • O C • khởi động lại, từ chối khóa cũ, phát lại, sai chữ ký và scope | F | LK VH | Khởi động lại toàn gateway cùng khóa và kiểm chữ ký theo audience, event ID với tất cả kênh |
+| SEC10 | Giới hạn tải • Hạn mức theo site, actor và loại lệnh. Hạn chế kích thước, số stream, thời gian chờ và lượng tác vụ tồn | — | IN PROGRESS | IN PROGRESS | Ch.49 • A L • có chặn số luồng và số lượt trong adapter, tải 10 client | F | LK VH | Đo rate limit theo actor, site, SSE và queue |
+| SEC11 | Dữ liệu cá nhân • Giảm thiểu trường, che log, tách bản sao, mã hóa truyền và lưu, hạn truy cập. Chưa xác định quyền xử lý thì không nhập | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • A2 • TTL 30 ngày, phiên tách | F | LK VH | Xác minh xóa mọi bản sao hội thoại, nhật ký, bản lưu và kiểm tối thiểu hóa |
+| SEC12 | Media • Kiểm byte thật, kích thước sau giải mã, loại tệp, xóa metadata không cần thiết ở bản công khai, kiểm quyền phục vụ theo tenant | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • S U Z N • ảnh riêng, thumbnail, quyền, MIME thật, sai kích thước, mất tệp và checksum | F | ND LK | Thử tải riêng từ site thứ hai, metadata phức tạp, ảnh cũ của chứng từ qua adapter |
+| SEC13 | Audit • Mã liên hệ, actor kỹ thuật, người duyệt, phiên bản, loại việc, kết quả và thời gian. Không ghi cookie, body hoặc dữ liệu nhận dạng | — | IN PROGRESS | IN PROGRESS | Ch.49 • Ch.48 • Ch.47 • V, R, C • receipt, ACK và chứng từ | F | LK VH | Thiếu chuỗi audit chung xuyên portal và worker |
+| SEC14 | AI • Giới hạn công cụ, lọc tri thức theo audience và shop. Không đưa dữ liệu tenant khác, nội dung riêng hoặc credential vào prompt | — | IN PROGRESS | IN PROGRESS | Ch.49 • A Q I • hai hội thoại, quyền công cụ, RLS và hai site kiểm riêng | F | AI | Kiểm đồng thời hai hội thoại, hai tenant, lọc nội dung và công cụ ngoài quyền |
+| SEC15 | Chuỗi phụ thuộc • Xác minh lại các phát hiện B/13,32–33, rà lockfile và giấy phép trước đóng gói, ghi ngoại lệ có người chịu trách nhiệm | — | BLOCKED | BLOCKED | E • lockfile, phiên bản cài, phạm vi dev, giấy phép, 4 bản audit và cache | E | VH | Chờ nguồn advisory mới được phép và bản vá tương thích đã kiểm, hoặc ngoại lệ có chủ trách nhiệm. |
+
+<a id="lab50"></a>
+### Bàn giao tại D:\Atelier-Next
+
+Chạy PowerShell tại thư mục Next. Chỉ dùng bản diễn tập. Dữ liệu còn lại sau khi dừng. Các lệnh demo dùng chung cổng DB nên chạy tuần tự sau khi đã dừng cụm.
+
+~~~powershell
+Set-Location D:\Atelier-Next
+$env:ATELIER_AI_EGRESS='disabled'
+$env:npm_config_offline='true'
+npm.cmd run integration:build -- --rehearse
+npm.cmd run integration:start -- --rehearse
+~~~
+
+Ở cửa sổ PowerShell thứ hai tại cùng thư mục, kiểm tra và chỉ dừng khi hết thao tác.
+
+~~~powershell
+npm.cmd run integration:health -- --rehearse
+npm.cmd run integration:stop -- --rehearse
+~~~
+
+Tài khoản tại .atelier\integration-lab\m2\.atelier\integration-lab\next\.atelier\bridge\lab-accounts.json. Không chia sẻ tệp. Dùng hồ sơ trình duyệt riêng cho từng vai trò.
+
+1. Admin và reviewer tại http://admin-lab.localhost:3800/admin. Mở Website, chọn nguồn ngoài, xem hostname, tenant, lần đồng bộ, nhật ký và lỗi. Site đã tiếp nhận nên không tạo lại.
+2. Đăng nhập Staff tại http://shop-lab.localhost:3800/staff và Owner tại http://shop-lab.localhost:3800/owner. Kiểm tra cùng một mẫu tại http://fashion-lab.localhost:3801/shop. Khi Chỉ đọc, Owner có thể mở Bàn giao kỹ thuật cửa hàng mẫu và kiểm quy trình.
+3. Admin đối chiếu rồi chuyển nội dung. Chờ ACTIVE. Owner tạo nháp, ảnh và biến thể. Dùng tài khoản fashion ở http://fashion-lab.localhost:3801/app/settings để cấp giá và tồn. Đồng bộ, kiểm lại rồi công bố. Xem trên storefront, thử giỏ và lưu trữ. Staff chỉ xem. Dọn nháp qua UI, trả nội dung rồi chờ READ_ONLY.
+4. Nếu gián đoạn, giữ nguyên DB và log. Kiểm health, dừng đúng launcher, đợi dừng xong và khởi động lại cùng lệnh. Không gửi lại giao dịch UNKNOWN. Với lệnh nội dung, tra biên nhận, kiểm epoch và hash. Nếu lỗi AUTHORITY, Owner đăng nhập mới và duyệt đúng lệnh trước khi Admin khôi phục. Không khớp thì giữ khóa. Không detach trên cụm muốn tái sử dụng.
+
+Sau khi dừng, các lệnh dưới mở từng phiên có hướng dẫn. Nhấn Enter ở cửa sổ lệnh để tiếp tục theo lời nhắc. URL tạm và tài khoản Staff đóng gói do runner quản lý. Không dùng cho shop thật.
+
+~~~powershell
+npm.cmd run integration:demo -- --checkout
+npm.cmd run integration:demo -- --checkout --history
+npm.cmd run integration:demo
+npm.cmd run integration:demo -- --portal
+npm.cmd run integration:demo -- --portal --professional
+npm.cmd run integration:demo -- --workspace
+npm.cmd run integration:demo -- --workspace --professional
+~~~
+
+Chọn --checkout --history để xem Guest COD, Staff và MyOrders trên sổ có lịch sử. Đợi ba lượt xem trước để quan sát giá đổi và hết hạn. Sau khi giao, kiểm lại trạng thái và mã vận đơn ở màn hình khách. --workspace nối tư vấn, giỏ chat, Staff nhận và sáu chức năng quản trị trên cùng giao dịch PG của từng gói. Bộ tự động chạy headless với --suite --history. Chưa xác nhận phiên tương tác của người dùng. Chưa có launcher vận hành M1–M4 liên tục. Thử lại bằng node tests/integration/verify-record.mjs khi các launcher đã dừng. Tra commit hồ sơ bằng git log -1.

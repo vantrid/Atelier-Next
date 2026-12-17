@@ -6,6 +6,8 @@ Cập nhật 13/12/2026 · Mã phát triển e5b29aa · 0.6.0-rc.3 · Chờ ch�
 
 ## Mục lục
 
+[Kiểm định Fashion · Chương 48](#fashion48)
+
 - [01. Tổng quan dự án](#c01)
 - [02. Lịch sử phát triển](#c02)
 - [03. Yêu cầu hệ thống](#c03)
@@ -2413,3 +2415,16 @@ Bản sao COD riêng qua SPA và Express gọi dịch vụ Next bằng gateway t
 Fashion Node 166/166, Chrome 79/79. Vitest lần đầu 226/227, Edge 34/35 do quá hạn, máy ngủ trong ca Edge. Chạy lại toàn bộ đạt 227/227 và 35/35. Preflight 2/2 và TLS Next loopback đạt. Không thay đổi thời hạn kiểm thử.
 
 Đã dừng an toàn, READ_ONLY, Fashion giữ cả ba miền. Từ D:\Atelier-Next dùng npm.cmd run integration:start -- --rehearse, cửa sổ khác dùng npm.cmd run integration:health -- --rehearse. Sau trải nghiệm dùng npm.cmd run integration:stop -- --rehearse. [Tài khoản cục bộ, URL và kịch bản](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#lab47). Chưa tiếp nhận shop thật, chưa chuyển dữ liệu thật, không phát hành.
+
+<a id="fashion48"></a>
+### Bàn giao tích hợp Fashion ngày 15/12/2026 · Chương 48
+
+M0 và M1 đạt trên fixture. M2 đang kiểm. M3 và M4 khóa chuyển quyền. D09 chưa xác nhận. Không tiếp nhận shop thật, không chuyển dữ liệu thật, không phát hành. 71 việc gồm 22 PASS FIXTURE, 44 IN PROGRESS, 4 BLOCKED, 1 NOT TESTED. 69 ca kiểm gồm 22 PASS FIXTURE, 40 IN PROGRESS và 7 BLOCKED. Không có FAIL hiện hành hoặc PASS toàn phạm vi. Mới đạt T13, IT17, DM07, DM17 trong phạm vi fixture.
+
+Fashion 1b80de8, Next afe51b4, kiểm thử 121358d. Cả hai bản dựng 383 tệp, SHA-256 570e12e34aa86a52f7e3a0bc191771bb615b335793cf6c18aa8d994103e644ae. PostgreSQL diễn tập 107 bảng, 90 FORCE RLS, 26 migration. Bản 026 chỉ dùng cho lab, đồng bộ thu hồi phiên với worker. Trước khi giao và phục hồi, kiểm lại epoch, định danh và thứ tự. Fashion khóa đăng ký ảnh và kiểm lịch sử biến thể lúc công bố. Không thêm API công khai. Lab chính mới build, chưa xác nhận DB chính lên 026.
+
+Kiểm 25 chặn SQL, thêm 16 ca từ chối gián tiếp. 12 tình huống chuyển trạng thái khi có việc mở bị chặn. Kiểm hai bản sao với 100 biến động kho. Đơn COD đã commit, khôi phục được hai đơn trên bản riêng. Chưa trả quyền toàn cụm. Một giao dịch lịch sử UNKNOWN vẫn bị cách ly. Tám Agent qua SPA hoặc biểu mẫu với phiên thử và Mock. Staff tiếp quản, bot dừng. Business chặn Marketing, Professional cho tạo và đã thử từ chối. Không đổi gói thật. Chưa có phiên quản trị M3 và M4 đầy đủ.
+
+Fashion Node 166/166, Chrome 79/79. Next Vitest 227/227, Edge 35/35, preflight 2/2, TLS staging cục bộ đạt. Đã sửa phép chọn thẻ phê duyệt sau timeout và chạy lại --suite. ACTIVE 10 client, P95 đồng bộ 172,48 ms. Chưa nghiệm thu tải thương mại. Kiểm 328 checksum cục bộ. CSV chương 22 giữ nguyên.
+
+Đã dừng, diễn tập READ_ONLY, ba miền thuộc Fashion. Chạy npm.cmd run integration:start -- --rehearse, kiểm integration:health và dừng integration:stop với cùng tham số. Khi cả hai cụm dừng và dữ liệu nền còn khớp, chạy node tests/integration/chat-demo.mjs --suite. T36, T56 chờ cổng kỹ thuật và rollback cùng nguồn. T50 chờ chính sách tài chính và dữ liệu. T69 chờ chủ nền tảng. [Chi tiết, bằng chứng và điều kiện](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#kq48) · [Tài khoản và kịch bản](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#lab48).

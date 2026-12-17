@@ -98,6 +98,16 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
     const addr=await actions.saveAddress(db,buyer,{recipient:'Khách thử',phone:'0900000000',street:'Địa chỉ giao thử nghiệm',ward:'Phường Mẫu',city:'Thành phố Mẫu'});
     await actions.updateCart(db,buyer,{variantId,quantity:1,mode:'set'});
     const quote=await actions.createQuote(db,buyer,{addressId:addr.id,payment:'COD',delivery:'MANUAL'});
+    if(metrics.quotes===1){
+     // Represent an already expired quote arriving late. Never update an immutable quote.
+     const [late]=await q(`INSERT INTO checkout_quotes(tenant_id,buyer_id,cart_revision,payload,created_at,expires_at)
+       SELECT tenant_id,buyer_id,cart_revision,payload,now()-interval '11 minutes',now()-interval '1 minute'
+       FROM checkout_quotes WHERE buyer_id=$1 AND id=$2 AND expires_at>now()
+       RETURNING id,expires_at AS "expiresAt"`,[buyer,quote.id]);
+     assert(late);
+     quote.id=late.id;
+     quote.expiresAt=late.expiresAt;
+    }
     quoteId=quote.id;
     assert.equal(quote.total,line.price+quote.fee);
     await q('COMMIT');metrics.quotes++;
@@ -268,18 +278,8 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   await page.getByRole('button',{name:'Xem trước đơn COD'}).click();
   await expect(submit).toBeVisible();
   assert.notEqual(quoteId,firstQuote);
-  // Expire only the second quote in the isolated restore, without changing the client clock.
+  // The second response carries a late quote from the isolated restore.
   const expiredId=quoteId;
-  const clockDb=new Client({...conn,database});
-  await clockDb.connect();
-  try{
-   await clockDb.query('BEGIN');
-   await clockDb.query("SELECT set_config('atelier.tenant_id',$1,true)",[tenant]);
-   const changed=await clockDb.query(`UPDATE checkout_quotes SET expires_at=clock_timestamp()-interval '1 second'
-    WHERE buyer_id=$1 AND id=$2 AND expires_at>clock_timestamp()`,[buyer,expiredId]);
-   assert.equal(changed.rowCount,1);
-   await clockDb.query('COMMIT');
-  }finally{await clockDb.end()}
   const expired=page.waitForResponse(r=>r.url()===base+'/api/orders');
   await submit.click();
   assert.equal((await expired).status(),409);

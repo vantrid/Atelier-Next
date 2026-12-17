@@ -21,10 +21,22 @@ for(const [path,sum] of Object.entries(manifest.history.at(-1).sha256)){
  const where=manifest.archivedPaths[path]??path;
  assert.equal(sha(read(where)),sum,where);
 }
+// Pin the pre-tracking run to its intact onboarding copy, with an explicit file diff.
+const initial=manifest.beforeTracking;
+if(initial){
+ const snapshot=verifyBuild(resolve(dir,initial.folder),false);
+ assert.equal(snapshot.sum,initial.build);
+ const before=JSON.parse(read(initial.folder+'build.json')),after=JSON.parse(read('m2/.atelier/integration-lab/build.json'));
+ assert.deepEqual(before,JSON.parse(read('gate50/before-orders.json')));
+ assert.deepEqual(Object.keys(before.files).sort(),Object.keys(after.files).sort());
+ assert.deepEqual(Object.keys(before.files).filter(p=>before.files[p]!==after.files[p]).sort(),
+  ['fashion/server/commerce-lab.mjs','fashion/src/pages/Shipping.tsx','fashion/src/pages/Store.tsx']);
+ assert.notEqual(initial.build,manifest.build);
+}
 for(const [key,p] of Object.entries(manifest.currentEvidence)){
  assert(manifest.sha256[p],key);
  const evidence=JSON.parse(read(p));
- if(evidence.build)assert.equal(evidence.build,manifest.build,p);
+ if(evidence.build)assert.equal(evidence.build,initial?.cases.includes(key)?initial.build:manifest.build,p);
  if(evidence.fixture)assert.equal(evidence.fixture,manifest.fixtures[p],p);
 }
 const rows=chapter.split(/\r?\n/).filter(l=>/^\| (T|DM|SEC|IT)\d\d /.test(l)).map(l=>l.slice(2,-2).split(' | '));
@@ -72,6 +84,26 @@ if(manifest.chapter===50){
  assert.equal(checks('V','T47.epoch+failed-delivery').reason,'AUTHORITY');
  assert.equal(checks('ID','IT08.DM11').disabledLogin,401);
  const c=proof('C'),j=proof('J');
+ for(const key of ['C','C0']){
+  const x=proof(key);
+  assert.equal(x.build,manifest.build);
+  assert.equal(x.browser.conflictingReplay,409);
+  assert.deepEqual(x.browser.reviewReasons,['QUOTE_CHANGED','QUOTE_EXPIRED']);
+  assert.equal(x.browser.quotes,3);
+  assert.equal(x.browser.commits,1);
+  assert.equal(x.browser.recovered,1);
+  assert.equal(x.myOrders.wrongGuest,403);
+  assert.equal(x.myOrders.unknownOrder,404);
+  assert.deepEqual(x.myOrders.views.map(v=>v.status),['NEW','CONFIRMED','PREPARING','PACKED','COMPLETED']);
+  assert.deepEqual(x.myOrders.views.map(v=>v.shipping),['waiting','waiting','waiting','packed','delivered']);
+  assert.equal(x.staffSale.order,x.browser.order);
+  assert.equal(x.reflected.id,x.browser.order);
+  assert(x.nextDeniedAfterReturn&&x.reverse.independentServer);
+ }
+ assert.equal(c.unified.orders,10);
+ assert.equal(proof('X').database,c.database);
+ for(const key of manifest.suite.cases)assert.equal(proof(key).build,manifest.build);
+ assert.equal(manifest.suite.build,manifest.build);
  assert(c.nextDeniedAfterReturn&&c.reverse.independentServer&&c.reverse.sameSource&&c.reverse.failedImportStayedFrozen);
  assert.equal(c.staffSale.order,c.browser.order);
  assert.deepEqual(c.orderHistory.events.map(r=>r.status),c.staffSale.guestSaw);

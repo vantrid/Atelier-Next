@@ -68,6 +68,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
  let principal,orderKey,quoteId,charged,frozen=false,beforeCommit=true,afterCommit=true;
  const metrics={quotes:0,commits:0,lostResponse:0,recovered:0};
  const amounts=[];
+ let unexpected;
  const command=async(subject,action,body)=>{
   assert(frozen);
   const db=new Client({...conn,database});
@@ -121,7 +122,9 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
    assert.equal(body.confirmed,true);
    assert.equal(body.quoteId,quoteId);assert.equal(body.quoteToken,mac(subject+quoteId));
    assert.equal(body.items?.length,1);assert.equal(body.items[0].variantId,v.id);
-   assert.equal(body.items[0].productId,p.id);assert.equal(body.items[0].quantity,1);
+   assert.equal(body.items[0].productId,p.id);
+   if(body.items[0].quantity!==1&&orderKey&&body.idempotencyKey===orderKey)throw Error('REPLAY_CONFLICT');
+   assert.equal(body.items[0].quantity,1);
    assert.equal(body.name,'Khách thử');assert.equal(body.phone,'0900000000');assert.equal(body.address,'Địa chỉ giao thử nghiệm');
    assert.match(body.idempotencyKey,/^[0-9a-f-]{36}$/);
    if(orderKey)assert.equal(body.idempotencyKey,orderKey);
@@ -170,7 +173,12 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
    code=e.message==='SUBJECT'?403:e.message==='NO_COMMIT'?404:409;
    if(['QUOTE_CHANGED','OUT_OF_STOCK','QUOTE_EXPIRED'].includes(e.code))
     data={error:'Giá hoặc số lượng đã đổi. Hãy xem lại báo giá.',code:'REVIEW_REQUIRED'};
-   else data={error:'Fixture conflict'};
+   else if(e.message==='REPLAY_CONFLICT')data={error:'Khóa đã được dùng cho nội dung khác.',code:'REPLAY_CONFLICT'};
+   else if(code===403||code===404)data={error:'Fixture conflict'};
+   else{
+    unexpected??=e;
+    code=500;data={error:'Unexpected fixture failure'};
+   }
    if(code===409)console.log('DRILL',msg.action,e.code||e.name,e.stack?.split('\n').find(s=>s.includes('checkout-browser'))?.trim());
   }
   const payload=JSON.stringify(data);
@@ -273,6 +281,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   for(const r of duplicate){assert.equal(r.status(),200);assert.equal((await r.json()).id,charged.id)}
   const conflict=await page.request.post(base+'/api/orders',{headers,data:{...body,items:body.items.map(x=>({...x,quantity:2}))}});
   assert.equal(conflict.status(),409);
+  assert.equal((await conflict.json()).code,'REPLAY_CONFLICT');
   metrics.conflictingReplay=409;
   const stock=(await (await page.request.get(base+'/api/products')).json())[0].variants[0].stock;
   assert.equal(stock,opening-1);
@@ -300,6 +309,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   if(proc.exitCode===null)proc.kill();
   await closed;
   gateway.closeAllConnections();gateway.close();seen.close();
+  if(unexpected)throw unexpected;
   const check=new DatabaseSync(file,{readOnly:true});
   try{
    assert.equal(check.prepare('SELECT count(*) n FROM orders').get().n,source.history?8:0);

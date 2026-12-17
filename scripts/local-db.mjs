@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { access, chmod, mkdir, readFile, realpath, rm, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,8 +68,17 @@ async function cluster(directory, data, port, config) {
             '--encoding=UTF8','--locale=C','--pwfile=' + password]);
         } finally { await unlink(password); }
       },
-      start: () => command('pg_ctl', ['start','-D',data,'-w','-t','15','-l',join(directory,'postgres.log'),
-        '-o','-h 127.0.0.1 -p ' + port]),
+      // The server outlives pg_ctl. On Windows inherited pipes can keep
+      // execFile waiting for EOF until its 25 s watchdog closes the handles.
+      start: () => new Promise((done,fail) => {
+        const child = spawn(join(binaries,'pg_ctl.exe'),['start','-D',data,'-w','-t','15','-l',join(directory,'postgres.log'),
+          '-o','-h 127.0.0.1 -p ' + port],{windowsHide:true,timeout:25000,stdio:'ignore'});
+        child.once('error',fail);
+        child.once('exit',(code,signal) => {
+          if (code === 0) done();
+          else fail(new Error('pg_ctl start '+(signal ?? code)+' · postgres.log'));
+        });
+      }),
       stop: () => command('pg_ctl',['stop','-D',data,'-m','fast','-w','-t','15']),
     };
   }
@@ -83,11 +92,12 @@ async function cluster(directory, data, port, config) {
   });
 }
 
-export async function startLocalDb(directory, port, migrationOptions) {
+export async function startLocalDb(directory, port, migrationOptions, mark = () => {}) {
   directory = resolve(directory);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Cổng PostgreSQL không hợp lệ.');
   if (dirname(directory) !== localBase) throw new Error('Database local cần một thư mục con của .atelier.');
   await protectLocalStorage();
+  mark('acl');
   await mkdir(directory, { recursive: true });
   if (await realpath(directory) !== join(await realpath(localBase), basename(directory))) {
     throw new Error('Thư mục dữ liệu PostgreSQL local không được chuyển hướng.');
@@ -97,14 +107,17 @@ export async function startLocalDb(directory, port, migrationOptions) {
   const accounts = await readOrCreate(join(directory, 'demo-accounts.json'),()=>demoAccounts(!!migrationOptions?.includeHomeware));
   const data = join(directory, 'pgdata');
   const db = await cluster(directory,data,port,config);
+  mark('config');
   try {
     try {
       await access(join(data, 'PG_VERSION'));
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
       await db.initialise();
+      mark('initdb');
     }
     await db.start();
+    mark('pgStart');
   } catch (error) {
     throw new Error('Không khởi động được PostgreSQL portable ở cổng ' + port + '. Kiểm tra cổng và quyền ghi của workspace.', { cause: error });
   }
@@ -119,7 +132,9 @@ export async function startLocalDb(directory, port, migrationOptions) {
     }
     await bootstrap.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');
     await bootstrap.end();
+    mark('roles');
     const applied = await migrate(migrationUrl,migrationOptions);
+    mark('migrate');
     return { migrationUrl, appUrl, edge: config.edge, accounts, applied, stop: () => db.stop() };
   } catch (error) {
     await bootstrap.end().catch(() => undefined);

@@ -215,6 +215,13 @@ test('S5-07 · full restore, tenant import tránh ghi đè, media và dọn hộ
 },160000);
 
 test('S5-08 · production chặn secret mẫu, adapter thử nghiệm và tài khoản demo',async()=>{
+  let previous=performance.now();
+  const timings={};
+  const mark=step=>{
+    const now=performance.now();
+    timings[step]=Math.round((now-previous)*10)/10;
+    previous=now;
+  };
   const env={ATELIER_MODE:'production',ATELIER_PLATFORM_HOST:'atelier-commerce.example.org',ATELIER_EDGE_SECRET:'default-incorrect',
     ATELIER_INGRESS_SECRET:randomBytes(32).toString('base64url'),ATELIER_ENABLE_MOCKS:'0',ATELIER_AI_EGRESS:'disabled',
     ATELIER_CONFIRMED_HOSTS:'atelier-commerce.example.org',
@@ -233,18 +240,27 @@ test('S5-08 · production chặn secret mẫu, adapter thử nghiệm và tài k
   expect(()=>assertProductionEnvironment({...env,ATELIER_CONFIRMED_HOSTS:''})).toThrow('PRODUCTION_INGRESS_HOSTS_REQUIRED');
   expect(()=>assertProductionEnvironment({...env,ATELIER_DEBUG:'1'})).toThrow('PRODUCTION_DEBUG_DISABLED');
   expect(()=>assertProductionEnvironment(env)).not.toThrow();
+  mark('environment');
   const dir=await privateDirectory('test-runtime-');
   let cluster,database;
   const prior={mode:process.env.ATELIER_MODE,url:process.env.ATELIER_DATABASE_URL};
   try {
-    cluster=await startLocalDb(dir,await freePort());
+    const port=await freePort();
+    mark('directoryAndPort');
+    cluster=await startLocalDb(dir,port,undefined,mark);
     await seed(cluster.migrationUrl,cluster.accounts);
+    mark('seed');
     process.env.ATELIER_MODE='production';process.env.ATELIER_DATABASE_URL=cluster.appUrl;
     database=new Database();
     await expect(assertProductionDatabase(database)).rejects.toThrow('PRODUCTION_DEMO_ACCOUNT');
+    mark('runtimeCheck');
   } finally {
     if(prior.mode===undefined) delete process.env.ATELIER_MODE;else process.env.ATELIER_MODE=prior.mode;
     if(prior.url===undefined) delete process.env.ATELIER_DATABASE_URL;else process.env.ATELIER_DATABASE_URL=prior.url;
-    await database?.onModuleDestroy();await cluster?.stop();await removeTestDirectory(dir);
+    await database?.onModuleDestroy();await cluster?.stop();
+    mark('shutdown');
+    await removeTestDirectory(dir);
+    mark('cleanup');
+    console.info('S5-08 ms',JSON.stringify(timings));
   }
 },35000);

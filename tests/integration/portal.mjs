@@ -7,6 +7,7 @@ import {once} from 'node:events';
 import {randomUUID,createHash} from 'node:crypto';
 import {chromium,expect} from '@playwright/test';
 import assert from 'node:assert/strict';
+import {visible,pause} from './walkthrough.mjs';
 
 export async function portalDrill({lab,db,first,q,owner,actors,item,id,sandbox,app,mark,extended,draft,thread}){
  assert.equal(realpathSync(lab),resolve(import.meta.dirname,'../../.atelier/integration-lab/m2/.atelier/integration-lab'));
@@ -105,7 +106,7 @@ export async function portalDrill({lab,db,first,q,owner,actors,item,id,sandbox,a
  const server=api.listen(0,'127.0.0.1');
  try{
   await once(server,'listening');origin='http://127.0.0.1:'+server.address().port;
-  browser=await chromium.launch({channel:'msedge',args:['--disable-background-networking']});
+  browser=await chromium.launch({channel:'msedge',headless:!visible,args:['--disable-background-networking']});
   const context=await browser.newContext({serviceWorkers:'block'});
   await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   await context.addCookies([{name:'portal_fixture',value:session.split('=')[1],url:origin,httpOnly:true,sameSite:'Strict'}]);
@@ -127,6 +128,7 @@ export async function portalDrill({lab,db,first,q,owner,actors,item,id,sandbox,a
    await submit('Gửi tin nhắn');
    await expect(page.getByRole('log')).toContainText('Đã tiếp nhận yêu cầu thử');
    await page.screenshot({path:join(out,'staff.png'),fullPage:true});
+   await pause(page,'Nhân viên đã nhận hội thoại. Có thể gửi thêm phản hồi thử.');
    proof.staff='CLAIM, duplicate denied, REPLY';proof.complete=true;mark('inbox',proof);
    return;
   }
@@ -156,6 +158,7 @@ export async function portalDrill({lab,db,first,q,owner,actors,item,id,sandbox,a
     assert.equal(proof.decisions.at(-1).kind,kind);
    }
    await page.screenshot({path:join(out,kind+'.png'),fullPage:true});
+   await pause(page,proof.plan+' · '+kind+' · '+proof.runs.at(-1).state);
    mark('portal',proof);
   }
   await page.goto('about:blank');

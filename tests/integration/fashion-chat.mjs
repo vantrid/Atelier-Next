@@ -7,6 +7,8 @@ import {realpathSync,mkdtempSync} from 'node:fs';
 import {once} from 'node:events';
 import {chromium,expect} from '@playwright/test';
 import assert from 'node:assert/strict';
+import {visible,pause} from './walkthrough.mjs';
+import {messageInput} from '@atelier/contracts';
 
 export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,item,variantId,id,sandbox,app,mark}){
  assert.equal(realpathSync(lab),resolve(import.meta.dirname,'../../.atelier/integration-lab/m2/.atelier/integration-lab'));
@@ -21,6 +23,8 @@ export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,it
  const out=mkdtempSync(join(lab,'chat-'));
  const trace=[],runs=[],latencies=[];
  let thread,origin,browser,human=false;
+ const replies=new Map();
+ let streams=0;
  const card=async()=>{
   const args={db,actor:buyer,allowed:AGENT_PROFILES.SHOPPING.tools};
   const quote=await executeTool('catalog.price',args,{variantId});
@@ -84,16 +88,30 @@ export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,it
     human=true;return res.json(view());
    }
    if(thread&&req.method==='POST'&&path==='/sales/chat'&&req.body.conversationId===thread.id){
+    const input=messageInput.safeParse({text:req.body.text,key:req.body.requestId});
+    if(!input.success)return res.sendStatus(400);
+    const {text,key}=input.data;
+    const id=thread.id+'/'+key;
+    const prior=replies.get(id);
+    if(prior&&prior.text!==text)return res.sendStatus(409);
+    if(streams>=2||(!prior&&replies.size>=30))return res.sendStatus(429);
+    streams++;
+    res.once('close',()=>{streams--});
     const start=performance.now();
     res.set('Content-Type','text/event-stream; charset=utf-8');
     const emit=(type,data)=>res.write('event: '+type+'\ndata: '+JSON.stringify(data)+'\n\n');
     if(human){
-     const current=await sendMessage(db,buyer,thread.id,{text:req.body.text,key:req.body.requestId,human:false},randomUUID());
+     const current=await sendMessage(db,buyer,thread.id,{text,key,human:false},randomUUID());
      assert.equal(current.state,'HUMAN');
      emit('handoff',{});emit('done',{});return res.end();
     }
     emit('tool',{state:'running'});
-    const reply=await gateway(req.body.text,req.body.requestId);
+    // One read-only assistant turn per request key even if the stream breaks.
+    // Retain a rejected promise too. Never dispatch a second ambiguous turn.
+    if(!prior)replies.set(id,{text,result:gateway(text,key)});
+    const reply=await replies.get(id).result;
+    if(res.destroyed)return;
+    if(human){emit('handoff',{});emit('done',{});return res.end()}
     emit('delta',{text:reply.text});
     if(reply.cards.length)emit('cards',{cards:reply.cards});
     emit('done',{});
@@ -113,7 +131,7 @@ export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,it
  await once(http,'listening');
  origin='http://127.0.0.1:'+http.address().port;
  try{
-  browser=await chromium.launch({channel:'msedge',args:['--no-proxy-server']});
+  browser=await chromium.launch({channel:'msedge',headless:!visible,args:['--no-proxy-server']});
   const page=await browser.newPage({baseURL:origin});
   page.setDefaultTimeout(11000);
   await page.context().addCookies([{name:'fashion_chat_test',value:session,url:origin,httpOnly:true,sameSite:'Strict'}]);
@@ -138,6 +156,7 @@ export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,it
   await tile.getByRole('button',{name:'Thêm vào giỏ'}).click();
   await expect(page.locator('.sales-dialog')).toContainText('Giỏ hàng (1)');
   await page.screenshot({path:join(out,'sales.png')});
+  await pause(page,'Xem thẻ sản phẩm và giỏ. Đợi bàn giao trước khi gửi thêm.');
   await ask('Chính sách đổi trả của cửa hàng là gì?');
   assert.deepEqual(runs.map(x=>x.agent),['SHOPPING','SUPPORT']);
   await page.getByRole('button',{name:'Nhờ nhân viên'}).click();
@@ -156,7 +175,33 @@ export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,it
   const end=await first('SELECT state FROM ai_conversations WHERE id=$1',[thread.id]);
   assert.equal(end.state,'HUMAN');
   assert.equal((await first('SELECT count(*) n FROM ai_runs WHERE conversation_id=$1',[thread.id])).n,'2');
-  mark('fashionChat',{runs,latencies,waiting,handoff:end.state,actor:'STAFF',followUpWithoutBot:true,cart:1,images:out.split(/[\\/]/).at(-1),requests:trace.length});
+  await pause(page,'Có thể gửi thêm tin cho nhân viên. Bot đã dừng.');
+  mark('fashionChat',{runs:[...runs],latencies:[...latencies],waiting,handoff:end.state,actor:'STAFF',followUpWithoutBot:true,cart:1,images:out.split(/[\\/]/).at(-1),requests:trace.length});
+  await browser.close();browser=null;
+  // Separate buyer thread. No previous message or bot output may cross over.
+  const handled=thread.id;
+  thread=await startConversation(db,buyer,{orderId:null},randomUUID());
+  assert.notEqual(thread.id,handled);
+  human=false;
+  const payload={conversationId:thread.id,requestId:randomUUID(),text:'Tôi muốn tìm áo còn hàng dưới 800.000 đồng.'};
+  const retry=(data=payload,from=origin)=>fetch(origin+'/api/sales/chat',{method:'POST',redirect:'error',
+   headers:{cookie,origin:from,'x-atelier-client':'1','content-type':'application/json'},body:JSON.stringify(data)});
+  assert.equal((await retry(payload,'http://other.invalid')).status,403);
+  assert.equal((await retry({...payload,text:'x'.repeat(1001)})).status,400);
+  const interrupted=await retry();
+  const reader=interrupted.body.getReader();
+  assert.match(new TextDecoder().decode((await reader.read()).value),/event: tool/);
+  await reader.cancel();
+  const replay=await retry();
+  assert.equal(replay.status,200);
+  const body=await replay.text();
+  for(const event of ['delta','cards','done'])assert(body.includes('event: '+event));
+  assert.equal((await retry({...payload,text:'Khác'})).status,409);
+  const saved=await conversation(db,buyer,thread.id);
+  assert.deepEqual(saved.messages.map(m=>m.role),['CUSTOMER','AI']);
+  assert.equal((await first('SELECT count(*) n FROM ai_runs WHERE conversation_id=$1',[thread.id])).n,'1');
+  assert.equal((await first('SELECT count(*) n FROM ai_runs WHERE conversation_id=$1',[handled])).n,'2');
+  mark('streamRecovery',{afterTool:true,sameKeyRuns:1,conflict:409,origin:403,oversize:400,isolatedThreads:2});
  }catch(err){console.error('Chat trace',trace.slice(-8),runs);throw err}
  finally{if(browser)await browser.close();http.closeAllConnections();http.close()}
 }

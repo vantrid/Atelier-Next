@@ -4,6 +4,7 @@ import {createServer} from 'node:http';
 import {createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {pathToFileURL} from 'node:url';
 import {cpSync,realpathSync,mkdirSync} from 'node:fs';
 import {DatabaseSync,backup} from 'node:sqlite';
 import {once} from 'node:events';
@@ -13,13 +14,13 @@ import {Client} from 'pg';
 import {chromium,expect} from '@playwright/test';
 import assert from 'node:assert/strict';
 import environment from '../../scripts/integration/environment.mjs';
+import {visible,pause} from './walkthrough.mjs';
 
-export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,actions,mark,finish}){
+export async function prepareSource({lab,database,p,v,mark}){
  const root=fileURLToPath(new URL('../../.atelier/integration-lab/gate47',import.meta.url));
  assert.equal(realpathSync(root),root);
  assert.equal(realpathSync(lab),resolve(root,'../m2/.atelier/integration-lab'));
  assert.match(database,/^atelier_restore_[a-f0-9]{12}$/);
- assert.equal(conn.user,'atelier_app');assert.equal(conn.host,'127.0.0.1');assert.equal(conn.port,55480);
  const cold=join(root,'cold/fashion/work/bridge/shop.sqlite');
  assert.equal(realpathSync(cold),cold);
  const folder=join(root,database+'-checkout');
@@ -36,6 +37,22 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   await backup(origin,file);
  }finally{origin.close()}
  for(const part of ['dist','public'])cpSync(join(lab,'fashion',part),join(cwd,part),{recursive:true});
+ const {freezeCommerceCopy}=await import(pathToFileURL(join(lab,'fashion/server/commerce-lab.mjs')));
+ const source=new DatabaseSync(file);
+ try{
+  source.function('lab_applying',()=>0);
+  const tables=freezeCommerceCopy(source,database);
+  assert.equal(source.prepare("SELECT count(*) n FROM sqlite_schema WHERE type='trigger' AND name GLOB 'fence_*'").get().n,3*tables);
+  assert.throws(()=>source.exec('UPDATE products SET price=price'),/Commerce frozen/);
+  assert.throws(()=>source.exec("UPDATE lab_transfer SET state='RETURNED'"),/lab_reverse_scope/);
+  mark('sourceFence',{tables,scope:database,opening:v.stock,blocked:true});
+ }finally{source.close()}
+ return {file,cwd,folder};
+}
+
+export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,actions,mark,finish,source}){
+ assert.equal(conn.user,'atelier_app');assert.equal(conn.host,'127.0.0.1');assert.equal(conn.port,55480);
+ const {file,cwd,folder}=source;
  const key=randomBytes(32).toString('hex');
  const mac=raw=>createHmac('sha256',key).update(raw).digest('hex');
  // Persist replay protection separately from the guest's transactional database.
@@ -184,7 +201,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   assert.equal(await test({...fresh,time:null}),403);
   assert.deepEqual((await Promise.all([test(fresh),test(fresh)])).sort(),[200,403]);
   metrics.transport={afterExit:403,badSignature:403,wrongScope:403,expired:403,missingTime:403,concurrent:[200,403]};
-  browser=await chromium.launch({channel:'msedge',args:['--no-proxy-server']});
+  browser=await chromium.launch({channel:'msedge',headless:!visible,args:['--no-proxy-server']});
   const page=await browser.newPage();
   page.setDefaultTimeout(9000);
   await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
@@ -198,6 +215,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   await page.getByRole('button',{name:'Xem trước đơn COD'}).click();
   const submit=page.getByRole('button',{name:/Xác nhận đặt đơn COD/});
   await expect(submit).toBeVisible({timeout:9000});
+  await pause(page,'Xem báo giá COD. Để trình diễn tự gửi và tra cứu khi mất phản hồi.');
   const posted=page.waitForRequest(r=>r.url()===base+'/api/orders');
   const lost=page.waitForResponse(r=>r.url()===base+'/api/orders');
   await submit.click();
@@ -227,6 +245,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   assert.equal(stock,amounts[0]-1);
   assert.equal(metrics.commits,1);
   await page.screenshot({path:join(folder,'order.png')});
+  await pause(page,'Đơn đã ghi một lần. Tiếp theo là giao, thu COD và nhận trả.');
   await finish(charged);
   const observed=await page.evaluate(async()=>await (await fetch('/api/guest/orders')).json());
   assert.equal(observed.length,1);

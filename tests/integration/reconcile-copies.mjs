@@ -14,8 +14,12 @@ const digest=b=>createHash('sha256').update(b).digest('hex');
 const read=p=>JSON.parse(readFileSync(path(p)));
 const k=read(legacy+'/evidence.json'),c=read('m2/.atelier/integration-lab/'+restore+'.json');
 assert.equal(k.build,c.build);assert.equal(c.reverse.database,restore);
-assert.equal(c.reverse.writerTransferred,false);assert.equal(k.writerTransferred,false);
-const inputs=[legacy+'/shop.sqlite','gate47/'+restore+'/integration-lab/fashion/work/bridge/shop.sqlite'];
+if(c.reverse.writerTransferred){
+ assert(c.reverse.sameSource&&c.nextDeniedAfterReturn&&c.reverse.failedImportStayedFrozen);
+ assert.equal(c.nextFence.scope,restore);assert.equal(c.sourceFence.scope,restore);
+}else assert.equal(c.reverse.writerTransferred,false);
+assert.equal(k.writerTransferred,false);
+const inputs=[legacy+'/shop.sqlite','gate47/'+restore+(c.reverse.writerTransferred?'-checkout':'')+'/integration-lab/fashion/work/bridge/shop.sqlite'];
 const result={build:k.build,fixture:digest(JSON.stringify(inputs.map(n=>digest(readFileSync(path(n)))))),reports:[]};
 function reconcile(events,current){
  const lines=new Map(),seen=new Set();
@@ -42,6 +46,7 @@ function reconcile(events,current){
  for(const [key,line] of lines)if(!active.has(key))assert.equal(line.closing,0,'RETIRED');
  return [...lines].map(([key,line])=>({skuKey:digest(key),...line,retired:!active.has(key)}));
 }
+const owners=new Map();
 for(const [i,input] of inputs.entries()){
  const db=new DatabaseSync(path(input),{readOnly:true});
  try{
@@ -52,10 +57,33 @@ for(const [i,input] of inputs.entries()){
   assert.throws(()=>reconcile([...events,events[0]],variants),/DUPLICATE/);
   assert.throws(()=>reconcile(events,[{...variants[0],stock:variants[0].stock+1},...variants.slice(1)]),/STOCK/);
   assert.throws(()=>reconcile([...events.slice(0,-1),{...events.at(-1),delta:events.at(-1).delta+1}],variants),/LEDGER/);
-  const docs=db.prepare("SELECT id,items,total,coalesce(m.shipping_fee,0) fee,f.cod_received,f.refund_amount FROM orders o LEFT JOIN order_metadata m ON o.id=m.order_id LEFT JOIN order_financials f ON o.id=f.order_id").all();
+  const docs=db.prepare("SELECT id,items,total,coalesce(m.shipping_fee,0) fee,f.cod_received,f.refund_amount,f.cogs,f.expense FROM orders o LEFT JOIN order_metadata m ON o.id=m.order_id LEFT JOIN order_financials f ON o.id=f.order_id").all();
   assert.equal(docs.length,i?c.reverse.orders:k.initial.length);
+  const owner=i?'NEXT':'FASHION';
+  const totals={codRecorded:0,refunds:0,deliveryFees:0,unknown:0,cogs:null,expenses:null,profit:null,saasIncluded:false};
+  const entries=[];
   const keys=new Set(variants.map(x=>x.product+'/'+x.variant));
   for(const d of docs){
+   assert(!owners.has(d.id),'Overlapping sources');
+   owners.set(d.id,owner);
+   const original=i?c.staged.rows.find(([kind,key])=>kind==='order'&&key===d.id)?.[2]:k.final.find(o=>o.id===d.id);
+   assert(original);
+   if(i){
+    assert.equal(Number(original.captured),d.cod_received??0);
+    assert.equal(Number(original.refunded),d.refund_amount??0);
+   }else{
+    assert.equal(original.owner,owner);
+    assert.equal(original.collected,d.cod_received??0);
+   }
+   if(original.settlement==='UNKNOWN'){
+    assert.equal(d.cod_received,null);assert.equal(d.refund_amount,null);
+    totals.unknown++;
+   }
+   assert.equal(d.cogs,null);assert.equal(d.expense,null);
+   totals.codRecorded+=d.cod_received??0;
+   totals.refunds+=d.refund_amount??0;
+   if(d.cod_received)totals.deliveryFees+=d.fee;
+   entries.push({origin:owner,idHash:digest(d.id),recorded:d.cod_received,refunded:d.refund_amount,settlement:original.settlement??original.status});
    const items=JSON.parse(d.items);
    assert(items.length);
    for(const x of items)assert(keys.has(x.productId+'/'+x.variantId));
@@ -67,7 +95,10 @@ for(const [i,input] of inputs.entries()){
     assert.equal(d.fee,c.reverse.deliveryFee);
    }
   }
-  result.reports.push({source:i?'REVERSE':'HISTORY',events:events.length,variants:variants.length,documents:docs.length,lines});
+  assert.equal(totals.codRecorded,i?c.reverse.cod:k.totals.cod);
+  assert.equal(totals.refunds,i?c.reverse.refunded:k.totals.refunds);
+  assert.equal(totals.unknown,i?0:1);
+  result.reports.push({source:i?'REVERSE':'HISTORY',events:events.length,variants:variants.length,documents:docs.length,lines,entries,totals});
  }finally{db.close()}
 }
 const {initial,available}=c.browser;

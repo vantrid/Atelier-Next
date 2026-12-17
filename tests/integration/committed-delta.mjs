@@ -43,6 +43,9 @@ try {
  const database=new URL(target).pathname.slice(1);
  assert.match(database,/^atelier_restore_[a-f0-9]{12}$/);
  mark('database',database);
+ const p=snapshot.items[0],v=p.variants[0];
+ const {prepareSource}=await import('./checkout-browser.mjs');
+ const source=await prepareSource({lab,database,p,v,mark});
  await migrate(target);
  db=new Client({...conn,database});
  await db.connect();
@@ -65,7 +68,6 @@ try {
  assert.equal(initial.products,'0');
  const actors=await q('SELECT id,name,role,email,grants FROM shop_users');
  const owner=actors.find(x=>x.role==='OWNER'),buyer=actors.find(x=>x.role==='CUSTOMER');
- const p=snapshot.items[0],v=p.variants[0];
  const cat=await first("INSERT INTO categories(tenant_id,name,slug) VALUES(current_tenant(),$1,'fixture') RETURNING id",[p.category]);
  const item=await first("INSERT INTO products(tenant_id,category_id,name,description,sku,price,stock,status) VALUES(current_tenant(),$1,$2,$3,$4,$5,$6,'PUBLISHED') RETURNING id",[cat.id,p.name,p.description,p.sku,p.price,v.stock]);
  const variantId=(await first('SELECT id FROM variants WHERE product_id=$1',[item.id])).id;
@@ -123,11 +125,41 @@ try {
  if(process.argv.includes('--browser')){
   await q('COMMIT');
   const {runCheckout}=await import('./checkout-browser.mjs');
-  order=await runCheckout({lab,database,conn:{...conn,user:'atelier_app',password:cfg.runtime},tenant:shop.id,
+  order=await runCheckout({lab,database,source,conn:{...conn,user:'atelier_app',password:cfg.runtime},tenant:shop.id,
     buyer:buyer.id,variantId,p,v,actions:{saveAddress,updateCart,createQuote,checkout,recoverOrder},mark,finish});
  }else{
   order=await create();await q('COMMIT');await finish(order);
  }
+ await q('COMMIT');
+ if(process.argv.includes('--quota')){
+  const {race}=await import('./quota-race.mjs');
+  mark('mockQuota',await race({conn:{...conn,user:'atelier_app',password:cfg.runtime},tenant:shop.id,database,actor:owner.id,app}));
+ }
+ // Terminal fence on this disposable database only. Drain concurrent writes
+ // before taking the reverse delta, including writes via security definers.
+ const admin=new Client({...conn,database});
+ await admin.connect();
+ try{
+  assert.equal((await admin.query('SELECT current_database() d')).rows[0].d,database);
+  assert.equal(realpathSync((await admin.query('SHOW data_directory')).rows[0].data_directory),resolve(lab,'next/.atelier/bridge/pgdata'));
+  await admin.query("BEGIN; SET LOCAL lock_timeout='5s'");
+  const {rows:tables}=await admin.query("SELECT quote_ident(tablename) t FROM pg_tables WHERE schemaname='public' ORDER BY tablename");
+  assert(tables.length>50);
+  await admin.query('LOCK TABLE '+tables.map(x=>'public.'+x.t).join(',')+' IN ACCESS EXCLUSIVE MODE');
+  await admin.query(`CREATE FUNCTION public.stop_drill_writes() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN RAISE EXCEPTION 'NEXT_FROZEN'; END $$`);
+  for(const {t} of tables)await admin.query('CREATE TRIGGER stop_drill BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON public.'+t+
+    ' FOR EACH STATEMENT EXECUTE FUNCTION public.stop_drill_writes()');
+  await admin.query('COMMIT');
+  mark('nextFence',{tables:tables.length,scope:database});
+ }finally{await admin.end()}
+ async function denyNext(){
+  await restart();
+  await assert.rejects(q('UPDATE variants SET price=price WHERE id=$1',[variantId]),/NEXT_FROZEN/);
+  await q('ROLLBACK');
+ }
+ await denyNext();
+ await restart();
  const orders=await q(`SELECT o.id,o.status,o.subtotal,o.delivery_fee,o.total,o.placed_at,o.delivered_at,p.captured,p.refunded,
   p.reconciliation_ref,s.status AS shipment,s.tracking
   FROM orders o JOIN order_payments p ON p.tenant_id=o.tenant_id AND p.order_id=o.id
@@ -183,13 +215,11 @@ try {
  }
  stage.close();
  mark('staged',{rows,inserted:4,replayed:0,conflictingBatch:'rejected',appliedToFashion:false});
- if(process.argv.includes('--quota')){
-  const {race}=await import('./quota-race.mjs');
-  mark('mockQuota',await race({conn:{...conn,user:'atelier_app',password:cfg.runtime},tenant:shop.id,database,actor:owner.id,app}));
- }
  if(process.argv.includes('--apply-copy')){
   const {restoreCopy}=await import('./restore-fashion.mjs');
-  results.reverse=await restoreCopy({lab,database,orders,refunds,returns,receipts,moves,stock,p,v,variantId,supplierId:vendor.id});
+  results.reverse=await restoreCopy({lab,database,source,orders,refunds,returns,receipts,moves,stock,p,v,variantId,supplierId:vendor.id});
+  await denyNext();
+  mark('nextDeniedAfterReturn',true);
   results.staged.appliedToFashion=true;
  }
  writeFileSync(resolve(lab,database+'.json'),JSON.stringify(results,null,2));

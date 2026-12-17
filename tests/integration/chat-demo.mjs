@@ -6,14 +6,18 @@ import {once} from 'node:events';
 import {createServer} from 'node:net';
 import assert from 'node:assert/strict';
 import environment from '../../scripts/integration/environment.mjs';
+import {verifyBuild} from './build-proof.mjs';
 
 const root=resolve(import.meta.dirname,'../../.atelier/integration-lab');
+const show=process.argv.includes('--show');
+if(show&&!process.stdin.isTTY)throw Error('Cần cửa sổ PowerShell tương tác.');
 const cwd=join(root,'m2'),lab=join(cwd,'.atelier/integration-lab');
 for(const directory of [root,lab]){
  assert.equal(realpathSync(directory),directory);
  assert.equal(JSON.parse(readFileSync(join(directory,'session.json'))).running,false);
 }
 const storage=join(lab,'next/.atelier/bridge');
+verifyBuild(lab);
 assert.equal(realpathSync(storage),storage);
 assert(existsSync(join(storage,'pgdata/PG_VERSION'))&&!existsSync(join(storage,'pgdata/postmaster.pid')));
 const probe=createServer();
@@ -24,16 +28,18 @@ const {startLocalDb}=await import(pathToFileURL(join(lab,'next/scripts/local-db.
 const cluster=await startLocalDb(storage,55480,{includeHomeware:true});
 try{
  const cases={
+  state:['state.mjs'],
   controls:['control-race.mjs'],
   checkout:['committed-delta.mjs','--apply-copy','--browser','--quota'],
   chat:['rehearsal.mjs','--fashion-chat'],
   business:['rehearsal.mjs','business','--portal'],
-  professional:['rehearsal.mjs','professional','--portal']
+  professional:['rehearsal.mjs','professional','--portal'],
+  retention:['rehearsal.mjs','business']
  };
- const which=process.argv.includes('--controls')?'controls':process.argv.includes('--checkout')?'checkout':process.argv.includes('--portal')?
+ const which=process.argv.includes('--state')?'state':process.argv.includes('--controls')?'controls':process.argv.includes('--checkout')?'checkout':process.argv.includes('--portal')?
   (process.argv.includes('--professional')?'professional':'business'):'chat';
  for(const [script,...args] of process.argv.includes('--suite')?Object.values(cases):[cases[which]]){
-  const child=spawn(process.execPath,[join(import.meta.dirname,script),...args],{stdio:'inherit',windowsHide:true,cwd,env:environment()});
+  const child=spawn(process.execPath,[join(import.meta.dirname,script),...args,...(show?['--show']:[])],{stdio:'inherit',windowsHide:!show,cwd,env:environment()});
   const [code]=await once(child,'exit');
   if(code!==0){process.exitCode=1;break}
  }

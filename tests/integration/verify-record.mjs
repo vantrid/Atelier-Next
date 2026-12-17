@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
 import {resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
+import {verifyBuild} from './build-proof.mjs';
 const dir=realpathSync('.atelier/integration-lab');
 const manifest=JSON.parse(readFileSync('docs/completion/evidence/integration-lab.json'));
 const report=readFileSync('ATELIER_FASHION_INTEGRATION_ANALYSIS.md','utf8');
@@ -30,24 +31,34 @@ const rows=chapter.split(/\r?\n/).filter(l=>/^\| (T|DM|SEC|IT)\d\d /.test(l)).ma
 assert.equal(new Set(rows.map(r=>r[0])).size,140);
 assert.equal(rows.length,140);
 const original=report.split('## Chương 29.')[1].split('## Chương 30.')[0].split(/\r?\n/);
+const lines=report.split(/\r?\n/);
 for(const [prefix,total] of Object.entries({T:71,IT:32,DM:22,SEC:15})){
  const map=manifest.reports[prefix],counts={};
  assert.equal(Object.keys(map).length,total);
  for(let i=1;i<=total;i++){
   const id=prefix+String(i).padStart(2,'0'),row=rows.find(x=>x[0]===id);
   assert(row,id);
+  assert.equal(row.length,9,id);
+  assert(row[5]&&row[8],id);
   assert.equal(row[4],map[id],id);
   assert.equal(row[3],manifest.history.at(-1).reports[prefix][id],id);
   if(prefix==='T')assert(original.some(l=>l.startsWith('| '+id+' | '+row[2]+' | ')),id);
+  else assert.equal(row[1],lines.find(l=>l.startsWith('| '+id+' | ')).slice(2,-2).split(' | ').slice(1).join(' • '),id);
   counts[map[id]]=(counts[map[id]]??0)+1;
  }
  assert.deepEqual(counts,manifest.counts[prefix]);
 }
 for(const base of ['', 'm2/.atelier/integration-lab/']){
- const {files,sum}=JSON.parse(read(base+'build.json'));
- assert.equal(sum,sha(JSON.stringify(Object.entries(files).sort())));
- assert.equal(sum,manifest.build);
- for(const [path,digest] of Object.entries(files))assert.equal(sha(read(base+path)),digest,path);
+ const {files,sum}=verifyBuild(resolve(dir,base),Boolean(base));
+ assert.equal(sum,base?manifest.build:manifest.history.at(-1).build);
+ assert.equal(files,manifest.manifests[base+'build.json'].files);
  assert.equal(JSON.parse(read(base+'session.json')).running,false);
+}
+for(const key of manifest.suite.cases)assert(manifest.currentEvidence[key],key);
+for(const [path,entry] of Object.entries(manifest.regression)){
+ assert(manifest.sha256[path],path);
+ assert.equal(entry.failed,0);
+ const log=read(path).toString('utf16le');
+ assert(log.includes(entry.passed+' passed')||log.includes('pass '+entry.passed),path);
 }
 console.log(JSON.stringify({records:rows.length,checksums:Object.keys(manifest.sha256).length,counts:manifest.counts}));

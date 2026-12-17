@@ -1,10 +1,10 @@
 // The accepted subset is one synthetic COD sale plus one cancellation and one received return.
 // Never run on a live shop. No database path, URL or arbitrary rows accepted from the CLI.
 import assert from 'node:assert/strict';
-import {DatabaseSync,backup} from 'node:sqlite';
+import {DatabaseSync} from 'node:sqlite';
 import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {mkdirSync,cpSync,realpathSync} from 'node:fs';
+import {realpathSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -18,20 +18,9 @@ export async function restoreCopy(delta){
  assert.equal(realpathSync(root),root);
  assert.equal(realpathSync(lab),resolve(root,'../m2/.atelier/integration-lab'));
  assert.match(database,/^atelier_restore_[a-f0-9]{12}$/);
- const cold=join(root,'cold/fashion/work/bridge/shop.sqlite');
- assert.equal(realpathSync(cold),cold);
- const directory=join(root,database);
- mkdirSync(directory);
- const cwd=join(directory,'integration-lab/fashion');
- mkdirSync(join(cwd,'work/bridge'),{recursive:true});
- const file=join(cwd,'work/bridge/shop.sqlite');
- // Include committed pages still in WAL. A bare file copy can restore a stale ownership epoch.
- const origin=new DatabaseSync(cold,{readOnly:true});
- try{
-  assert.equal(origin.prepare('SELECT locked FROM lab_writer').get().locked,0);
-  await backup(origin,file);
- }finally{origin.close()}
- for(const part of ['dist','public'])cpSync(join(lab,'fashion',part),join(cwd,part),{recursive:true,errorOnExist:true,force:false});
+ const {file,cwd}=delta.source;
+ assert.equal(realpathSync(cwd),join(root,database+'-checkout','integration-lab/fashion'));
+ assert.equal(realpathSync(file),join(cwd,'work/bridge/shop.sqlite'));
  const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
  const key=hash({database,orders,refunds,returns,receipts,moves,stock,variantId,supplierId,product:p.id,variant:v.id});
  const paid=orders.find(o=>o.status==='COMPLETED'),cancel=orders.find(o=>o.status==='CANCELLED');
@@ -78,6 +67,7 @@ export async function restoreCopy(delta){
  }
  function apply(digest){
   db.function('lab_applying',()=>0);
+  db.function('lab_reverse_scope',()=>database);
   db.exec('BEGIN IMMEDIATE');
   try{
    assert.equal(one('SELECT locked FROM lab_writer').locked,0);
@@ -85,9 +75,12 @@ export async function restoreCopy(delta){
    db.exec('CREATE TABLE IF NOT EXISTS lab_reverse(id TEXT PRIMARY KEY, digest TEXT NOT NULL, payload TEXT NOT NULL) STRICT');
    const known=one('SELECT * FROM lab_reverse WHERE id=?',database);
    if(known){
+    assert.equal(one("SELECT state FROM lab_transfer WHERE scope=?",database).state,'RETURNED');
     if(known.digest!==digest)throw Error('CONFLICT');
     verify();db.exec('COMMIT');return 0;
    }
+   // Other connections see FROZEN until every document and balance verifies.
+   assert.equal(run("UPDATE lab_transfer SET state='RETURNED' WHERE scope=? AND state='FROZEN'",database).changes,1);
    assert.equal(balance(),v.stock);
    assert.equal(one('SELECT price FROM products WHERE id=?',p.id).price,p.price);
    const actor=one("SELECT id FROM users WHERE role='owner'").id;
@@ -128,6 +121,14 @@ export async function restoreCopy(delta){
  }
 
  try{
+  const expectedStock=stock.on_hand;
+  try{
+   stock.on_hand++;
+   assert.throws(()=>apply(key),{code:'ERR_ASSERTION'});
+  }finally{stock.on_hand=expectedStock}
+  assert.equal(one('SELECT state FROM lab_transfer').state,'FROZEN');
+  assert.equal(one('SELECT count(*) n FROM orders').n,0);
+  assert.throws(()=>db.exec('UPDATE products SET price=price'),/Commerce frozen/);
   assert.equal(apply(key),1);
   db.close();db=new DatabaseSync(file);
   assert.equal(apply(key),0);
@@ -168,5 +169,5 @@ export async function restoreCopy(delta){
  return {database,fixtureOnly:true,orders:orders.length,paid:paid.id,receipt:receipt.id,refund:refund.id,returned:returned.id,
   opening:v.stock,ending:stock.on_hand,cod:Number(paid.captured),refunded:Number(paid.refunded),deliveryFee:paid.delivery_fee,
   replayInserted:0,conflictRejected:true,openOrderBlocked:true,lateReturnBlocked:true,independentServer:true,
-  file:database+'/integration-lab/fashion/work/bridge/shop.sqlite',writerTransferred:false};
+  file:database+'-checkout/integration-lab/fashion/work/bridge/shop.sqlite',sameSource:true,failedImportStayedFrozen:true,writerTransferred:true};
 }

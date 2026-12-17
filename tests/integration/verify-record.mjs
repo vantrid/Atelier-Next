@@ -94,6 +94,14 @@ if(manifest.chapter===50){
   assert.equal(x.browser.recovered,1);
   assert.equal(x.myOrders.wrongGuest,403);
   assert.equal(x.myOrders.unknownOrder,404);
+  assert.deepEqual(x.staffAccess,{
+   order:x.browser.order,at:'CONFIRMED',grantRemoved:403,sessionRevoked:401,writeDenied:401,packer:200,
+   permissions:{
+    INVENTORY:{inventory:200,threads:403,order:403,finance:403,confirm:403},
+    HANDOFF:{inventory:403,threads:200,order:403,finance:403,confirm:403},
+    ORDERS:{inventory:403,threads:403,order:200,finance:403}
+   }
+  });
   assert.equal(x.shippingHistory.order,x.browser.order);
   assert.deepEqual(x.shippingHistory.events.map(e=>e.status),['HANDED_OVER','IN_TRANSIT','DELIVERED','COMPLETED']);
   assert.deepEqual(x.myOrders.views.map(v=>v.status),['NEW',...x.staffSale.guestSaw,...x.shippingHistory.events.map(e=>e.status)]);
@@ -107,6 +115,14 @@ if(manifest.chapter===50){
  assert.equal(proof('X').database,c.database);
  for(const key of manifest.suite.cases)assert.equal(proof(key).build,manifest.build);
  assert.equal(manifest.suite.build,manifest.build);
+ for(const key of manifest.tracking.cases)assert.equal(proof(key).build,manifest.build);
+ for(const key of ['IT05','IT14'])assert.equal(manifest.reports.IT[key],'PASS FIXTURE');
+ for(const [k,p] of Object.entries(manifest.currentEvidence))
+  assert(chapter.includes('| '+k+' | '+p+' | '+manifest.sha256[p]+' |'),k);
+ const runs=proof('L').checks.filter(x=>x.check.startsWith('adapter.'));
+ assert.equal(runs.length,6);
+ for(const {detail} of runs)assert.equal(detail.errors,0);
+ assert.equal(proof('L').checks.find(x=>x.check==='queue+resources').detail.queue.pending,0);
  assert(c.nextDeniedAfterReturn&&c.reverse.independentServer&&c.reverse.sameSource&&c.reverse.failedImportStayedFrozen);
  assert.equal(c.staffSale.order,c.browser.order);
  assert.deepEqual(c.orderHistory.events.map(r=>r.status),c.staffSale.guestSaw);

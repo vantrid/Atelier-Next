@@ -36,22 +36,28 @@ export async function pack({browser,lab,folder,order,staff,conn,database,observe
  }
  const staffPage=await browser.newPage();
  const roles=[];
+ // Use the actual same-origin browser cookie jar and Chromium's loopback host resolver.
+ const call=(page,path,method='GET',body)=>page.evaluate(async({path,method,body})=>{
+  const response=await fetch('/api/'+path,{method,headers:{'content-type':'application/json'},
+   body:JSON.stringify(body),redirect:'error'});
+  return {status:response.status,text:await response.text()};
+ },{path,method,body});
  async function login({email,password}){
   const page=await browser.newPage();
   roles.push(page);
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   await page.goto(origin+'/login');
-  const response=await page.request.post(origin+'/api/auth/login',{headers:{origin},data:{email,password}});
-  assert(response.ok(),'Fixture role login '+response.status());
+  const response=await call(page,'auth/login','POST',{email,password});
+  assert.equal(response.status,201,'Fixture role login');
   return page;
  }
  const access=async(page,path,data)=>{
-  const response=await page.request.fetch(origin+'/api/commerce/manage/'+path,{method:data?'POST':'GET',headers:{origin},data});
-  if(!response.ok()){
-   const error=await response.text();
+  const response=await call(page,'commerce/manage/'+path,data?'POST':'GET',data);
+  if(response.status>=400){
+   const error=response.text;
    for(const text of [order.id,order.number,'0900000000','Địa chỉ giao','FIXTURE001'])assert(!error.includes(text));
   }
-  return response.status();
+  return response.status;
  };
  try{
   await run(next,['apps/api/dist/main.js'],{ATELIER_DATABASE_URL:'postgresql://atelier_app:'+encodeURIComponent(conn.password)+'@127.0.0.1:55480/'+database},api,'/health');
@@ -93,9 +99,9 @@ export async function pack({browser,lab,folder,order,staff,conn,database,observe
    permissions[role]=row;
   }
   const change=async(member,active,grants)=>{
-   const response=await owner.request.patch(origin+'/api/shop/staff/'+member.id,{headers:{origin},data:{active,grants}});
-   assert.equal(response.status(),200);
-   const result=await response.json();
+   const response=await call(owner,'shop/staff/'+member.id,'PATCH',{active,grants});
+   assert.equal(response.status,200);
+   const result=JSON.parse(response.text);
    assert.equal(result.active,active);assert.deepEqual(result.grants,grants);
   };
   const steps=[];

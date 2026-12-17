@@ -35,6 +35,24 @@ export async function pack({browser,lab,folder,order,staff,conn,database,observe
   throw Error('Not ready '+path);
  }
  const staffPage=await browser.newPage();
+ const roles=[];
+ async function login({email,password}){
+  const page=await browser.newPage();
+  roles.push(page);
+  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  await page.goto(origin+'/login');
+  const response=await page.request.post(origin+'/api/auth/login',{headers:{origin},data:{email,password}});
+  assert(response.ok(),'Fixture role login '+response.status());
+  return page;
+ }
+ const access=async(page,path,data)=>{
+  const response=await page.request.fetch(origin+'/api/commerce/manage/'+path,{method:data?'POST':'GET',headers:{origin},data});
+  if(!response.ok()){
+   const error=await response.text();
+   for(const text of [order.id,order.number,'0900000000','Địa chỉ giao','FIXTURE001'])assert(!error.includes(text));
+  }
+  return response.status();
+ };
  try{
   await run(next,['apps/api/dist/main.js'],{ATELIER_DATABASE_URL:'postgresql://atelier_app:'+encodeURIComponent(conn.password)+'@127.0.0.1:55480/'+database},api,'/health');
   await run(join(next,'apps/web'),[join(next,'node_modules/next/dist/bin/next'),'start','-H','127.0.0.1','-p',String(web)],{},web,'/healthz');
@@ -58,6 +76,28 @@ export async function pack({browser,lab,folder,order,staff,conn,database,observe
   const attempt=action=>staffPage.evaluate(async({id,action})=>(await fetch('/api/commerce/manage/orders/'+id+'/action',{
    method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action})})).status,{id:order.id,action});
   assert.equal(await attempt('PACK'),409);
+  const stock=await login(staff.INVENTORY),support=await login(staff.HANDOFF),owner=await login(staff.owner);
+  const permissions={};
+  const path='orders/'+order.id;
+  for(const [role,page,allow] of [['INVENTORY',stock,'inventory'],['HANDOFF',support,'threads'],['ORDERS',staffPage,path]]){
+   const row={};
+   for(const target of ['inventory','threads',path,'finance']){
+    const code=await access(page,target);
+    assert.equal(code,target===allow?200:403,role+' '+target);
+    row[target===path?'order':target]=code;
+   }
+   if(role!=='ORDERS'){
+    row.confirm=await access(page,path+'/action',{action:'CONFIRM'});
+    assert.equal(row.confirm,403);
+   }
+   permissions[role]=row;
+  }
+  const change=async(member,active,grants)=>{
+   const response=await owner.request.patch(origin+'/api/shop/staff/'+member.id,{headers:{origin},data:{active,grants}});
+   assert.equal(response.status(),200);
+   const result=await response.json();
+   assert.equal(result.active,active);assert.deepEqual(result.grants,grants);
+  };
   const steps=[];
   for(const [label,text,state] of [['Xác nhận đơn','Đã xác nhận','CONFIRMED'],['Bắt đầu chuẩn bị','Đang chuẩn bị','PREPARING'],['Xác nhận đóng gói','Đã đóng gói','PACKED']]){
    await staffPage.getByRole('button',{name:label,exact:true}).click();
@@ -66,12 +106,22 @@ export async function pack({browser,lab,folder,order,staff,conn,database,observe
    const result=await observe();
    assert.equal(result.length,1);assert.equal(result[0].id,order.id);assert.equal(result[0].status,state);
    steps.push(state);
+   if(state==='CONFIRMED'){
+    await change(staff.INVENTORY,true,[]);
+    assert.equal(await access(stock,'inventory'),403);
+    await change(staff.HANDOFF,false,[]);
+    assert.equal(await access(support,'threads'),401);
+    assert.equal(await access(support,path+'/action',{action:'PREPARE'}),401);
+    assert.equal(await access(staffPage,path),200);
+    mark('staffAccess',{order:order.id,permissions,at:state,grantRemoved:403,sessionRevoked:401,writeDenied:401,packer:200});
+   }
   }
   assert.equal(await attempt('TRANSIT'),403);
   await staffPage.screenshot({path:join(folder,'staff-sale.png')});
   await pause(staffPage,'Nhân viên đã xác nhận, chuẩn bị và đóng gói đúng đơn khách vừa đặt trên Fashion.');
   mark('staffSale',{order:order.id,login:true,wrongStep:409,shippingDenied:403,guestSaw:steps});
  }finally{
+  for(const page of roles)await page.close();
   await staffPage.close();
   for(const [child,finished] of children.reverse()){if(child.exitCode===null)child.kill();await finished}
  }

@@ -59,9 +59,17 @@ try {
   await q("INSERT INTO shop_themes(tenant_id) VALUES($1)",[shop.id]);
   const person=await first("INSERT INTO shop_users(tenant_id,role,name,email,password_hash,grants) VALUES($1,'STAFF','Nhân viên mẫu',$2,$3,'{ORDERS}') RETURNING id",[shop.id,staff.email,await hashPassword(staff.password)]);
   staff.id=person.id;
+  for(const grant of ['INVENTORY','HANDOFF']){
+   const email=grant.toLowerCase()+'@example.invalid',password=randomUUID();
+   const member=await first(`INSERT INTO shop_users(tenant_id,role,name,email,password_hash,grants)
+    VALUES($1,'STAFF',$2,$3,$4,$5) RETURNING id`,[shop.id,grant,email,await hashPassword(password),[grant]]);
+   staff[grant]={email,password,id:member.id};
+  }
+  staff.owner={email:'owner@example.invalid',password:randomUUID()};
+  staff.ownerHash=await hashPassword(staff.owner.password);
  }
  for(const role of ['OWNER','CUSTOMER']){
-  await q('INSERT INTO shop_users(tenant_id,role,name,email,password_hash) VALUES($1,$2,$2,$3,$4)',[shop.id,role,role.toLowerCase()+'@example.invalid',randomUUID()]);
+  await q('INSERT INTO shop_users(tenant_id,role,name,email,password_hash) VALUES($1,$2,$2,$3,$4)',[shop.id,role,role.toLowerCase()+'@example.invalid',role==='OWNER'&&staff.ownerHash||randomUUID()]);
  }
  const restart=async()=>{
   await db.end();

@@ -15,7 +15,7 @@ try{
  assert.equal(realpathSync((await rows('SHOW data_directory'))[0].data_directory),join(storage,'pgdata'));
  await rows('BEGIN READ ONLY');
  const migrations=await rows('SELECT name,sha256 FROM atelier_migrations ORDER BY name');
- assert.equal(migrations.length,27);
+ assert.equal(migrations.length,28);
  for(const {name,sha256} of migrations){
   assert.match(name,/^(integration\/)?\d{3}_[a-z0-9_]+\.sql$/);
   const sql=readFileSync(join(lab,'next/db',name.startsWith('integration/')?name:'migrations/'+name),'utf8');

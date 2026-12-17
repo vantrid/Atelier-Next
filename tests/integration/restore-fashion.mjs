@@ -11,6 +11,7 @@ import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import {createServer} from 'node:net';
 import environment from '../../scripts/integration/environment.mjs';
+import {project,verifyCluster} from './cluster-delta.mjs';
 
 export async function restoreCopy(delta){
  const {lab,database,orders,refunds,returns,receipts,moves,stock,p,v,variantId,supplierId}=delta;
@@ -22,7 +23,8 @@ export async function restoreCopy(delta){
  assert.equal(realpathSync(cwd),join(root,database+'-checkout','integration-lab/fashion'));
  assert.equal(realpathSync(file),join(cwd,'work/bridge/shop.sqlite'));
  const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
- const key=hash({database,orders,refunds,returns,receipts,moves,stock,variantId,supplierId,product:p.id,variant:v.id});
+ const extra=delta.extra;
+ const key=hash({database,orders,refunds,returns,receipts,moves,stock,variantId,supplierId,product:p.id,variant:v.id,extra});
  const paid=orders.find(o=>o.status==='COMPLETED'),cancel=orders.find(o=>o.status==='CANCELLED');
  const [receipt]=receipts,[refund]=refunds,[returned]=returns;
  assert.equal(orders.length,2);assert(paid&&cancel);
@@ -49,7 +51,8 @@ export async function restoreCopy(delta){
   if(one("SELECT 1 FROM order_returns WHERE status NOT IN ('received','rejected')"))throw Error('OPEN_RETURN');
  };
  function verify(){
-  history?.verify(db,paid,refund);
+  if(extra)verifyCluster(db,extra);
+  history?.verify(db,paid,refund,extra);
   ensureClosed();
   assert.equal(balance(),stock.on_hand);
   for(const o of orders){
@@ -83,11 +86,12 @@ export async function restoreCopy(delta){
    }
    // Other connections see FROZEN until every document and balance verifies.
    assert.equal(run("UPDATE lab_transfer SET state='RETURNED' WHERE scope=? AND state='FROZEN'",database).changes,1);
-   history?.resume(db);
+   history?.resume(db,extra?.events);
    ensureClosed();
    assert.equal(balance(),v.stock);
    assert.equal(one('SELECT price FROM products WHERE id=?',p.id).price,p.price);
    const actor=one("SELECT id FROM users WHERE role='owner'").id;
+   if(extra)project(db,extra,actor);
    run("INSERT INTO suppliers(id,name,created) VALUES(?,?,?)",supplierId,'Kho mẫu',iso(receipt.received_at));
    const lines=[{productId:p.id,variantId:v.id,quantity:receipt.accepted,unitCost:receipt.unit_cost}];
    run("INSERT INTO purchase_receipts(id,supplier_id,document_no,lines,status,created_by,created,confirmed_by,confirmed_at,confirm_key,payload_hash) VALUES(?,?,?,?,'confirmed',?,?,?,?,?,?)",
@@ -131,6 +135,13 @@ export async function restoreCopy(delta){
    assert.throws(()=>apply(key),{code:'ERR_ASSERTION'});
   }finally{stock.on_hand=expectedStock}
   assert.equal(one('SELECT state FROM lab_transfer').state,'FROZEN');
+  if(extra){
+   extra.balances[0].on_hand++;
+   try{assert.throws(()=>apply(key),{code:'ERR_ASSERTION'})}
+   finally{extra.balances[0].on_hand--}
+   assert.equal(one("SELECT state FROM lab_transfer").state,'FROZEN');
+   assert.equal(one("SELECT count(*) n FROM orders").n,8);
+  }
   assert.equal(one('SELECT count(*) n FROM orders').n,history?8:0);
   assert.throws(()=>db.exec('UPDATE products SET price=price'),/Commerce frozen/);
   assert.equal(apply(key),1);
@@ -166,11 +177,16 @@ export async function restoreCopy(delta){
   const product=catalog.find(x=>x.id===p.id);
   assert.equal(product.variants.find(x=>x.id===v.id).stock,stock.on_hand);
   assert.equal(product.price,p.price);
+  if(extra)for(const sku of extra.skus){
+   const linked=catalog.find(x=>x.id===sku.source);
+   assert.equal(linked.variants.find(v=>v.id===sku.external).stock,extra.balances.find(x=>x.id===sku.variantId).on_hand);
+   assert.equal(linked.price,sku.price);
+  }
   assert.equal((await fetch(base+'/shop')).status,200);
  }finally{if(proc.exitCode===null)proc.kill();await closed}
  db=new DatabaseSync(file);
  try{verify()}finally{db.close()}
- return {database,fixtureOnly:true,orders:orders.length,paid:paid.id,receipt:receipt.id,refund:refund.id,returned:returned.id,
+ return {database,fixtureOnly:true,orders:orders.length+(extra?.orders.length??0),paid:paid.id,receipt:receipt.id,refund:refund.id,returned:returned.id,
   opening:v.stock,ending:stock.on_hand,cod:Number(paid.captured),refunded:Number(paid.refunded),deliveryFee:paid.delivery_fee,
   replayInserted:0,conflictRejected:true,openOrderBlocked:true,lateReturnBlocked:true,independentServer:true,
   file:database+'-checkout/integration-lab/fashion/work/bridge/shop.sqlite',sameSource:true,failedImportStayedFrozen:true,writerTransferred:true};

@@ -154,6 +154,87 @@ if(manifest.chapter===50){
   assert(s.includes(added.join(', ')));
  }
 }
+if(manifest.chapter===51){
+ const proof=k=>JSON.parse(read(manifest.currentEvidence[k]));
+ assert.equal(manifest.history.at(-1).chapter,50);
+ assert.equal(proof('M').migrations.length,28);
+ assert.equal(proof('M').site.state,'READ_ONLY');
+ assert.deepEqual(proof('M').queue,[{state:'ACK',n:proof('M').site.watermark}]);
+ assert(proof('M').scopes.every(x=>x.authority==='FASHION'));
+ assert.equal(proof('O').blocked.length,12);
+ for(const [k,p] of Object.entries(manifest.currentEvidence))
+  assert(chapter.includes('| '+k+' | '+p+' | '+manifest.sha256[p]+' |'),k);
+ for(const [key,plan] of [['C','business'],['P','professional']]){
+  const x=proof(key);
+  assert.equal(x.agentScope.plan,plan);
+  assert.equal(x.agentScope.persistent,false);
+  assert.equal(x.combined.agents.length,8);
+  assert.equal(x.combined.order,x.browser.order);
+  assert.equal(x.browser.order,x.staffSale.order);
+  assert.equal(x.myOrders.views.length,8);
+  assert.equal(x.browser.recovered,1);
+  assert.deepEqual(x.browser.reviewReasons,['QUOTE_CHANGED','QUOTE_EXPIRED']);
+  assert.equal(x.portal.runs.find(r=>r.kind==='MARKETING').state,key==='P'?'WAITING_APPROVAL':'DENIED_PLAN');
+  assert(x.fashionChat.followUpWithoutBot&&x.inbox.complete&&x.portal.complete);
+  assert.equal(x.streamRecovery.sameKeyRuns,1);
+  assert.equal(x.mockQuota.usageRows,1);
+  assert.equal(Number(x.quota.cost),0);
+  assert.equal(x.purchase.skus,4);
+  assert.equal(x.purchase.receipts,1);
+  assert.equal(x.baskets.customers,2);
+  assert.equal(x.baskets.replay,409);
+  assert.deepEqual(x.baskets.over40,[422,422]);
+  assert(x.chatCart.reopened&&x.chatCart.separate&&x.chatCart.committed);
+  assert.equal(x.quoteBoundary.mapped,40);
+  assert.equal(x.quoteBoundary.replaced-x.quoteBoundary.old,1000);
+  assert.equal(x.quoteBoundary.stale,'QUOTE_CHANGED');
+  assert.deepEqual(new Set(x.baskets.orders),new Set(x.delta.orders.map(o=>o.id)));
+  assert.equal(x.delta.lines,4);
+  assert.equal(x.delta.refunds,2);
+  assert(x.delta.balances.every(b=>b.reserved===0));
+  assert.equal(x.historyActions.events.length,7);
+  assert.equal(x.settlement.conflictingAfterReopen,'CONFLICT');
+  assert(x.settlement.unsettledBlocked&&x.settlement.badSignerRejected);
+  assert.deepEqual(x.drain,{epoch:3,blocked:true,missingDenied:true,oldDenied:true,lateDenied:true});
+  assert.equal(x.reverse.orders,4);
+  assert(x.reverse.independentServer&&x.reverse.writerTransferred&&x.nextDeniedAfterReturn);
+  assert(x.reverse.sameSource&&x.reverse.failedImportStayedFrozen&&x.unified.sameFile);
+  assert.equal(x.reverse.replayInserted,0);
+  assert.equal(x.unified.orders,12);
+  const [j]=proof('J'+key).reports;
+  assert.equal(proof('X'+key).database,x.database);
+  assert.equal(j.documents,12);
+  assert.equal(j.totals.codRecorded,x.unified.cod);
+  assert.equal(j.totals.refunds,x.unified.refunded);
+  assert.equal(j.totals.prepaidNext,x.delta.prepaid);
+  assert.equal(j.totals.saasIncluded,false);
+  assert.equal(j.totals.profit,null);
+ }
+ assert.equal(proof('AI').tenants.length,2);
+ for(const t of proof('AI').tenants){
+  assert(t.publicReply&&t.publicContexts>0);
+  assert.equal(t.foreignSku,404);
+  assert.equal(t.blocked.tool_calls,0);
+  assert.equal(t.blocked.error_code,'ACTION_NOT_ALLOWED');
+ }
+ for(const key of ['L1','L2','L3']){
+  const checks=proof(key).checks;
+  const runs=checks.filter(x=>x.check.startsWith('adapter.'));
+  assert.equal(runs.length,6);
+  assert(runs.every(x=>x.detail.errors===0));
+  assert.equal(checks.find(x=>x.check==='queue+resources').detail.queue.pending,'0');
+ }
+ for(const k of ['M3','M4','D09'])assert.equal(manifest.gates[k],'BLOCKED');
+ assert.equal(manifest.reports.SEC.SEC15,'BLOCKED');
+ assert.equal(proof('E').currentAdvisoryFeed,false);
+ const pass=rows.filter(r=>r[4]==='PASS FIXTURE');
+ assert.deepEqual(pass.filter(r=>r[3]!==r[4]).map(r=>r[0]),manifest.newPass);
+ for(const s of [chapter,readFileSync('ATELIER_MASTER_REPORT.md','utf8').split('### Bàn giao tích hợp Fashion').at(-1)]){
+  assert(s.includes(pass.length+'/140 PASS FIXTURE'));
+  assert(s.includes(Object.keys(manifest.sha256).length+' SHA-256'));
+  assert(s.includes(manifest.newPass.join(', ')));
+ }
+}
 for(const [path,entry] of Object.entries(manifest.regression)){
  assert(manifest.sha256[path],path);
  assert.equal(entry.failed,0);

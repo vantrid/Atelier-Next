@@ -40,7 +40,7 @@ export async function measure({root,admin,control,settled,current,mark,database}
  for(const state of ['READ_ONLY','ACTIVE']){
   if(state==='ACTIVE'){await control('lock');await settled(state)}
   const dto={action:'sync',epoch:v().epoch,digest:v().digest};
-  const segments=['read','lock','writeAndView'];
+  const segments=['read','lock','write','audits','view','writeAndView','handler'];
   const timings=[];
   const sync=async()=>{
    const r=await admin.api('control',dto);
@@ -58,6 +58,32 @@ export async function measure({root,admin,control,settled,current,mark,database}
    result.p95Ms=Object.fromEntries(segments.map(k=>[k,stats(timings.map(t=>t[k]),1).p95]));
    mark('adapter.'+state,result);
    assert.equal(result.errors,0);
+   if(clients===10){
+    // Sample a separate burst to avoid adding observer traffic to the measured P95.
+    const observations=[];
+    let done=false;
+    const load=sample(sync,clients,4).finally(()=>{done=true});
+    try{
+     do{
+      const {rows}=await database.query(`SELECT wait_event_type AS kind,wait_event AS event,state,
+       cardinality(pg_blocking_pids(pid)) AS blockers,
+       extract(epoch FROM clock_timestamp()-xact_start)::float8*1000 AS elapsed,
+       CASE WHEN query LIKE '%pg_advisory%' THEN 'advisory'
+        WHEN query LIKE '%site_links%FOR UPDATE%' THEN 'row'
+        WHEN query LIKE '%integration_deliveries%' THEN 'queue'
+        WHEN query LIKE '%tenant_audit%' THEN 'audit' ELSE 'other' END AS phase
+       FROM pg_stat_activity WHERE datname=current_database() AND usename=current_user
+       AND pid<>pg_backend_pid() AND xact_start IS NOT NULL`);
+      observations.push(rows);
+      await new Promise(r=>setTimeout(r,8));
+     }while(!done);
+    }finally{assert.equal((await load).errors,0)}
+    const active=observations.flat(),waits=active.filter(x=>x.blockers);
+    mark('pg.'+state,{samples:observations.length,maxTransactions:Math.max(...observations.map(x=>x.length)),
+     blocked:waits.length,row:waits.filter(x=>x.phase==='row').length,advisory:waits.filter(x=>x.phase==='advisory').length,
+     waits:[...new Set(waits.map(x=>x.event))],maxAgeMs:Math.max(0,...active.map(x=>x.elapsed)),
+     maxBlockers:Math.max(0,...waits.map(x=>x.blockers))});
+   }
   }
  }
  }finally{

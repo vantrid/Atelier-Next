@@ -130,12 +130,24 @@ function seed(){
  assert.equal(balance(),v.stock-7);
  mark('settlement',{...scenarios,final:'FAILED',order:ids.unknown,unsettledBlocked:true,mutations:0});
  mark('historyOpening',{digest,documents:evidence.initial,available:balance(),sku:p.sku});
- function resume(connection){
+ function resume(connection,events){
   db=connection;
   assert(db.isTransaction);
   assert.equal(historyHash(db,scope,publicKey),digest);
   assert.equal(get("SELECT state FROM lab_transfer").state,'RETURNED');
   assert.equal(statements(db,publicKey,expected).read(),'FAILED');
+  if(events){
+   const prior=inventory().filter(r=>r.kind!=='unknown');
+   assert.equal(prior.length,events.length);
+   for(const row of prior){
+    const decision=events.find(e=>e.origin_id===row.id);
+    assert(decision&&decision.epoch===2&&decision.body.writer==='NEXT'&&decision.body.origin==='FASHION');
+    assert.equal(decision.body.prior,row.status);
+    assert.equal(decision.action,row.kind==='held'?'CANCEL':'COMPLETE');
+    assert.equal(decision.body.codDelta,decision.body.recorded-row.collected);
+    assert.equal(decision.body.stockDelta,['held','shipping'].includes(row.kind)?1:0);
+   }
+  }
   const hold=ids.held;
  order(hold,'cancelled');
  assert.throws(()=>order(hold,'cancelled'),e=>e.code===409);
@@ -188,11 +200,11 @@ function seed(){
   run("UPDATE lab_origin SET settlement='COD_RECORDED' WHERE settlement='OPEN' AND EXISTS(SELECT 1 FROM order_financials f WHERE f.order_id=lab_origin.order_id AND f.cod_received=?)",p.price);
   assert.equal(inventory().filter(x=>x.settlement==='OPEN').length,0);
  }
- function verify(connection,paid,refund){
+ function verify(connection,paid,refund,extra){
   db=connection;
   const docs=inventory();
   assert.equal(docs.length,8);
-  assert.equal(get('SELECT count(*) n FROM orders').n,10);
+  assert.equal(get('SELECT count(*) n FROM orders').n,10+(extra?.orders.length??0));
   assert.equal(get('SELECT count(*) n FROM lab_delta').n,2);
   assert.equal(balance(),v.stock-5);
   for(const row of docs){
@@ -204,10 +216,18 @@ function seed(){
      ['shipping','return_requested'].includes(row.kind)?p.price:0);
   }
   const totals=get('SELECT sum(cod_received) cod,sum(refund_amount) refunded FROM order_financials');
-  assert.equal(totals.cod,5*p.price+Number(paid.captured));
-  assert.equal(totals.refunded,2*p.price+Number(refund.amount));
-  mark('unified',{orders:10,legacy:docs,legacyOpening:v.stock,legacyClosing:balance(),...totals,prepaid:p.price,
-   via:'FASHION after Next freeze inside reverse commit',sameFile:true,unknownReplay:0});
+  assert.equal(totals.cod,5*p.price+Number(paid.captured)+(extra?.cod??0));
+  assert.equal(totals.refunded,2*p.price+Number(refund.amount)+(extra?.refunded??0));
+  if(extra){
+   assert.equal(extra.events.length,7);
+   for(const {body} of extra.events){
+    const r=docs.find(d=>d.id===body.id);
+    assert.equal(r.kind,body.kind);assert.equal(r.status,body.status);assert.equal(r.collected,body.recorded);
+    assert.equal(get('SELECT refund_amount a FROM order_financials WHERE order_id=?',r.id)?.a??0,body.refund);
+   }
+  }
+  mark('unified',{orders:10+(extra?.orders.length??0),legacy:docs,legacyOpening:v.stock,legacyClosing:balance(),...totals,prepaid:p.price+(extra?.prepaid??0),
+   via:extra?'NEXT decisions, FASHION projection after freeze':'FASHION after Next freeze inside reverse commit',sameFile:true,unknownReplay:0});
  }
- return {digest,publicKey,resume,verify};
+ return {digest,publicKey,resume,verify,opening:inventory(),price:p.price,product:p.id};
 }

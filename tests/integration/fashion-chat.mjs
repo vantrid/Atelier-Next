@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import {visible,pause} from './walkthrough.mjs';
 import {messageInput} from '@atelier/contracts';
 
-export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,item,variantId,id,sandbox,app,mark}){
+export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,item,variantId,id,sandbox,app,mark,chatCart}){
  assert.equal(realpathSync(lab),resolve(import.meta.dirname,'../../.atelier/integration-lab/m2/.atelier/integration-lab'));
  assert.equal(process.env.ATELIER_AI_EGRESS,'disabled');
  assert.equal((await first('SELECT current_tenant() id')).id,id);
@@ -65,6 +65,11 @@ export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,it
  adapter.use('/api',async(req,res)=>{
   const path=req.path;
   try{
+   if(chatCart&&thread&&path==='/sales/conversations/'+thread.id+'/cart'&&['GET','PUT'].includes(req.method)){
+    const input=req.method==='GET'?{action:'read'}:{action:'save',revision:req.body.revision,items:req.body.items};
+    const cart=await chatCart({...input,lane:'CHAT'});
+    return res.json({...cart,valid:true,errors:[]});
+   }
    if(req.method==='GET'){
     if(path==='/health')return res.json({shopId:id,shopName:snapshot.brand,aiConfigured:true,setupRequired:false});
     if(path==='/me')return res.json(null);
@@ -155,6 +160,21 @@ export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,it
   await tile.locator('select').selectOption(v.id);
   await tile.getByRole('button',{name:'Thêm vào giỏ'}).click();
   await expect(page.locator('.sales-dialog')).toContainText('Giỏ hàng (1)');
+  if(chatCart){
+   const panel=page.locator('.sales-dialog details').filter({hasText:'Cập nhật giỏ cho tư vấn'});
+   if(!(await panel.evaluate(x=>x.open)))await panel.locator('summary').click();
+   const sync=async(method,label)=>{
+    const response=page.waitForResponse(r=>r.url().endsWith('/'+thread.id+'/cart')&&r.request().method()===method);
+    await panel.getByRole('button',{name:label}).click();
+    const r=await response;assert.equal(r.status(),200);return r.json();
+   };
+   const saved=await sync('PUT','Cập nhật giỏ cho tư vấn');
+   assert.deepEqual(saved.items,[{productId:p.id,variantId:v.id,quantity:1}]);
+   assert.equal(saved.revision,1);
+   assert.deepEqual(await sync('GET','Tải giỏ tư vấn mới nhất'),saved);
+   assert.deepEqual((await chatCart({action:'read',lane:'SHOP'})).items,[]);
+   mark('chatCart',{revision:1,committed:true,reopened:true,separate:true});
+  }
   await page.screenshot({path:join(out,'sales.png')});
   await pause(page,'Xem thẻ sản phẩm và giỏ. Đợi bàn giao trước khi gửi thêm.');
   await ask('Chính sách đổi trả của cửa hàng là gì?');

@@ -77,6 +77,11 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   try{
    await q('BEGIN');
    await q("SELECT set_config('atelier.tenant_id',$1,true)",[tenant]);
+   if(action==='basket'&&staff.buyers){
+    const {guestBasket}=await import(pathToFileURL(join(lab,'next/apps/api/dist/integration/baskets.js')));
+    const result=await guestBasket(db,database,subject,body);
+    await q('COMMIT');return result;
+   }
    const [row]=await q("SELECT v.price,p.version,v.on_hand-v.reserved AS available FROM variants v JOIN products p ON p.tenant_id=v.tenant_id AND p.id=v.product_id WHERE v.id=$1 AND p.status='PUBLISHED'",[variantId]);
    assert(row);
    const line={productId:p.id,variantId:v.id,quantity:1,name:p.name,image:p.album[0].file.url,
@@ -175,7 +180,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   try{msg=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))}
   catch{res.writeHead(400).end();return}
   if(msg?.scope!==database||!Number.isSafeInteger(msg.time)||Math.abs(Date.now()-msg.time)>15000||
-    typeof msg.nonce!=='string'||!/^[0-9a-f-]{36}$/.test(msg.nonce)||!['catalog','order','history','quote','lookup'].includes(msg.action)){
+    typeof msg.nonce!=='string'||!/^[0-9a-f-]{36}$/.test(msg.nonce)||!['catalog','order','history','quote','lookup',...(staff.buyers?['basket']:[])].includes(msg.action)){
    res.writeHead(403).end();return;
   }
   try{if(claim.run(database,msg.nonce).changes!==1){res.writeHead(403).end();return}}
@@ -195,6 +200,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
     metrics.reviewReasons.push(e.code);
     data={error:'Giá hoặc số lượng đã đổi. Hãy xem lại báo giá.',code:'REVIEW_REQUIRED'};
    }
+   else if(msg.action==='basket'&&[400,403,409].includes(e.status)){code=e.status;data={error:e.message,code:e.code}}
    else if(e.message==='REPLAY_CONFLICT')data={error:'Khóa đã được dùng cho nội dung khác.',code:'REPLAY_CONFLICT'};
    else if(code===403||code===404)data={error:'Fixture conflict'};
    else{
@@ -212,6 +218,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
  const base='http://127.0.0.1:'+port;
  const proc=fork(join(lab,'fashion/server/index.mjs'),[],{cwd,windowsHide:true,silent:true,env:{...environment(),HOST:'127.0.0.1',PORT:String(port),
   ...(source.history?{ATELIER_DRILL_HISTORY:source.history.digest,ATELIER_DRILL_ISSUER:source.history.publicKey.export({format:'pem',type:'spki'})}:{}),
+  ...(staff.buyers?{ATELIER_DRILL_CLUSTER:'1'}:{}),
   NODE_ENV:'test',AI_TEST_PROVIDER:'fixture',DB_PATH:file,ATELIER_DRILL_SCOPE:database,ATELIER_DRILL_PORT:String(gateway.address().port),ATELIER_DRILL_SECRET:key}});
  proc.on('message',m=>{if(m.type==='frozen'&&m.scope===database)frozen=true});
  const closed=once(proc,'exit');
@@ -368,7 +375,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
    return rows;
   };
   assert.equal((await observe())[0].status,'NEW');
-  await pack({browser,lab,folder,order:charged,staff,conn,database,observe,mark});
+  await pack({browser,lab,folder,order:charged,staff,conn,database,observe,mark,store:base});
   await finish(charged,observe);
   const observed=await observe();
   assert.equal(observed.length,1);

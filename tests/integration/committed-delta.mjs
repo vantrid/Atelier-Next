@@ -1,6 +1,6 @@
 import {Client} from 'pg';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
@@ -46,14 +46,34 @@ try {
  const p=snapshot.items[0],v=p.variants[0];
  const {prepareSource}=await import('./checkout-browser.mjs');
  const source=await prepareSource({lab,database,p,v,mark});
+ const cluster=process.argv.includes('--cluster');
+ const extended=process.argv.includes('--professional'),planCode=extended?'professional':'business';
  await migrate(target);
  db=new Client({...conn,database});
  await db.connect();
  const shop=await first("INSERT INTO shops(slug,name,industry,ai_limit) VALUES('drill','Drill','fashion',0) RETURNING id");
  await q("INSERT INTO commerce_settings(tenant_id) VALUES($1) ON CONFLICT DO NOTHING",[shop.id]);
  const staff={email:'packing@example.invalid',password:randomUUID()};
+ if(cluster){
+  const {install}=await import('./cluster-fence.mjs');
+  await install({db,tenant:shop.id,database,history:source.history,mark});
+  conn.options='-c atelier.drill_epoch=2';
+  await q("SELECT set_config('atelier.drill_epoch','2',false)");
+  await q('BEGIN');
+  await q("SELECT set_config('atelier.tenant_id',$1,true)",[shop.id]);
+  const plan=await first("SELECT v.id FROM saas_plan_versions v JOIN saas_plans p ON p.id=v.plan_id WHERE p.code=$1 ORDER BY v.version DESC LIMIT 1",[planCode]);
+  await (await app('saas/service')).startSubscription(db,plan.id,randomUUID(),14);
+  await q('COMMIT');
+  staff.tenant=shop.id;
+  staff.buyers=[];
+ }
  if(process.argv.includes('--browser')){
   const {hashPassword}=await app('auth');
+  if(cluster)for(let i=0;i<2;i++){
+   const email='buyer'+i+'@example.invalid',password=randomUUID();
+   const person=await first("INSERT INTO shop_users(tenant_id,role,name,email,password_hash) VALUES($1,'CUSTOMER','Người mua thử',$2,$3) RETURNING id",[shop.id,email,await hashPassword(password)]);
+   staff.buyers.push({email,password,id:person.id});
+  }
   await q("INSERT INTO domains(host,tenant_id,verification) VALUES('drill.localhost',$1,'LOCAL')",[shop.id]);
   await q("INSERT INTO brands(tenant_id,name,logo,eyebrow,headline,description,theme,layout,accent) VALUES($1,'Atelier Fashion','ATELIER','THỬ NGHIỆM','Thời trang','Cửa hàng thử','ink','split','#334239')",[shop.id]);
   await q("INSERT INTO shop_themes(tenant_id) VALUES($1)",[shop.id]);
@@ -84,10 +104,43 @@ try {
  const initial=await count();
  assert.equal(initial.products,'0');
  const actors=await q('SELECT id,name,role,email,grants FROM shop_users');
- const owner=actors.find(x=>x.role==='OWNER'),buyer=actors.find(x=>x.role==='CUSTOMER');
+ const owner=actors.find(x=>x.role==='OWNER'),buyer=actors.find(x=>x.email==='customer@example.invalid');
  const cat=await first("INSERT INTO categories(tenant_id,name,slug) VALUES(current_tenant(),$1,'fixture') RETURNING id",[p.category]);
  const item=await first("INSERT INTO products(tenant_id,category_id,name,description,sku,price,stock,status) VALUES(current_tenant(),$1,$2,$3,$4,$5,$6,'PUBLISHED') RETURNING id",[cat.id,p.name,p.description,p.sku,p.price,v.stock]);
  const variantId=(await first('SELECT id FROM variants WHERE product_id=$1',[item.id])).id;
+ if(cluster){
+  const {admitHistory}=await import('./cluster-fence.mjs');
+  await admitHistory(db,source.history,owner,mark);
+  const sqlite=new DatabaseSync(source.file,{readOnly:true});
+  try{
+   const candidates=sqlite.prepare("SELECT id,sku,name,variants,price FROM products WHERE active=1 AND id NOT IN (?,?) AND json_array_length(variants)>=2 ORDER BY sku LIMIT 2").all(p.id,source.history.product);
+   assert.equal(candidates.length,2);
+   staff.skus=[];
+   for(const product of candidates){
+    const variants=JSON.parse(product.variants);
+    for(const original of variants.slice(0,2)){
+     const sku=product.sku+'-'+original.size+'-'+staff.skus.length;
+     const target=await first("INSERT INTO products(tenant_id,category_id,name,description,sku,price,stock,status) VALUES(current_tenant(),$1,$2,'Fixture',$3,$4,$5,'PUBLISHED') RETURNING id",[cat.id,product.name,sku,product.price,original.stock]);
+     const linked=await first('UPDATE variants SET options=$1 WHERE product_id=$2 RETURNING id',[JSON.stringify({size:original.size,mau:original.color}),target.id]);
+     await q('INSERT INTO drill_skus VALUES(current_tenant(),$1,$2,$3)',[product.id,original.id,linked.id]);
+     staff.skus.push({source:product.id,external:original.id,variantId:linked.id,price:product.price,stock:original.stock,sku});
+    }
+   }
+  }finally{sqlite.close()}
+  mark('skuMap',staff.skus);
+  await q('INSERT INTO drill_skus VALUES(current_tenant(),$1,$2,$3)',[p.id,v.id,variantId]);
+  // Isolated quote-only catalog for the 40-line limit. Never post these as Fashion sales.
+  staff.boundary=await q(`WITH made AS (
+   INSERT INTO products(tenant_id,category_id,name,description,sku,price,stock,status)
+   SELECT current_tenant(),$1,'Fixture '||n,'Quote only','LIMIT-'||n,10000+n,1,'PUBLISHED'
+   FROM generate_series(1,40) n RETURNING id
+  ) SELECT id FROM made`,[cat.id]);
+  staff.boundary=await q(`INSERT INTO drill_skus
+   SELECT current_tenant(),gen_random_uuid(),gen_random_uuid()::text,id FROM variants
+   WHERE product_id=ANY($1::uuid[]) RETURNING source_product AS "productId",source_variant AS "variantId",1 AS quantity`,
+   [staff.boundary.map(x=>x.id)]);
+  assert.equal(staff.boundary.length,40);
+ }
  await q('UPDATE variants SET options=$1 WHERE id=$2',[JSON.stringify({size:v.size,mau:v.color}),variantId]);
  const balance=async()=>first('SELECT on_hand,reserved FROM variants WHERE id=$1',[variantId]);
  const vendor=await supplier(db,{name:'Kho mẫu',contact:'Bộ phận thử',note:'Dữ liệu mẫu',email:null,active:true});
@@ -170,7 +223,8 @@ try {
    const refund={action:'REFUND',amount:p.price,key:randomUUID(),reference:'LAB-REF-001',note:'Hoàn thử'};
    await assert.rejects(actReturn(db,c.id,{...refund,amount:Number(order.total)+1},owner));
    await actReturn(db,c.id,refund,owner);await actReturn(db,c.id,refund,owner);
-   assert.equal((await count()).refunds,'1');
+   assert.equal((await first('SELECT count(*) n FROM refunds WHERE order_id=$1',[order.id])).n,'1');
+   assert.equal((await count()).refunds,cluster?'3':'1');
    assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
    mark('refund',{amount:p.price,...await balance()});
    await q('COMMIT');
@@ -186,6 +240,39 @@ try {
   order=await create();await q('COMMIT');await finish(order);
  }
  await q('COMMIT');
+ if(cluster){
+  // Separate ephemeral agent session on the four committed orders. No grant
+  // or approval from this UI drill may leak into the reverse delta.
+  await restart();
+  const committed=await count();
+  assert.deepEqual([committed.orders,committed.refunds],['4','3']);
+  assert.equal((await first('SELECT buyer_id FROM orders WHERE id=$1',[order.id])).buyer_id,buyer.id);
+  const active=actors.filter(a=>a.role!=='STAFF'||a.id===staff.id);
+  const chatSubject=randomBytes(32).toString('hex');
+  await (await import('./agent-workspace.mjs')).workspace({
+   lab,db,q,first,buyer,actors:active,order,snapshot,p,v,item,variantId,id:shop.id,
+   app,mark,cat,owner,results,storefront:true,combined:true,extended,
+   chatCart:async input=>{
+    const {guestBasket}=await app('integration/baskets');
+    const partner=new Client({...conn,user:'atelier_app',password:cfg.runtime,database});
+    await partner.connect();
+    try{
+     await partner.query('BEGIN');
+     await partner.query("SELECT set_config('atelier.tenant_id',$1,true)",[shop.id]);
+     const cart=await guestBasket(partner,database,chatSubject,input);
+     await partner.query('COMMIT');
+     return cart;
+    }finally{await partner.end()}
+   }
+  });
+  await q('ROLLBACK');
+  await restart();
+  assert.deepEqual(await count(),committed);
+  assert.deepEqual((await first('SELECT grants FROM shop_users WHERE id=$1',[staff.id])).grants,['ORDERS']);
+  assert.equal((await first('SELECT count(*) n FROM ai_runs')).n,'0');
+  mark('agentScope',{committed,plan:planCode,persistent:false});
+  await q('COMMIT');
+ }
  if(process.argv.includes('--quota')){
   const {race}=await import('./quota-race.mjs');
   mark('mockQuota',await race({conn:{...conn,user:'atelier_app',password:cfg.runtime},tenant:shop.id,database,actor:owner.id,app}));
@@ -197,6 +284,7 @@ try {
  try{
   assert.equal((await admin.query('SELECT current_database() d')).rows[0].d,database);
   assert.equal(realpathSync((await admin.query('SHOW data_directory')).rows[0].data_directory),resolve(lab,'next/.atelier/bridge/pgdata'));
+  if(cluster)await (await import('./cluster-fence.mjs')).drain({admin,conn:{...conn,user:'atelier_app',password:cfg.runtime},tenant:shop.id,database,mark});
   await admin.query("BEGIN; SET LOCAL lock_timeout='5s'");
   const {rows:tables}=await admin.query("SELECT quote_ident(tablename) t FROM pg_tables WHERE schemaname='public' ORDER BY tablename");
   assert(tables.length>50);
@@ -218,8 +306,11 @@ try {
  const orders=await q(`SELECT o.id,o.status,o.subtotal,o.delivery_fee,o.total,o.placed_at,o.delivered_at,p.captured,p.refunded,
   p.reconciliation_ref,s.status AS shipment,s.tracking
   FROM orders o JOIN order_payments p ON p.tenant_id=o.tenant_id AND p.order_id=o.id
-  LEFT JOIN shipments s ON s.tenant_id=o.tenant_id AND s.order_id=o.id ORDER BY o.id`);
- const refunds=await q('SELECT id,order_id,return_id,amount,reference,created_at FROM refunds');
+  LEFT JOIN shipments s ON s.tenant_id=o.tenant_id AND s.order_id=o.id WHERE o.buyer_id=$1 ORDER BY o.id`,[buyer.id]);
+ const refunds=await q('SELECT id,order_id,return_id,amount,reference,created_at FROM refunds WHERE order_id=ANY($1::uuid[])',[orders.map(o=>o.id)]);
+ const extra=cluster?await (await import('./cluster-delta.mjs')).collect({q,staff,mark}):null;
+ assert.equal((await q('SELECT id FROM orders')).length,2+(extra?.orders.length??0));
+ assert.equal((await q('SELECT id FROM refunds')).length,1+(extra?.refunds.length??0));
  const moves=await q('SELECT id,kind,quantity,held,source_id,physical_balance,held_balance,occurred_at FROM stock_moves WHERE variant_id=$1',[variantId]);
  const receipts=await q('SELECT r.id,r.received_at,l.accepted,l.rejected,l.unit_cost FROM purchase_receipts r JOIN receipt_lines l ON r.tenant_id=l.tenant_id AND r.id=l.receipt_id WHERE l.variant_id=$1',[variantId]);
  const returns=await q('SELECT r.id,r.order_id,r.state,r.created_at,r.received_at,l.quantity,l.received,l.restocked FROM return_cases r JOIN return_lines l ON l.tenant_id=r.tenant_id AND l.return_id=r.id WHERE l.variant_id=$1',[variantId]);
@@ -272,7 +363,7 @@ try {
  mark('staged',{rows,inserted:4,replayed:0,conflictingBatch:'rejected',appliedToFashion:false});
  if(process.argv.includes('--apply-copy')){
   const {restoreCopy}=await import('./restore-fashion.mjs');
-  results.reverse=await restoreCopy({lab,database,source,orders,refunds,returns,receipts,moves,stock,p,v,variantId,supplierId:vendor.id});
+  results.reverse=await restoreCopy({lab,database,source,orders,refunds,returns,receipts,moves,stock,p,v,variantId,supplierId:vendor.id,extra});
   await denyNext();
   mark('nextDeniedAfterReturn',true);
   results.staged.appliedToFashion=true;

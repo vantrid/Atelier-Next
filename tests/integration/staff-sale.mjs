@@ -14,13 +14,14 @@ async function port(){
  const number=listener.address().port;
  await new Promise(done=>listener.close(done));return number;
 }
-export async function pack({browser,lab,folder,order,staff,conn,database,observe,mark}){
+export async function pack({browser,lab,folder,order,staff,conn,database,observe,mark,store}){
  assert.match(database,/^atelier_restore_[a-f0-9]{12}$/);
  assert.equal(conn.user,'atelier_app');
  const next=join(lab,'next');
  const api=await port(),web=await port();
  const origin='http://drill.localhost:'+web;
  const env={...environment(),ATELIER_MODE:'local',ATELIER_PLATFORM_HOST:'admin-lab.localhost',
+  ...(staff.buyers?{ATELIER_LAB_TENANT:staff.tenant,ATELIER_DRILL_SCOPE:database,PGOPTIONS:conn.options}:{}),
   ATELIER_API_URL:'http://127.0.0.1:'+api,ATELIER_API_PORT:String(api),ATELIER_WEB_PORT:String(web),
   ATELIER_EDGE_SECRET:randomBytes(32).toString('hex')};
  const children=[];
@@ -83,6 +84,7 @@ export async function pack({browser,lab,folder,order,staff,conn,database,observe
    method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action})})).status,{id:order.id,action});
   assert.equal(await attempt('PACK'),409);
   const stock=await login(staff.INVENTORY),support=await login(staff.HANDOFF),owner=await login(staff.owner);
+  if(staff.buyers)await (await import('./cluster-sale.mjs')).multiSale({staff,owner,stock,support,staffPage,login,call,store,browser,mark,folder,roles});
   const permissions={};
   const path='orders/'+order.id;
   for(const [role,page,allow] of [['INVENTORY',stock,'inventory'],['HANDOFF',support,'threads'],['ORDERS',staffPage,path]]){

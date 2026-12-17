@@ -15,7 +15,7 @@ const digest=b=>createHash('sha256').update(b).digest('hex');
 const read=p=>JSON.parse(readFileSync(path(p)));
 const c=read('m2/.atelier/integration-lab/'+restore+'.json'),k=unified?null:read(legacy+'/evidence.json');
 if(unified){
- assert.equal(c.unified.orders,10);
+ assert.equal(c.unified.orders,c.delta?12:10);
  assert(c.unified.sameFile&&c.nextDeniedAfterReturn&&c.reverse.writerTransferred);
  assert.equal(c.unified.legacy.length,8);
 }else assert.equal(k.build,c.build);
@@ -64,7 +64,7 @@ for(const [i,input] of inputs.entries()){
   assert.throws(()=>reconcile(events,[{...variants[0],stock:variants[0].stock+1},...variants.slice(1)]),/STOCK/);
   assert.throws(()=>reconcile([...events.slice(0,-1),{...events.at(-1),delta:events.at(-1).delta+1}],variants),/LEDGER/);
   const docs=db.prepare("SELECT id,items,total,coalesce(m.shipping_fee,0) fee,f.cod_received,f.refund_amount,f.cogs,f.expense FROM orders o LEFT JOIN order_metadata m ON o.id=m.order_id LEFT JOIN order_financials f ON o.id=f.order_id").all();
-  assert.equal(docs.length,unified?10:i?c.reverse.orders:k.initial.length);
+  assert.equal(docs.length,unified?c.unified.orders:i?c.reverse.orders:k.initial.length);
   const totals={codRecorded:0,refunds:0,deliveryFees:0,unknown:0,cogs:null,expenses:null,profit:null,saasIncluded:false};
   const entries=[];
   const keys=new Set(variants.map(x=>x.product+'/'+x.variant));
@@ -74,10 +74,14 @@ for(const [i,input] of inputs.entries()){
    const owner=fromNext?'NEXT':'FASHION';
    assert(!owners.has(d.id),'Overlapping sources');
    owners.set(d.id,owner);
-   const original=fromNext?c.staged.rows.find(([kind,key])=>kind==='order'&&key===d.id)?.[2]:local??k.final.find(o=>o.id===d.id);
+   const original=fromNext?(c.staged.rows.find(([kind,key])=>kind==='order'&&key===d.id)?.[2]??c.delta?.orders.find(o=>o.id===d.id)):local??k.final.find(o=>o.id===d.id);
    assert(original);
    if(fromNext){
-    assert.equal(Number(original.captured),d.cod_received??0);
+    if(original.provider==='VNPAY_MOCK'){
+     assert.equal(d.cod_received,null);assert.equal(Number(original.captured),d.total);
+     totals.prepaidNext=(totals.prepaidNext??0)+d.total;
+     assert.equal(db.prepare('SELECT payment_method FROM order_metadata WHERE order_id=?').get(d.id).payment_method,'VNPAY_MOCK');
+    }else assert.equal(Number(original.captured),d.cod_received??0);
     assert.equal(Number(original.refunded),d.refund_amount??0);
    }else{
     assert.equal(original.owner,owner);
@@ -90,7 +94,7 @@ for(const [i,input] of inputs.entries()){
    assert.equal(d.cogs,null);assert.equal(d.expense,null);
    totals.codRecorded+=d.cod_received??0;
    totals.refunds+=d.refund_amount??0;
-   if(d.cod_received)totals.deliveryFees+=d.fee;
+   if(d.cod_received||original.provider==='VNPAY_MOCK')totals.deliveryFees+=d.fee;
    entries.push({origin:owner,idHash:digest(d.id),recorded:d.cod_received,refunded:d.refund_amount,settlement:original.settlement??original.status});
    const items=JSON.parse(d.items);
    assert(items.length);
@@ -121,8 +125,16 @@ for(const [i,input] of inputs.entries()){
    }
    for(const [field,expected] of [['cod_received',totals.codRecorded],['refund_amount',totals.refunds]])
     assert.equal([...periods.values()].reduce((a,r)=>a+r[field],0),expected);
-   assert.equal(entries.filter(x=>x.origin==='NEXT').length,2);
-   assert.equal(totals.deliveryFees,c.reverse.deliveryFee);
+   assert.equal(entries.filter(x=>x.origin==='NEXT').length,c.reverse.orders);
+   assert.equal(totals.deliveryFees,c.reverse.deliveryFee+(c.delta?.orders.reduce((n,x)=>n+x.delivery_fee,0)??0));
+   if(c.delta){
+    assert.equal(totals.prepaidNext,c.delta.prepaid);
+    const bySource=db.prepare("SELECT payment_method,COUNT(*) n,SUM(subtotal) goods,SUM(shipping_fee) fees FROM order_metadata WHERE source='next-fixture' GROUP BY payment_method ORDER BY payment_method").all();
+    assert.equal(bySource.reduce((n,x)=>n+x.n,0),4);
+    result.documentValues=bySource;
+    result.inventory={opening:lines.reduce((n,x)=>n+x.opening,0),closing:lines.reduce((n,x)=>n+x.closing,0),net:lines.reduce((n,x)=>n+x.delta,0)};
+    assert.equal(result.inventory.opening+result.inventory.net,result.inventory.closing);
+   }
    result.recordedUTC=Object.fromEntries(periods);
    result.unpriced=['openingCash','bankSettlement','serviceFees','cogs','expenses','recognizedRevenue','profit'];
    result.prepaidSeparate=c.unified.prepaid;

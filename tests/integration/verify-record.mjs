@@ -122,7 +122,7 @@ if(manifest.chapter===50){
  const runs=proof('L').checks.filter(x=>x.check.startsWith('adapter.'));
  assert.equal(runs.length,6);
  for(const {detail} of runs)assert.equal(detail.errors,0);
- assert.equal(proof('L').checks.find(x=>x.check==='queue+resources').detail.queue.pending,0);
+ assert.equal(proof('L').checks.find(x=>x.check==='queue+resources').detail.queue.pending,'0');
  assert(c.nextDeniedAfterReturn&&c.reverse.independentServer&&c.reverse.sameSource&&c.reverse.failedImportStayedFrozen);
  assert.equal(c.staffSale.order,c.browser.order);
  assert.deepEqual(c.orderHistory.events.map(r=>r.status),c.staffSale.guestSaw);

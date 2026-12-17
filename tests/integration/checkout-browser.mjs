@@ -66,7 +66,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
  seen.exec('CREATE TABLE receipts(scope TEXT NOT NULL,nonce TEXT NOT NULL,PRIMARY KEY(scope,nonce))');
  const claim=seen.prepare('INSERT INTO receipts VALUES(?,?) ON CONFLICT DO NOTHING');
  let principal,orderKey,quoteId,charged,frozen=false,beforeCommit=true,afterCommit=true;
- const metrics={quotes:0,commits:0,lostResponse:0,recovered:0};
+ const metrics={quotes:0,commits:0,lostResponse:0,recovered:0,reviewReasons:[]};
  const amounts=[];
  let unexpected;
  const command=async(subject,action,body)=>{
@@ -103,9 +103,19 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
     await q('COMMIT');metrics.quotes++;
     return {id:quoteId,token:mac(subject+quoteId),expires:quote.expiresAt,shippingFee:quote.fee,items:[line],subtotal:line.price,total:quote.total};
    }
+   if(action==='history'&&!principal)return [];
    assert.equal(subject,principal);
    if(action==='history'){
-    return await q("SELECT o.id,o.status,o.total,p.captured,p.refunded,s.status shipment FROM orders o JOIN order_payments p ON o.tenant_id=p.tenant_id AND o.id=p.order_id LEFT JOIN shipments s ON o.tenant_id=s.tenant_id AND o.id=s.order_id WHERE o.buyer_id=$1 AND o.request_key=$2",[buyer,orderKey]);
+    // Read the committed snapshot, even if the live catalog or address has since changed.
+    return await q(`SELECT o.id,o.status,o.total,o.placed_at AS created,
+      concat_ws(', ',o.address->>'street',o.address->>'ward',o.address->>'city') AS address,
+      p.captured,p.refunded,s.status AS shipment,s.tracking,s.provider,s.updated_at AS updated,
+      (SELECT jsonb_agg(jsonb_build_object('name',l.snapshot->>'name','quantity',l.quantity,
+        'price',l.unit_price,'size',l.snapshot#>>'{options,size}','color',l.snapshot#>>'{options,mau}')
+        ORDER BY l.variant_id) FROM order_lines l WHERE l.tenant_id=o.tenant_id AND l.order_id=o.id) AS items
+      FROM orders o JOIN order_payments p ON o.tenant_id=p.tenant_id AND o.id=p.order_id
+      LEFT JOIN shipments s ON o.tenant_id=s.tenant_id AND o.id=s.order_id
+      WHERE o.buyer_id=$1 AND o.request_key=$2`,[buyer,orderKey]);
    }
    if(action==='lookup'){
     assert.equal(body.key,orderKey);
@@ -171,15 +181,17 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
    }
   }catch(e){
    code=e.message==='SUBJECT'?403:e.message==='NO_COMMIT'?404:409;
-   if(['QUOTE_CHANGED','OUT_OF_STOCK','QUOTE_EXPIRED'].includes(e.code))
+   if(['QUOTE_CHANGED','OUT_OF_STOCK','QUOTE_EXPIRED'].includes(e.code)){
+    metrics.reviewReasons.push(e.code);
     data={error:'Giá hoặc số lượng đã đổi. Hãy xem lại báo giá.',code:'REVIEW_REQUIRED'};
+   }
    else if(e.message==='REPLAY_CONFLICT')data={error:'Khóa đã được dùng cho nội dung khác.',code:'REPLAY_CONFLICT'};
    else if(code===403||code===404)data={error:'Fixture conflict'};
    else{
     unexpected??=e;
     code=500;data={error:'Unexpected fixture failure'};
    }
-   if(code===409)console.log('DRILL',msg.action,e.code||e.name,e.stack?.split('\n').find(s=>s.includes('checkout-browser'))?.trim());
+   if(code===409)console.log('DRILL',msg.action,e.code||data.code,e.stack?.split('\n').find(s=>s.includes('checkout-browser'))?.trim());
   }
   const payload=JSON.stringify(data);
   res.writeHead(code,{'x-proof':mac(msg.nonce+'\n'+code+'\n'+payload),'content-type':'application/json'}).end(payload);
@@ -225,6 +237,8 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   const page=await browser.newPage();
   page.setDefaultTimeout(9000);
   await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+  await page.goto(base+'/my-orders');
+  await expect(page.getByText('Phiên này chưa có đơn hàng',{exact:true})).toBeVisible();
   await page.goto(base+'/shop');
   await page.getByRole('button',{name:'Xem '+p.name,exact:true}).click();
   await page.getByRole('radio',{name:v.size+' · '+v.color,exact:true}).check();
@@ -254,6 +268,33 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   await page.getByRole('button',{name:'Xem trước đơn COD'}).click();
   await expect(submit).toBeVisible();
   assert.notEqual(quoteId,firstQuote);
+  // Expire only the second quote in the isolated restore, without changing the client clock.
+  const expiredId=quoteId;
+  const clockDb=new Client({...conn,database});
+  await clockDb.connect();
+  try{
+   await clockDb.query('BEGIN');
+   await clockDb.query("SELECT set_config('atelier.tenant_id',$1,true)",[tenant]);
+   const changed=await clockDb.query(`UPDATE checkout_quotes SET expires_at=clock_timestamp()-interval '1 second'
+    WHERE buyer_id=$1 AND id=$2 AND expires_at>clock_timestamp()`,[buyer,expiredId]);
+   assert.equal(changed.rowCount,1);
+   await clockDb.query('COMMIT');
+  }finally{await clockDb.end()}
+  const expired=page.waitForResponse(r=>r.url()===base+'/api/orders');
+  await submit.click();
+  assert.equal((await expired).status(),409);
+  assert.equal((await (await expired).json()).code,'REVIEW_REQUIRED');
+  await expect(submit).toHaveCount(0);
+  assert.deepEqual(metrics.reviewReasons,['QUOTE_CHANGED','QUOTE_EXPIRED']);
+  assert.equal(metrics.commits,0);
+  assert.deepEqual(await (await page.request.get(base+'/api/guest/orders')).json(),[]);
+  assert.equal((await product()).variants[0].stock,opening);
+  for(const [name,value] of Object.entries({name:'Khách thử',phone:'0900000000',address:'Địa chỉ giao thử nghiệm'}))
+   await page.locator('[name="'+name+'"]').fill(value);
+  await page.getByRole('button',{name:'Xem trước đơn COD'}).click();
+  await expect(submit).toBeVisible();
+  assert.equal(new Set([firstQuote,expiredId,quoteId]).size,3);
+  assert.equal(metrics.quotes,3);
   mark('requote',{price:[old.price,current.price],revision:[old.revision,current.revision],available:[amounts[0],opening],
    stale:409,staleCommits:metrics.commits,newQuote:true});
   await pause(page,'Xem báo giá COD. Để trình diễn tự gửi và tra cứu khi mất phản hồi.');
@@ -289,10 +330,40 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   await page.screenshot({path:join(folder,'order.png')});
   await pause(page,'Đơn đã ghi một lần. Tiếp theo là giao, thu COD và nhận trả.');
   const {pack}=await import('./staff-sale.mjs');
-  const observe=()=>page.evaluate(async()=>await (await fetch('/api/guest/orders')).json());
+  const tracking=id=>base+'/api/guest/orders/'+id+'/shipment';
+  assert.equal((await stranger.request.get(tracking(charged.id))).status(),403);
+  assert.equal((await page.request.get(tracking(randomUUID()))).status(),404);
+  const views=[];
+  const observe=async()=>{
+   const historyResponse=page.waitForResponse(r=>r.url()===base+'/api/guest/orders');
+   const shipmentResponse=page.waitForResponse(r=>r.url()===tracking(charged.id));
+   await page.goto(base+'/my-orders');
+   const result=await historyResponse;
+   assert.equal(result.status(),200);
+   const rows=await result.json(),[row]=rows;
+   assert.equal(rows.length,1);assert.equal(row.id,charged.id);
+   const card=page.locator('.orders-grid article');
+   await expect(card).toHaveCount(1);
+   await expect(card.getByRole('heading',{name:charged.id,exact:true})).toBeVisible();
+   const labels={NEW:'Chờ xác nhận',CONFIRMED:'Đã xác nhận',PREPARING:'Đang chuẩn bị',PACKED:'Đã đóng gói',COMPLETED:'Hoàn tất'};
+   assert(Object.hasOwn(labels,row.status));
+   await expect(card.locator('.badge')).toHaveText(labels[row.status]);
+   await expect(card).toContainText(p.name+' · '+v.size+'/'+v.color+' × 1');
+   await expect(card).toContainText('Địa chỉ giao thử nghiệm, Phường Mẫu, Thành phố Mẫu');
+   await expect(card.locator('strong')).toHaveText(new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(charged.total));
+   const detail=await shipmentResponse;
+   assert.equal(detail.status(),200);
+   const shipping=await detail.json();
+   assert.equal(shipping.state,row.status==='COMPLETED'?'delivered':row.status==='PACKED'?'packed':'waiting');
+   await expect(card.locator('.shipment-tracking')).toContainText({waiting:'Chờ đóng gói',packed:'Đã đóng gói',delivered:'Đã giao'}[shipping.state]);
+   if(row.status==='COMPLETED')await expect(card.locator('.shipment-tracking')).toContainText('FIXTURE001');
+   views.push({status:row.status,shipping:shipping.state});
+   return rows;
+  };
+  assert.equal((await observe())[0].status,'NEW');
   await pack({browser,lab,folder,order:charged,staff,conn,database,observe,mark});
   await finish(charged);
-  const observed=await page.evaluate(async()=>await (await fetch('/api/guest/orders')).json());
+  const observed=await observe();
   assert.equal(observed.length,1);
   const [record]=observed;
   assert.equal(record.id,charged.id);assert.equal(record.status,'COMPLETED');
@@ -301,7 +372,10 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   assert.equal(Number(record.refunded),p.price);
   const returned=(await (await page.request.get(base+'/api/products')).json())[0].variants[0].stock;
   assert.equal(returned,opening);
-  mark('reflected',{...record,available:returned});
+  await page.screenshot({path:join(folder,'guest-tracking.png')});
+  await pause(page,'Khách xem lại đơn đã giao, mã vận đơn và số tiền trên Fashion.');
+  mark('myOrders',{views,wrongGuest:403,unknownOrder:404,tracking:true});
+  mark('reflected',{id:record.id,status:record.status,total:record.total,shipment:record.shipment,captured:record.captured,refunded:record.refunded,available:returned});
   mark('browser',{...metrics,order:charged.id,initial:opening,available:stock,otherGuestDenied:true,replayed:2});
   return charged;
  }finally{

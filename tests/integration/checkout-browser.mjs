@@ -42,6 +42,9 @@ export async function prepareSource({lab,database,p,v,mark}){
  let history;
  try{
   source.function('lab_applying',()=>0);
+  const {migrate}=await import(pathToFileURL(join(lab,'fashion/server/database/migrations.mjs')));
+  migrate(source);
+  assert.equal(source.prepare('SELECT max(version) v FROM schema_migrations').get().v,18);
   if(process.argv.includes('--history')){
    const {prepareHistory}=await import('./unified-history.mjs');
    history=await prepareHistory({lab,folder,source,scope:database,excluded:p.id,mark});

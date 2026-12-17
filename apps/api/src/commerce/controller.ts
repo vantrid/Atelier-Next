@@ -9,13 +9,14 @@ import {
 } from '@atelier/contracts';
 import { Access,can,requestId } from '../auth.js';
 import { audit,one,type Scope,type Tx } from '../db.js';
-import { denied,missing,parse,unauthenticated } from '../errors.js';
+import { conflict,denied,missing,parse,unauthenticated } from '../errors.js';
 import { addresses,cart,checkout,createQuote,recoverOrder,removeAddress,saveAddress,updateCart } from './checkout.js';
 import { actReturn,requestReturn,returnCase,returns } from './returns.js';
 import { adjust,createPurchase,inventory,movements,purchase,purchases,receive,supplier,suppliers,supply,supplies } from './inventory.js';
 import { catalogRecord,categories,changeProductState,definitions,saveGallery,saveVariant,storefrontCatalog,storefrontProduct } from './store-catalog.js';
 import { listOrders,order,transition } from './orders.js';
 import { notice,simulatePayment } from './payments.js';
+import { receivePayment } from '../integration/payment-queue.js';
 import { settings,theme,writeSettings,writeTheme } from './policy.js';
 import { closeExpenses,expense,finances } from './finance.js';
 import { actThread,createThread,thread,threads } from './support.js';
@@ -131,6 +132,14 @@ export class CommerceController {
   mockPayment(@Req() req:Request,@Param('id') id:string,@Body() payload:unknown) {
     return this.signed(req,'customer',(db,actor)=>simulatePayment(db,actor.id,target(id),parse(paymentChoice,payload).outcome));
   }
+  @Post('payment-notices/fixture')
+  fixtureNotice(@Req() req:Request,@Body() payload:unknown) {
+    if(process.env.ATELIER_MODE!=='local'||!process.env.ATELIER_DRILL_SCOPE)throw missing();
+    return this.access.shop(req,(db,scope)=>{
+      if(scope.host!=='drill.localhost')throw missing();
+      return receivePayment(db,scope.id,payload,requestId(req));
+    });
+  }
   @Post('payment-notices/mock')
   mockNotice(@Req() req:Request,@Body() payload:unknown) {
     if(!['local','staging'].includes(process.env.ATELIER_MODE??'')) throw missing();
@@ -177,6 +186,21 @@ export class CommerceController {
   @Get('manage/orders')
   manageOrders(@Req() req:Request,@Query() query:unknown) {
     return this.signed(req,['ORDERS','SHIPPING','RETURNS','REFUNDS','FINANCE'],db=>listOrders(db,parse(listFilters,query)));
+  }
+  @Get('manage/orders/:id/documents/:kind')
+  document(@Req() req:Request,@Param('id') id:string,@Param('kind') kind:string) {
+    if(!['packing','label'].includes(kind))throw missing();
+    return this.signed(req,kind==='packing'?['ORDERS','SHIPPING']:['SHIPPING'],async db=>{
+      const current=await order(db,target(id));
+      if(!['PREPARING','PACKED','HANDED_OVER','IN_TRANSIT'].includes(current.status))
+        throw conflict('Đơn không còn trong giai đoạn chuẩn bị hoặc giao hàng.');
+      const number=current.number;
+      if(kind==='packing')return {v:1,number,kind,lines:current.lines.map(({sku,name,options,quantity})=>({sku,name,options,quantity}))};
+      if(!current.shipment||!['DISPATCHED','IN_TRANSIT'].includes(current.shipment.status))
+        throw conflict('Chưa có vận đơn đang giao.');
+      return {v:1,number,kind,address:current.address,tracking:current.shipment.tracking,
+        provider:current.shipment.provider,cod:current.payment.provider==='COD'?Number(current.total):0};
+    });
   }
   @Get('manage/orders/:id')
   manageOrder(@Req() req:Request,@Param('id') id:string) {

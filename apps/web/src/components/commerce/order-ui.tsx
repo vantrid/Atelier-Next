@@ -75,6 +75,45 @@ export function LiveOrder({id,user,management=false}:{id:string;user:Account;man
   return <Data resource={resource} render={order=><OrderDetails order={order} user={user} management={management}
     path={path} refresh={resource.refresh}/>}/>;
 }
+type PrintDocument={v:1;number:string}&(
+  {kind:'packing';lines:Pick<OrderView['lines'][number],'sku'|'name'|'quantity'|'options'>[]}|
+  {kind:'label';address:OrderView['address'];tracking:string;provider:keyof typeof deliveryLabel;cod:number}
+);
+function PrintOrder({path,label}:{path:string;label:boolean}){
+  const action=useAction();
+  const title=label?'Nhãn vận chuyển':'Phiếu đóng gói';
+  function open(){
+    const popup=window.open('about:blank','_blank');
+    void action.run(async()=>{
+      if(!popup)throw new Error('Hãy cho phép mở cửa sổ in.');
+      popup.opener=null;
+      try{
+        const doc=await call<PrintDocument>(path+'/documents/'+(label?'label':'packing'));
+        if(doc.v!==1||doc.kind!==(label?'label':'packing'))throw new Error('Tài liệu không phù hợp.');
+        const page=popup.document;
+        page.documentElement.lang='vi';
+        page.title=title+' · '+doc.number;
+        const add=(tag:string,value:string)=>{
+          const el=page.createElement(tag);el.textContent=value;page.body.append(el);
+        };
+        add('h1',title);
+        add('h2','Đơn '+doc.number);
+        if(doc.kind==='packing'){
+          for(const line of doc.lines)add('p',[line.sku,line.name,...Object.values(line.options),'SL '+line.quantity].join(' · '));
+        }else{
+          const a=doc.address;
+          add('h2',deliveryLabel[doc.provider]+' · '+doc.tracking);
+          add('p',a.recipient+' · '+a.phone);
+          add('p',[a.street,a.ward,a.city].join(', '));
+          add('h2','Thu hộ '+money(doc.cod));
+        }
+        popup.focus();popup.print();
+      }catch(e){popup.close();throw e}
+    },'Đã mở bản in.');
+  }
+  return <><button type="button" className="button secondary" disabled={action.pending} onClick={open}>In {title.toLowerCase()}</button>
+    <Feedback notice={action.notice}/></>;
+}
 function OrderDetails({order,user,management,path,refresh}:{order:OrderView;user:Account;management:boolean;path:string;refresh:()=>void}) {
   const action=useAction();
   const controls=(stateActions[order.status]??[]).filter(key=>{
@@ -108,6 +147,11 @@ function OrderDetails({order,user,management,path,refresh}:{order:OrderView;user
       <section className="panel form-stack"><h2>Giao nhận</h2><div><strong>{order.address.recipient}</strong><p>{order.address.phone}</p></div>
         <p>{order.address.street}, {order.address.ward}, {order.address.city}</p>
         {order.shipment&&<p><strong>{order.shipment.tracking}</strong><br/>{deliveryLabel[order.shipment.provider]} <Badge state={order.shipment.status}/></p>}
+        {management&&['PREPARING','PACKED','HANDED_OVER','IN_TRANSIT'].includes(order.status)&&<>
+          {(user.role==='OWNER'||user.grants.includes('ORDERS')||user.grants.includes('SHIPPING'))&&<PrintOrder path={path} label={false}/>}
+          {order.shipment&&['DISPATCHED','IN_TRANSIT'].includes(order.shipment.status)&&
+            (user.role==='OWNER'||user.grants.includes('SHIPPING'))&&<PrintOrder path={path} label/>}
+        </>}
       </section>
       <section className="panel form-stack"><h2>Thanh toán</h2><p>{paymentLabel[order.payment.provider]}</p>
         {order.pendingOperation&&<p role="status" className="notice">{{

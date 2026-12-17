@@ -94,6 +94,10 @@ export async function serviceAccess(db:Tx,history=false,lock=false):Promise<Serv
   const site=await one<{lifecycle:ServiceAccess['websiteState']}>(db,'SELECT lifecycle FROM saas_websites'+(lock?' FOR SHARE':''));
   const sub=await subscription(db,lock?'SHARE':undefined);
   const websiteState=site?.lifecycle??'READY';
+  if(!sub&&process.env.ATELIER_MODE==='local'&&process.env.ATELIER_DRILL_SCOPE)
+    return {managed:false,state:'RESTRICTED',websiteState,salesAllowed:false,aiUnits:0,agents:[],customDomain:false,
+      marketing:false,reports:false,integrations:false,staffLimit:0,storageBytes:0,supportLevel:null,revision:0,
+      nextPlanVersionId:null,plan:null,period:null,periods:[]};
   if(!sub) return {managed:false,state:site?'RESTRICTED':'UNMANAGED',websiteState,salesAllowed:!site,aiUnits:site?0:null,
     agents:site?[]:[...SERVICE_AGENTS],customDomain:false,marketing:!site,reports:!site,integrations:!site,
     staffLimit:site?0:null,storageBytes:site?0:null,supportLevel:null,revision:0,nextPlanVersionId:null,plan:null,period:null,periods:[]};

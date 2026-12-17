@@ -200,11 +200,11 @@ function seed(){
   run("UPDATE lab_origin SET settlement='COD_RECORDED' WHERE settlement='OPEN' AND EXISTS(SELECT 1 FROM order_financials f WHERE f.order_id=lab_origin.order_id AND f.cod_received=?)",p.price);
   assert.equal(inventory().filter(x=>x.settlement==='OPEN').length,0);
  }
- function verify(connection,paid,refund,extra){
+ function verify(connection,paid,refund,extra,primaryCount){
   db=connection;
   const docs=inventory();
   assert.equal(docs.length,8);
-  assert.equal(get('SELECT count(*) n FROM orders').n,10+(extra?.orders.length??0));
+  assert.equal(get('SELECT count(*) n FROM orders').n,8+primaryCount+(extra?.orders.length??0));
   assert.equal(get('SELECT count(*) n FROM lab_delta').n,2);
   assert.equal(balance(),v.stock-5);
   for(const row of docs){
@@ -226,7 +226,7 @@ function seed(){
     assert.equal(get('SELECT refund_amount a FROM order_financials WHERE order_id=?',r.id)?.a??0,body.refund);
    }
   }
-  mark('unified',{orders:10+(extra?.orders.length??0),legacy:docs,legacyOpening:v.stock,legacyClosing:balance(),...totals,prepaid:p.price+(extra?.prepaid??0),
+  mark('unified',{orders:8+primaryCount+(extra?.orders.length??0),legacy:docs,legacyOpening:v.stock,legacyClosing:balance(),...totals,prepaid:p.price+(extra?.prepaid??0),
    via:extra?'NEXT decisions, FASHION projection after freeze':'FASHION after Next freeze inside reverse commit',sameFile:true,unknownReplay:0});
  }
  return {digest,publicKey,resume,verify,opening:inventory(),price:p.price,product:p.id};

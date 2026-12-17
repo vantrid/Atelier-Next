@@ -26,9 +26,21 @@ export async function install({db,tenant,database,history,mark}){
     actor uuid NOT NULL,epoch int NOT NULL,body jsonb NOT NULL,created timestamptz DEFAULT clock_timestamp(),
     PRIMARY KEY(tenant_id,origin_id,action),FOREIGN KEY(tenant_id,origin_id) REFERENCES drill_history,
     FOREIGN KEY(tenant_id,actor) REFERENCES shop_users);
+   CREATE TABLE drill_drafts(tenant_id uuid NOT NULL,quote_id uuid NOT NULL,buyer uuid NOT NULL,conversation uuid NOT NULL,
+    subject text NOT NULL,revision int NOT NULL,epoch int NOT NULL,proof bytea NOT NULL,expires timestamptz NOT NULL,order_id uuid,
+    PRIMARY KEY(tenant_id,quote_id),FOREIGN KEY(tenant_id,buyer,quote_id) REFERENCES checkout_quotes(tenant_id,buyer_id,id),
+    FOREIGN KEY(tenant_id,order_id) REFERENCES orders);
+   GRANT UPDATE(order_id) ON drill_drafts TO atelier_app;
+   CREATE TABLE drill_callbacks(tenant_id uuid NOT NULL,event_id text NOT NULL,nonce uuid NOT NULL,
+    epoch int NOT NULL,order_id uuid NOT NULL,digest text NOT NULL,body jsonb NOT NULL,trace uuid NOT NULL,
+    state text NOT NULL DEFAULT 'READY' CHECK(state IN ('READY','DONE','UNKNOWN')),
+    received timestamptz DEFAULT clock_timestamp(),processed timestamptz,
+    PRIMARY KEY(tenant_id,event_id),UNIQUE(tenant_id,nonce),UNIQUE(tenant_id,order_id),
+    FOREIGN KEY(tenant_id,order_id) REFERENCES order_payments);
+   GRANT UPDATE(state,processed) ON drill_callbacks TO atelier_app;
    GRANT SELECT,UPDATE(probe) ON drill_gate TO atelier_app;
    GRANT UPDATE ON drill_baskets TO atelier_app`);
-  for(const table of ['drill_skus','drill_baskets','drill_history','drill_events']){
+  for(const table of ['drill_skus','drill_baskets','drill_history','drill_events','drill_callbacks','drill_drafts']){
    await q('ALTER TABLE '+table+' ENABLE ROW LEVEL SECURITY; ALTER TABLE '+table+' FORCE ROW LEVEL SECURITY; '+
     'CREATE POLICY tenant_scope ON '+table+' TO atelier_app USING (tenant_id=current_tenant()) WITH CHECK(tenant_id=current_tenant()); GRANT SELECT,INSERT ON '+table+' TO atelier_app');
   }
@@ -48,6 +60,17 @@ export async function install({db,tenant,database,history,mark}){
      END IF;
      RETURN NULL;
     END $$`);
+  await q(`CREATE FUNCTION public.require_settled() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+     IF OLD.state='NEXT' AND (EXISTS(SELECT FROM drill_callbacks WHERE state<>'DONE')
+      OR EXISTS(SELECT FROM order_payments WHERE status='AWAITING')
+      OR EXISTS(SELECT FROM settlement_operations WHERE state IN ('SENDING','APPROVED','PENDING_RECONCILIATION'))) THEN
+        RAISE EXCEPTION 'UNSETTLED_COMMERCE';
+     END IF;
+     RETURN NEW;
+    END $$;
+    CREATE TRIGGER check_drill_exit BEFORE UPDATE OF state,epoch ON drill_gate
+      FOR EACH ROW EXECUTE FUNCTION public.require_settled()`);
   const tables=(await q("SELECT quote_ident(tablename) t FROM pg_tables WHERE schemaname='public' AND tablename<>'drill_gate' ORDER BY tablename")).rows;
   for(const {t} of tables)await q('CREATE TRIGGER zz_drill BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON public.'+t+' FOR EACH STATEMENT EXECUTE FUNCTION public.drill_fence()');
   assert.equal((await q("UPDATE drill_gate SET state='NEXT',epoch=2 WHERE scope=$1 AND digest=$2 AND state='FROZEN'",[database,history.digest])).rowCount,1);

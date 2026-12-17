@@ -15,7 +15,7 @@ const digest=b=>createHash('sha256').update(b).digest('hex');
 const read=p=>JSON.parse(readFileSync(path(p)));
 const c=read('m2/.atelier/integration-lab/'+restore+'.json'),k=unified?null:read(legacy+'/evidence.json');
 if(unified){
- assert.equal(c.unified.orders,c.delta?12:10);
+ assert.equal(c.unified.orders,c.chatCheckout?15:c.exceptions?14:c.delta?12:10);
  assert(c.unified.sameFile&&c.nextDeniedAfterReturn&&c.reverse.writerTransferred);
  assert.equal(c.unified.legacy.length,8);
 }else assert.equal(k.build,c.build);
@@ -77,7 +77,10 @@ for(const [i,input] of inputs.entries()){
    const original=fromNext?(c.staged.rows.find(([kind,key])=>kind==='order'&&key===d.id)?.[2]??c.delta?.orders.find(o=>o.id===d.id)):local??k.final.find(o=>o.id===d.id);
    assert(original);
    if(fromNext){
-    if(original.provider==='VNPAY_MOCK'){
+    if(original.provider==='VNPAY_MOCK'&&original.status==='CANCELLED'){
+     assert.equal(d.cod_received,null);assert.equal(Number(original.captured),0);
+     assert.equal(JSON.parse(db.prepare('SELECT note FROM order_metadata WHERE order_id=?').get(d.id).note).outcome,'FAILURE');
+    }else if(original.provider==='VNPAY_MOCK'){
      assert.equal(d.cod_received,null);assert.equal(Number(original.captured),d.total);
      totals.prepaidNext=(totals.prepaidNext??0)+d.total;
      assert.equal(db.prepare('SELECT payment_method FROM order_metadata WHERE order_id=?').get(d.id).payment_method,'VNPAY_MOCK');
@@ -94,7 +97,7 @@ for(const [i,input] of inputs.entries()){
    assert.equal(d.cogs,null);assert.equal(d.expense,null);
    totals.codRecorded+=d.cod_received??0;
    totals.refunds+=d.refund_amount??0;
-   if(d.cod_received||original.provider==='VNPAY_MOCK')totals.deliveryFees+=d.fee;
+   if(d.cod_received||(original.provider==='VNPAY_MOCK'&&original.status==='COMPLETED'))totals.deliveryFees+=d.fee;
    entries.push({origin:owner,idHash:digest(d.id),recorded:d.cod_received,refunded:d.refund_amount,settlement:original.settlement??original.status});
    const items=JSON.parse(d.items);
    assert(items.length);
@@ -126,11 +129,22 @@ for(const [i,input] of inputs.entries()){
    for(const [field,expected] of [['cod_received',totals.codRecorded],['refund_amount',totals.refunds]])
     assert.equal([...periods.values()].reduce((a,r)=>a+r[field],0),expected);
    assert.equal(entries.filter(x=>x.origin==='NEXT').length,c.reverse.orders);
-   assert.equal(totals.deliveryFees,c.reverse.deliveryFee+(c.delta?.orders.reduce((n,x)=>n+x.delivery_fee,0)??0));
+   assert.equal(totals.deliveryFees,c.reverse.deliveryFee+(c.delta?.orders.filter(o=>o.status==='COMPLETED').reduce((n,x)=>n+x.delivery_fee,0)??0));
    if(c.delta){
     assert.equal(totals.prepaidNext,c.delta.prepaid);
     const bySource=db.prepare("SELECT payment_method,COUNT(*) n,SUM(subtotal) goods,SUM(shipping_fee) fees FROM order_metadata WHERE source='next-fixture' GROUP BY payment_method ORDER BY payment_method").all();
-    assert.equal(bySource.reduce((n,x)=>n+x.n,0),4);
+    assert.equal(bySource.reduce((n,x)=>n+x.n,0),c.chatCheckout?7:c.exceptions?6:4);
+    if(c.exceptions){
+     const paid=db.prepare("SELECT * FROM order_payment_receipts WHERE method='VNPAY_MOCK'").all();
+     assert.equal(paid.length,1);assert.equal(paid[0].amount,totals.prepaidNext);
+     assert.match(paid[0].payload_hash,/^[a-f0-9]{64}$/);
+     const stamp=paid[0].paid_at.slice(0,7)+'/NEXT';
+     const group=periods.get(stamp)??{cod_received:0,refund_amount:0};group.prepaid=paid[0].amount;periods.set(stamp,group);
+     const refunds=db.prepare('SELECT count(*) n,sum(amount) amount FROM order_refund_receipts').get();
+     assert.equal(refunds.n,3);assert.equal(refunds.amount,c.reverse.refunded+c.delta.refunded);
+     result.native={payments:db.prepare('SELECT count(*) n FROM order_payment_receipts').get().n,refunds:refunds.n,prepaid:paid[0].amount};
+     assert.equal(result.native.payments,3);
+    }
     result.documentValues=bySource;
     result.inventory={opening:lines.reduce((n,x)=>n+x.opening,0),closing:lines.reduce((n,x)=>n+x.closing,0),net:lines.reduce((n,x)=>n+x.delta,0)};
     assert.equal(result.inventory.opening+result.inventory.net,result.inventory.closing);

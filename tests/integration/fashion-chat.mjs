@@ -65,6 +65,11 @@ export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,it
  adapter.use('/api',async(req,res)=>{
   const path=req.path;
   try{
+   if(chatCart&&thread&&!human&&req.method==='POST'&&['prepare','confirm'].some(a=>path==='/sales/conversations/'+thread.id+'/'+a+'-order')){
+    const checkout=path.endsWith('/prepare-order')?'prepare':'confirm';
+    const result=await chatCart({checkout,conversation:thread.id,body:req.body});
+    return res.json(result);
+   }
    if(chatCart&&thread&&path==='/sales/conversations/'+thread.id+'/cart'&&['GET','PUT'].includes(req.method)){
     const input=req.method==='GET'?{action:'read'}:{action:'save',revision:req.body.revision,items:req.body.items};
     const cart=await chatCart({...input,lane:'CHAT'});
@@ -73,7 +78,7 @@ export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,it
    if(req.method==='GET'){
     if(path==='/health')return res.json({shopId:id,shopName:snapshot.brand,aiConfigured:true,setupRequired:false});
     if(path==='/me')return res.json(null);
-    if(path==='/sales/config')return res.json({configured:true,enabled:true,retentionDays:30});
+    if(path==='/sales/config')return res.json({configured:true,enabled:true,retentionDays:30,orderEnabled:!!chatCart});
     if(path==='/products')return res.json([await card()]);
     if(path==='/products/page')return res.json({items:[await card()],page:1,pageSize:20,total:1,totalPages:1});
     if(path==='/sales/catalog/'+p.id)return res.json(await card());
@@ -177,6 +182,38 @@ export async function chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,it
   }
   await page.screenshot({path:join(out,'sales.png')});
   await pause(page,'Xem thẻ sản phẩm và giỏ. Đợi bàn giao trước khi gửi thêm.');
+  if(chatCart){
+   const dialog=page.locator('.sales-dialog');
+   await dialog.getByRole('button',{name:'Chuẩn bị đơn COD'}).click();
+   await dialog.getByLabel('Họ tên nhận hàng').fill('Khách thử');
+   await dialog.getByLabel('Điện thoại nhận hàng').fill('0900000000');
+   await dialog.getByLabel('Địa chỉ giao hàng').fill('Địa chỉ thử');
+   const preparing=page.waitForResponse(r=>r.url().endsWith('/prepare-order'));
+   await dialog.getByRole('button',{name:'Xem trước đơn COD'}).click();
+   const review=await preparing;assert.equal(review.status(),200);
+   const draft=await review.json();
+   assert.equal(draft.total,draft.shippingFee+p.price);
+   const url=origin+'/api/sales/conversations/'+thread.id+'/confirm-order';
+   const send=data=>page.request.post(url,{headers:{origin,'x-atelier-client':'1'},data});
+   const confirm={draftId:draft.id,token:draft.token,confirmed:true};
+   assert.equal((await send({...confirm,confirmed:false})).status(),409);
+   assert.equal((await send({...confirm,token:'0'.repeat(64)})).status(),409);
+   const count=async()=>Number((await first('SELECT count(*) n FROM orders WHERE quote_id=$1',[draft.id])).n);
+   assert.equal(await count(),0);
+   await pause(page,'Xem báo giá COD từ giỏ tư vấn. Để trình diễn xác nhận bằng nút của khách.');
+   const confirming=page.waitForResponse(r=>r.url()===url);
+   await dialog.getByRole('button',{name:/Xác nhận đặt đơn COD/}).click();
+   const response=await confirming;assert.equal(response.status(),200);
+   const receipt=await response.json();
+   await expect(dialog).toContainText(receipt.id);
+   assert.equal(receipt.total,draft.total);assert.equal(receipt.status,'NEW');
+   assert.deepEqual(await (await send(confirm)).json(),receipt);
+   assert.equal(await count(),1);
+   assert.deepEqual((await chatCart({action:'read',lane:'CHAT'})).items,[]);
+   await page.screenshot({path:join(out,'chat-checkout.png')});
+   mark('chatCheckout',{quote:draft.id,order:receipt.id,total:receipt.total,explicit:true,replayed:0,missingConsent:409,wrongToken:409});
+   await dialog.getByRole('button',{name:'Quay lại tư vấn'}).click();
+  }
   await ask('Chính sách đổi trả của cửa hàng là gì?');
   assert.deepEqual(runs.map(x=>x.agent),['SHOPPING','SUPPORT']);
   await page.getByRole('button',{name:'Nhờ nhân viên'}).click();

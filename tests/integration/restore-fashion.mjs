@@ -27,7 +27,8 @@ export async function restoreCopy(delta){
  const key=hash({database,orders,refunds,returns,receipts,moves,stock,variantId,supplierId,product:p.id,variant:v.id,extra});
  const paid=orders.find(o=>o.status==='COMPLETED'),cancel=orders.find(o=>o.status==='CANCELLED');
  const [receipt]=receipts,[refund]=refunds,[returned]=returns;
- assert.equal(orders.length,2);assert(paid&&cancel);
+ assert.equal(orders.length,extra?3:2);assert(paid&&cancel);
+ assert.equal(orders.filter(o=>o.status==='CANCELLED'&&Number(o.captured)===0).length,extra?2:1);
  assert.equal(returns.length,1);assert.equal(receipts.length,1);assert.equal(refunds.length,1);
  assert.equal(returned.state,'REFUNDED');assert.equal(returned.order_id,paid.id);
  assert.equal(returned.id,refund.return_id);assert.equal(refund.order_id,paid.id);
@@ -52,7 +53,13 @@ export async function restoreCopy(delta){
  };
  function verify(){
   if(extra)verifyCluster(db,extra);
-  history?.verify(db,paid,refund,extra);
+  const paymentReceipt=one('SELECT * FROM order_payment_receipts WHERE order_id=?',paid.id);
+  assert.equal(paymentReceipt.amount,Number(paid.captured));assert.equal(paymentReceipt.reference,paid.reference);
+  assert.equal(paymentReceipt.method,'COD');assert.equal(paymentReceipt.reconciliation_ref,paid.reconciliation_ref);
+  const reversal=one('SELECT * FROM order_refund_receipts WHERE order_id=?',paid.id);
+  assert.equal(reversal.return_id,returned.id);assert.equal(reversal.amount,Number(refund.amount));
+  assert.deepEqual(all('PRAGMA foreign_key_check'),[]);
+   history?.verify(db,paid,refund,extra,orders.length);
   ensureClosed();
   assert.equal(balance(),stock.on_hand);
   for(const o of orders){
@@ -99,7 +106,7 @@ export async function restoreCopy(delta){
    for(const o of orders){
     assert.equal(Number(o.subtotal),p.price);
     run("INSERT INTO orders(id,name,phone,address,items,total,status,created,idempotency,payload_hash,completed_at,inventory_released) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-     o.id,'Khách thử','0900000000','Địa chỉ thử',JSON.stringify([item]),Number(o.total),o.status.toLowerCase(),iso(o.placed_at),'next:'+o.id,hash(o),o.delivered_at?iso(o.delivered_at):null,Number(o===cancel));
+     o.id,'Khách thử','0900000000','Địa chỉ thử',JSON.stringify([item]),Number(o.total),o.status.toLowerCase(),iso(o.placed_at),'next:'+o.id,hash(o),o.delivered_at?iso(o.delivered_at):null,Number(o.status==='CANCELLED'));
     run("INSERT INTO order_metadata(order_id,payment_method,source,shipping_fee,subtotal,actor) VALUES(?,'COD','next-fixture',?,?,?)",o.id,o.delivery_fee,Number(o.subtotal),actor);
    }
    run("INSERT INTO shipments(order_id,state,tracking_code,updated) VALUES(?,'delivered',?,?)",paid.id,paid.tracking,iso(paid.delivered_at));
@@ -107,6 +114,9 @@ export async function restoreCopy(delta){
     returned.id,paid.id,JSON.stringify([{...item,receivedQuantity:returned.received,restockQuantity:returned.restocked}]),'Hoàn thử',actor,iso(returned.created_at),iso(returned.received_at),returned.id,hash(returned),returned.id,hash(returned));
    run('INSERT INTO order_financials(order_id,cod_received,cod_received_at,refund_amount,refund_recorded_at,evidence_ref,recorded_by,updated) VALUES(?,?,?,?,?,?,?,?)',
     paid.id,Number(paid.captured),iso(paid.delivered_at),Number(refund.amount),iso(refund.created_at),paid.reconciliation_ref+'/'+refund.reference,actor,iso(refund.created_at));
+   run("INSERT INTO order_payment_receipts VALUES(?,?,'COD',?,'VND',?,NULL,NULL,?,?,?)",
+    paid.reference,paid.id,Number(paid.captured),paid.merchant_code,iso(paid.paid_at),iso(paid.reconciled_at),paid.reconciliation_ref);
+   run('INSERT INTO order_refund_receipts VALUES(?,?,?,?,?,?)',refund.id,paid.id,returned.id,refund.reference,Number(refund.amount),iso(refund.created_at));
    let ending=v.stock;
    // Opening balance already exists. Reservation and release affect held stock only.
    for(const kind of ['RECEIPT','SHIP','RETURN']){

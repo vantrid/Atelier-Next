@@ -84,7 +84,8 @@ export async function pack({browser,lab,folder,order,staff,conn,database,observe
    method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action})})).status,{id:order.id,action});
   assert.equal(await attempt('PACK'),409);
   const stock=await login(staff.INVENTORY),support=await login(staff.HANDOFF),owner=await login(staff.owner);
-  if(staff.buyers)await (await import('./cluster-sale.mjs')).multiSale({staff,owner,stock,support,staffPage,login,call,store,browser,mark,folder,roles});
+  if(staff.buyers)await (await import('./cluster-sale.mjs')).multiSale({staff,owner,stock,support,staffPage,login,call,store,browser,mark,folder,roles,
+    paymentWorker:{conn,database,tenant:staff.tenant,next,env,checkExit:staff.checkExit}});
   const permissions={};
   const path='orders/'+order.id;
   for(const [role,page,allow] of [['INVENTORY',stock,'inventory'],['HANDOFF',support,'threads'],['ORDERS',staffPage,path]]){
@@ -125,6 +126,16 @@ export async function pack({browser,lab,folder,order,staff,conn,database,observe
    }
   }
   assert.equal(await attempt('TRANSIT'),403);
+  const windowReady=staffPage.waitForEvent('popup');
+  await staffPage.getByRole('button',{name:'In phiếu đóng gói'}).click();
+  const slip=await windowReady;
+  try{
+   await expect(slip.getByRole('heading',{name:'Phiếu đóng gói'})).toBeVisible();
+   await expect(slip.locator('body')).toContainText(order.number);
+   await expect(slip.locator('body')).not.toContainText('0900000000');
+   await slip.screenshot({path:join(folder,'packing.png')});
+   mark('packingSlip',{order:order.id,staff:true,phone:false});
+  }finally{await slip.close()}
   await staffPage.screenshot({path:join(folder,'staff-sale.png')});
   await pause(staffPage,'Nhân viên đã xác nhận, chuẩn bị và đóng gói đúng đơn khách vừa đặt trên Fashion.');
   mark('staffSale',{order:order.id,login:true,wrongStep:409,shippingDenied:403,guestSaw:steps});

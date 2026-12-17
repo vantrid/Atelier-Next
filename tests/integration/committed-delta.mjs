@@ -65,6 +65,13 @@ try {
   await (await app('saas/service')).startSubscription(db,plan.id,randomUUID(),14);
   await q('COMMIT');
   staff.tenant=shop.id;
+  staff.checkExit=async()=>{
+   const admin=new Client({...conn,database});await admin.connect();
+   try{
+    await admin.query('BEGIN');
+    await assert.rejects(admin.query("UPDATE drill_gate SET state='FROZEN',epoch=3 WHERE state='NEXT'"),/UNSETTLED_COMMERCE/);
+   }finally{await admin.end()}
+  };
   staff.buyers=[];
  }
  if(process.argv.includes('--browser')){
@@ -241,11 +248,11 @@ try {
  }
  await q('COMMIT');
  if(cluster){
-  // Separate ephemeral agent session on the four committed orders. No grant
+  // Separate ephemeral agent session on the six committed orders. No grant
   // or approval from this UI drill may leak into the reverse delta.
   await restart();
   const committed=await count();
-  assert.deepEqual([committed.orders,committed.refunds],['4','3']);
+  assert.deepEqual([committed.orders,committed.refunds],['6','3']);
   assert.equal((await first('SELECT buyer_id FROM orders WHERE id=$1',[order.id])).buyer_id,buyer.id);
   const active=actors.filter(a=>a.role!=='STAFF'||a.id===staff.id);
   const chatSubject=randomBytes(32).toString('hex');
@@ -259,7 +266,9 @@ try {
     try{
      await partner.query('BEGIN');
      await partner.query("SELECT set_config('atelier.tenant_id',$1,true)",[shop.id]);
-     const cart=await guestBasket(partner,database,chatSubject,input);
+     const cart=input.checkout?await (await app('integration/chat-checkout')).chatCheckout(partner,
+      {database,buyer:buyer.id,subject:chatSubject,conversation:input.conversation},input.checkout,input.body)
+      :await guestBasket(partner,database,chatSubject,input);
      await partner.query('COMMIT');
      return cart;
     }finally{await partner.end()}
@@ -267,7 +276,12 @@ try {
   });
   await q('ROLLBACK');
   await restart();
-  assert.deepEqual(await count(),committed);
+  assert.deepEqual(await count(),{...committed,orders:'7'});
+  const chat=results.chatCheckout;
+  assert.equal((await recoverOrder(db,buyer.id,chat.quote)).id,chat.order);
+  assert.equal((await balance()).reserved,1);
+  await transition(db,chat.order,{action:'CANCEL'},buyer);
+  assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
   assert.deepEqual((await first('SELECT grants FROM shop_users WHERE id=$1',[staff.id])).grants,['ORDERS']);
   assert.equal((await first('SELECT count(*) n FROM ai_runs')).n,'0');
   mark('agentScope',{committed,plan:planCode,persistent:false});
@@ -304,7 +318,7 @@ try {
  await denyNext();
  await restart();
  const orders=await q(`SELECT o.id,o.status,o.subtotal,o.delivery_fee,o.total,o.placed_at,o.delivered_at,p.captured,p.refunded,
-  p.reconciliation_ref,s.status AS shipment,s.tracking
+  p.reconciliation_ref,p.reference,p.paid_at,p.reconciled_at,(SELECT merchant_code FROM commerce_settings) AS merchant_code,s.status AS shipment,s.tracking
   FROM orders o JOIN order_payments p ON p.tenant_id=o.tenant_id AND p.order_id=o.id
   LEFT JOIN shipments s ON s.tenant_id=o.tenant_id AND s.order_id=o.id WHERE o.buyer_id=$1 ORDER BY o.id`,[buyer.id]);
  const refunds=await q('SELECT id,order_id,return_id,amount,reference,created_at FROM refunds WHERE order_id=ANY($1::uuid[])',[orders.map(o=>o.id)]);
@@ -314,7 +328,8 @@ try {
  const moves=await q('SELECT id,kind,quantity,held,source_id,physical_balance,held_balance,occurred_at FROM stock_moves WHERE variant_id=$1',[variantId]);
  const receipts=await q('SELECT r.id,r.received_at,l.accepted,l.rejected,l.unit_cost FROM purchase_receipts r JOIN receipt_lines l ON r.tenant_id=l.tenant_id AND r.id=l.receipt_id WHERE l.variant_id=$1',[variantId]);
  const returns=await q('SELECT r.id,r.order_id,r.state,r.created_at,r.received_at,l.quantity,l.received,l.restocked FROM return_cases r JOIN return_lines l ON l.tenant_id=r.tenant_id AND l.return_id=r.id WHERE l.variant_id=$1',[variantId]);
- assert.equal(orders.length,2);
+ assert.equal(orders.length,cluster?3:2);
+ if(cluster)assert.equal(orders.find(x=>x.id===results.chatCheckout.order).status,'CANCELLED');
  assert.equal(orders.find(x=>x.id===cancelled.id).status,'CANCELLED');
  const paid=orders.find(x=>x.id===order.id);
  assert.equal(paid.status,'COMPLETED');
@@ -349,18 +364,19 @@ try {
    return inserted;
   }catch(e){stage.exec('ROLLBACK');throw e}
  }
- assert.equal(apply(rows),4);
+ const expectedRows=cluster?5:4;
+ assert.equal(apply(rows),expectedRows);
  stage.close();
  stage=new DatabaseSync(path);
  assert.equal(apply(rows),0);
  assert.throws(()=>apply([['balance','unexpected',stock],['balance',variantId,{on_hand:-1}]]),/CONFLICT/);
- assert.equal(stage.prepare('SELECT COUNT(*) n FROM reverse_stage').get().n,4);
+ assert.equal(stage.prepare('SELECT COUNT(*) n FROM reverse_stage').get().n,expectedRows);
  for(const [kind,key,expected] of rows){
   const data=stage.prepare('SELECT payload FROM reverse_stage WHERE kind=? AND target=?').get(kind,key);
   assert.deepEqual(JSON.parse(data.payload),JSON.parse(JSON.stringify(expected)));
  }
  stage.close();
- mark('staged',{rows,inserted:4,replayed:0,conflictingBatch:'rejected',appliedToFashion:false});
+ mark('staged',{rows,inserted:expectedRows,replayed:0,conflictingBatch:'rejected',appliedToFashion:false});
  if(process.argv.includes('--apply-copy')){
   const {restoreCopy}=await import('./restore-fashion.mjs');
   results.reverse=await restoreCopy({lab,database,source,orders,refunds,returns,receipts,moves,stock,p,v,variantId,supplierId:vendor.id,extra});

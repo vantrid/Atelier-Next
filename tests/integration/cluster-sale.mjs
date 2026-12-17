@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {pause} from './walkthrough.mjs';
+import {expect} from '@playwright/test';
+import {join} from 'node:path';
 
-export async function multiSale({staff,owner,stock,support,staffPage,login,call,store,browser,mark,roles}){
+export async function multiSale({staff,owner,stock,support,staffPage,login,call,store,browser,mark,roles,paymentWorker,folder}){
  const {skus,buyers}=staff;
  const lines=skus.map(({variantId})=>({variantId,quantity:1}));
  const api=async(page,path,body,expected=body?201:200,method=body?'POST':'GET')=>{
@@ -100,20 +102,34 @@ export async function multiSale({staff,owner,stock,support,staffPage,login,call,
  assert.equal(new URL(owner.url()).pathname,'/owner');
  await pause(owner,'Hai khách đã chốt đơn nhiều dòng, mỗi SKU giữ một sản phẩm. Có thể xem danh sách đơn và kho bằng tài khoản Owner.');
  const payment='commerce/orders/'+orders[1].id+'/mock-payment';
- assert.deepEqual(await api(pages[1],payment,{outcome:'SUCCESS'}),{outcome:'SUCCESS',replayed:false});
+ const {confirmMock}=await import('./payment-worker.mjs');
+ await confirmMock({...paymentWorker,api,page:pages[1],order:orders[1],outcome:'SUCCESS',mark});
  assert.deepEqual(await api(pages[1],payment,{outcome:'SUCCESS'}),{outcome:'SUCCESS',replayed:true});
  await api(pages[1],payment,{outcome:'FAILURE'},409);
+ const reconcile=async(o,i)=>{
+  const body={action:'RECONCILE',reference:'CLUSTER-'+i,reconcileAmount:Number(o.total)};
+  for(let n=0;n<2;n++)await manage('orders/'+o.id+'/action',body);
+ };
  await Promise.all(orders.map(async(o,i)=>{
   const path='commerce/manage/orders/'+o.id+'/action';
   for(const action of ['CONFIRM','PREPARE','PACK'])await api(staffPage,path,{action});
   await api(support,path,{action:'DISPATCH'},403);
-  for(const action of ['DISPATCH','TRANSIT','DELIVER','COMPLETE'])await api(owner,path,{action,tracking:'CLUSTER'+i});
-  const reconcile={action:'RECONCILE',reference:'CLUSTER-'+i,reconcileAmount:Number(o.total)};
-  await api(owner,path,reconcile);await api(owner,path,reconcile);
+  const base='orders/'+o.id+'/documents/';
+  assert.equal((await manage(base+'packing')).lines.length,2);
+  await manage(base+'label',undefined,409);
+  const sent=await api(owner,path,{action:'DISPATCH',tracking:'CLUSTER'+i});
+  await api(owner,path,{action:'DISPATCH',tracking:'CLUSTER'+i},409);
+  const label=await manage(base+'label');
+  assert.equal(label.tracking,sent.shipment.tracking);assert.equal(label.cod,i?0:o.total);
+  await api(staffPage,'commerce/manage/'+base+'label',undefined,403);
+  for(const action of ['TRANSIT','DELIVER','COMPLETE'])await api(owner,path,{action,tracking:'CLUSTER'+i});
+  await api(owner,path,{action:'TRANSIT'},409);
+  if(i)await reconcile(o,i);
   assert.equal((await api(pages[i],'commerce/orders/'+o.id)).status,'COMPLETED');
  }));
  const id=orders[0].id;
  for(const index of [1,2]){
+  if(index===2)await reconcile(orders[0],0);
   const variantId=skus[index].variantId;
   const request={orderId:id,reason:'Trả từng đợt',lines:[{variantId,quantity:1}]};
   const ret=await api(pages[0],'commerce/returns',request);
@@ -123,6 +139,7 @@ export async function multiSale({staff,owner,stock,support,staffPage,login,call,
   await manage(path,receive);await manage(path,receive,409);
   const refund={action:'REFUND',note:'Có phiếu',amount:skus[index].price,key:randomUUID(),reference:'REF-'+index};
   await manage(path,{...refund,amount:Number(orders[0].total)+1},409);
+  await api(staffPage,'commerce/manage/'+path,refund,403);
   await manage(path,refund);await manage(path,refund);
   await api(pages[0],'commerce/returns',request,409);
  }
@@ -154,6 +171,46 @@ export async function multiSale({staff,owner,stock,support,staffPage,login,call,
  await configure(quote.fee);
  for(const line of large.lines)await api(customer,'commerce/cart',{variantId:line.id,quantity:0,mode:'set'},200,'PUT');
  assert.equal((await api(customer,'commerce/cart')).lines.length,0);
+ const make=async payment=>{
+  for(const line of lines.slice(0,2))await api(customer,'commerce/cart',{...line,mode:'set'},200,'PUT');
+  const q=await api(customer,'commerce/quotes',{...options,payment,delivery:'GHN_MOCK'});
+  return api(customer,'commerce/checkout',{quoteId:q.id,key:randomUUID()});
+ };
+ const declined=await make('VNPAY_MOCK');
+ await confirmMock({...paymentWorker,api,page:customer,order:declined,outcome:'FAILURE',mark});
+ await api(customer,'commerce/orders/'+declined.id+'/mock-payment',{outcome:'SUCCESS'},409);
+ assert.equal((await api(customer,'commerce/orders/'+declined.id)).status,'CANCELLED');
+ assert.deepEqual(await balances(),closing);
+ const failed=await make('COD'),path='orders/'+failed.id+'/action';
+ await manage(path,{action:'DELIVER'},409);
+ for(const action of ['CONFIRM','PREPARE','PACK','DISPATCH','TRANSIT'])await manage(path,{action});
+ await owner.getByRole('navigation',{name:'Điều hướng quản lý'}).getByRole('button',{name:'Đơn hàng',exact:true}).click();
+ await owner.getByRole('button',{name:failed.number,exact:true}).click();
+ const ready=owner.waitForEvent('popup');
+ await owner.getByRole('button',{name:'In nhãn vận chuyển'}).click();
+ const label=await ready;
+ try{
+  await expect(label.getByRole('heading',{name:'Nhãn vận chuyển'})).toBeVisible();
+  await expect(label.locator('body')).toContainText(failed.number);
+  await expect(label.locator('body')).toContainText('GHN-DEMO-');
+  await label.screenshot({path:join(folder,'label.png')});
+ }finally{await label.close()}
+ await manage(path,{action:'FAIL'});
+ await customer.goto(new URL('/orders/'+failed.id,customer.url()).href);
+ await expect(customer.locator('.order-hero')).toContainText('Giao thất bại');
+ await customer.screenshot({path:join(folder,'failed.png')});
+ const failedView=await api(customer,'commerce/orders/'+failed.id);
+ assert.equal(failedView.status,'DELIVERY_FAILED');assert.equal(failedView.payment.captured,0);
+ await manage(path,{action:'DELIVER'},409);
+ const back={action:'FAILED_RETURN',inspected:lines.slice(0,2).map(l=>({variantId:l.variantId,restocked:1}))};
+ await manage(path,{...back,inspected:back.inspected.slice(1)},409);
+ await manage(path,back);await manage(path,back,409);
+ await customer.reload();
+ await expect(customer.locator('.order-hero')).toContainText('Đã hủy');
+ await customer.screenshot({path:join(folder,'failed-return.png')});
+ mark('label',{provider:'GHN_MOCK',owner:true,failedVisible:true,returnedVisible:true});
+ assert.deepEqual(await balances(),closing);
+ mark('exceptions',{declined:declined.id,failed:failed.id,returned:2,late:409,duplicate:409,labels:2,packing:2,refundBeforeAndAfterCod:true});
  mark('quoteBoundary',{mapped:40,subtotal:large.subtotal,old:quote.total,replaced:fresh.total,stale:stale.code,orders:0});
  mark('committedSales',{parallel:2,lines:4,held:4,payments:['COD','VNPAY_MOCK'],shipments:['MANUAL','GHN_MOCK'],latePayment:409,refunds:2,restocked:1,damaged:1,closing});
 }

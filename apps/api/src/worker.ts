@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import {tick as integrationTick} from './integration/service.js';
+import {paymentTick} from './integration/payment-queue.js';
 import { setTimeout } from 'node:timers/promises';
 import { Database } from './db.js';
 import { workerTick } from './ai.js';
@@ -21,11 +22,16 @@ async function main() {
   try {
     while (!stop.signal.aborted) {
       try {
+        if(process.env.ATELIER_DRILL_SCOPE&&process.env.ATELIER_MODE==='local'&&process.env.ATELIER_LAB_TENANT){
+          const id=process.env.ATELIER_LAB_TENANT;
+          await db.inShop(id,tx=>paymentTick(tx,id));
+        }else{
         await workerTick(db); await automationTick(db);
         if(process.env.ATELIER_LAB_TENANT)await integrationTick(db);
         if(Date.now()>=nextDnsCheck) {
           nextDnsCheck=Date.now()+30000;
           await refreshDomainOwnership(db);
+        }
         }
       }
       catch { console.error(JSON.stringify({ event: 'worker.poll_failed' })); }

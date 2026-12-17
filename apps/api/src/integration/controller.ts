@@ -7,6 +7,7 @@ import {conflict,denied,missing,parse} from '../errors.js';
 import {authority,bindLab,categories,command,hash,labId,readSnapshot,survey,transport} from './driver.js';
 import {approve,enqueue,link,preview,status,sync} from './service.js';
 import {identify} from './identity.js';
+import {acceptBasket} from './baskets.js';
 
 const principal=(req:Request,id:string)=>({id,proof:hash(sessionDigest(req)!)});
 async function lockSession(db:Tx,id:string,req:Request){
@@ -61,7 +62,7 @@ export class IntegrationController {
    // Overlap signed reads only. Recheck the exact site version after acquiring the write lock.
    let checked;
    if(action==='sync'){
-    const prior=await link(db);
+    const prior=await one(db,'SELECT state,epoch::int,digest FROM site_links');
     if(!prior||prior.epoch!==epoch||prior.digest!==digest||!['ACTIVE','READ_ONLY'].includes(prior.state))
      throw conflict('Phiên bản không còn hiệu lực.');
     checked=await readSnapshot();
@@ -111,10 +112,16 @@ export class IntegrationController {
    }
    else if(action==='detach'&&l.state==='REVOKED')await db.query("UPDATE site_links SET state='DETACHED'");
    else throw conflict('Phải trả quyền nội dung và khóa liên kết theo đúng thứ tự.');
+   const written=performance.now();
    await audit(db,a.id,l.site,'integration.'+action,requestId(req),'platform');
    await audit(db,null,l.site,'integration.'+action,requestId(req));
+   const audited=performance.now();
    const result=await overview(db,a.id);
-   if(action==='sync')return {...result,timingMs:{read:read-begin,lock:acquired-read,writeAndView:performance.now()-acquired}};
+   if(action==='sync'){
+    const end=performance.now();
+    return {...result,timingMs:{read:read-begin,lock:acquired-read,write:written-acquired,audits:audited-written,
+     view:end-audited,writeAndView:end-acquired,handler:end-begin}};
+   }
    return result;
   });
  }
@@ -127,6 +134,22 @@ export class IntegrationController {
    const l=await link(db);
    if(!l||['DETACHED','REVOKED','PAUSED'].includes(l.state))return {state:l?.state??'UNREGISTERED'};
    return status(db);
+  });
+ }
+ @Post('basket')
+ basket(@Req() req:Request,@Body() input:unknown){
+  if(process.env.ATELIER_MODE!=='local'||!process.env.ATELIER_DRILL_SCOPE)throw missing();
+  return this.access.shop(req,async(db,scope)=>{
+   if(scope.host!=='drill.localhost')throw missing();
+   const actor=await this.access.account(db,req,scope);
+   if(actor?.role!=='CUSTOMER')throw denied();
+   await db.query('SELECT pg_advisory_xact_lock_shared(48026,hashtext($1::text))',[actor.id]);
+   // The restore installs 026. Session DELETE takes the exclusive counterpart of this advisory lock.
+   if(!await one(db,`SELECT 1 FROM shop_sessions WHERE user_id=$1 AND digest=$2 AND host=$3
+     AND expires_at>clock_timestamp() AND EXISTS(SELECT 1 FROM pg_trigger
+      WHERE tgrelid='shop_sessions'::regclass AND tgname='integration_shop_session' AND tgenabled='O')`,
+    [actor.id,sessionDigest(req),scope.host]))throw denied();
+   return acceptBasket(db,actor.id,input,requestId(req));
   });
  }
  @Post('identity')

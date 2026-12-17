@@ -11,15 +11,24 @@ export async function status(db:Tx){
  // Keep the watermark, digest and queue counters on the same side of an ACK.
  const l=await link(db,'share');
  if(!l)return {state:'UNREGISTERED'};
- const scopes=(await db.query('SELECT domain,authority,epoch FROM integration_scopes ORDER BY domain')).rows;
- const deliveries=(await db.query("SELECT state,seq,attempts,last_error,created_at FROM integration_deliveries ORDER BY seq DESC LIMIT 10")).rows;
- const history=(await db.query("SELECT event,created_at FROM tenant_audit WHERE event LIKE 'integration.%' ORDER BY created_at DESC LIMIT 10")).rows;
- const {rows:[metrics]}=await db.query(`SELECT count(*) FILTER (WHERE state='PENDING')::int pending,
-  count(*) FILTER (WHERE state='DEAD')::int failed,count(*) FILTER (WHERE state='UNKNOWN')::int unknown,
-  coalesce(max(extract(epoch from now()-created_at)) FILTER (WHERE state!='ACK'),0)::int lag
-  FROM integration_deliveries`);
- const blocked=await one(db,"SELECT event_id AS id,payload FROM integration_deliveries WHERE state='DEAD' AND last_error='AUTHORITY' AND payload->>'type' IN ('STUDIO','EDIT','BRAND')");
- return {...l,scopes,deliveries,history,metrics,blocked};
+ // Keep the same row lock through the entire read. Fetch the five projections in one round trip.
+ const {rows:[detail]}=await db.query(`
+  SELECT (SELECT coalesce(json_agg(x),'[]') FROM
+   (SELECT domain,authority,epoch::text FROM integration_scopes WHERE site_id=$1 ORDER BY domain) x) scopes,
+   (SELECT coalesce(json_agg(x),'[]') FROM (SELECT state,seq::text,attempts,last_error,
+    to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
+    FROM integration_deliveries d WHERE site_id=$1 ORDER BY d.seq DESC LIMIT 10) x) deliveries,
+   (SELECT coalesce(json_agg(x),'[]') FROM (SELECT event,
+    to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at FROM tenant_audit a
+    WHERE event LIKE 'integration.%' ORDER BY a.created_at DESC LIMIT 10) x) history,
+   (SELECT row_to_json(x) FROM (SELECT event_id AS id,payload FROM integration_deliveries
+    WHERE state='DEAD' AND last_error='AUTHORITY' AND payload->>'type' IN ('STUDIO','EDIT','BRAND')
+    ORDER BY seq LIMIT 1) x) blocked,
+   json_build_object('pending',count(*) FILTER (WHERE state='PENDING'),
+    'failed',count(*) FILTER (WHERE state='DEAD'),'unknown',count(*) FILTER (WHERE state='UNKNOWN'),
+    'lag',coalesce(max(extract(epoch from now()-created_at)) FILTER (WHERE state!='ACK'),0)::int) metrics
+  FROM integration_deliveries WHERE state!='ACK'`,[l.site]);
+ return {...l,...detail,blocked:detail.blocked??undefined};
 }
 export async function sync(db:Tx,l:Link,checked?:Awaited<ReturnType<typeof readSnapshot>>) {
  const {data,digest}=checked??await readSnapshot();

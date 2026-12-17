@@ -2452,3 +2452,26 @@ Tám đơn cũ và hai đơn mới trên cùng SQLite, rollback sau commit cho p
 Fashion Node 166/166, Chrome 79/79, Next Vitest 227/227, Edge 35/35, preflight 2/2 và HTTPS loopback đạt. ACTIVE 10 client P95 trước thay đổi MyOrders 165,32 ms khi đo riêng. Sau thay đổi đạt 203,12 ms lần đầu. Lần cuối 249,51 ms, 0 lỗi. SEC15 thiếu advisory hiện hành được phép. T50, DM06 và IT18 cần chính sách. Tiếp tục kiểm nhiều SKU, hai giỏ, T32–T36, T54–T56, đồng bộ xuyên phiên và các khoảng trống bảo mật. T69 chờ chủ nền tảng, T70 chờ phản hồi thật. Không phát hành.
 
 [Kết quả](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#kq50) · [Ma trận 140 ID](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#matrix50) · [Hướng dẫn chạy thử](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#lab50)
+
+
+### Bàn giao tích hợp Fashion ngày 17/12/2026 · Chương 51
+
+Checkpoint mã Next 1af7f1a gồm runtime ab34586 và kiểm thử. Fashion 84a443c. Đầu phiên 57f3470 và 9c63423. Commit hồ sơ nhận diện bằng git log -1 trong Atelier-Next. Cả hai tệp untracked ban đầu được giữ riêng. Đã kiểm 1060 SHA-256 từ tệp thực tế, gồm 864 tệp cũ. Build diễn tập 969ab94bdbdd55f0a05ee93050ca881c78b976d0c6f4c31f84633dcf9a574f51 có 388 tệp. CSV chính thức giữ 62 ID, 42 PASS, 16 BLOCKED, 3 NOT TESTED và 1 NOT APPLICABLE.
+
+Từ 62 lên 67/140 PASS FIXTURE. Mới đạt T30, T31, T32, IT10, SEC14. Còn 65 IN PROGRESS, 7 BLOCKED và T70 NOT TESTED.
+
+| Nhóm | Tổng | PASS FIXTURE | IN PROGRESS | BLOCKED | NOT TESTED |
+|---|---:|---:|---:|---:|---:|
+| T | 71 | 29 → 32 | 37 → 34 | 4 → 4 | 1 → 1 |
+| IT | 32 | 16 → 17 | 15 → 14 | 1 → 1 | 0 → 0 |
+| DM | 22 | 14 → 14 | 7 → 7 | 1 → 1 | 0 → 0 |
+| SEC | 15 | 3 → 4 | 11 → 10 | 1 → 1 | 0 → 0 |
+| Tổng | 140 | 62 → 67 | 70 → 65 | 7 → 7 | 1 → 1 |
+
+M0–M2 PASS FIXTURE. M3, M4 và D09 BLOCKED. D01–D08 giữ nguyên. Bản diễn tập đã dừng, READ_ONLY, epoch 130, ACK 433/433, không còn lệnh chờ. Fashion giữ quyền content, commerce và ai. PostgreSQL 108 bảng, 91 FORCE RLS. Đã đối chiếu 28 migration gồm 028_sync_indexes.sql riêng lab. Không thay đổi lab chính, trial, shop thật hoặc dịch vụ bên ngoài.
+
+Mỗi lượt Business và Professional có 8 đơn cũ và 4 đơn mới trên cùng SQLite sau commit. Đã đối chiếu 34 khóa SKU, 59 biến động, COD 7.370.000, hoàn 4.950.000 và trả trước mới 2.812.000 VNĐ. Fashion chạy độc lập và Next bị từ chối ghi. T36 còn thiếu quyền toàn cụm và phục hồi đủ phiên, worker, callback. T56 còn chờ T36, T54 và T55. Tám Agent dùng chung dữ liệu đã commit với phiên AI tạm. Marketing bị chặn ở Business, chờ duyệt ở Professional. Chưa mở quyền M4 liên tục.
+
+Fashion Node 166, Chrome 79, Next Vitest 227, Edge 35, preflight 2 và HTTPS loopback đạt. P95 ACTIVE 10 client 182,75 / 168,55 / 197,20 ms. Không nới khóa. T50 và IT18 chờ chính sách, DM06 chờ chuẩn hóa, SEC15 chờ advisory. T69 và T70 chờ người dùng. Không phát hành.
+
+[Kết quả](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#kq51) · [Ma trận 140 ID](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#matrix51) · [Hướng dẫn chạy thử](ATELIER_FASHION_INTEGRATION_ANALYSIS.md#lab51)

@@ -11,7 +11,8 @@ type Item={id:string;name:string;category:string;sku:string;price:number;descrip
  variants:{id:string;size:string;color:string;stock:number}[];album:{file:{url:string};color:string|null;alt:string;cover:boolean}[]};
 type Snapshot={items:Item[];brand:string;studio?:Studio};
 type View={blocked?:{id:string;payload:unknown};state:string;site?:string;tenant?:string;epoch:number;digest:string;watermark:number;synced:string;
- snapshot?:Snapshot;pending?:{id:string;digest:string;reviewer:boolean;data:Snapshot};
+ receipt?:string;snapshot?:Snapshot;pending?:{id:string;digest:string;reviewer:boolean;data:Snapshot;
+  capabilities:{read:string[];write:string[];errors:string[];guest:string;media:string;route:string}};
  metrics?:{lag:number;unknown:number;pending:number;failed:number};
  deliveries?:{state:string;seq:number;last_error:string}[];history?:{event:string;created_at:string}[]};
 const labels:Record<string,string>={READ_ONLY:'Chỉ đọc',ACTIVE:'Next quản lý nội dung',PAUSED:'Đang tạm dừng',REVOKED:'Đã thu hồi quyền',DETACHED:'Đã tách',TRANSFERRING:'Đang khóa để chuyển quyền',UNREGISTERED:'Chưa liên kết'};
@@ -58,7 +59,14 @@ export function FashionBridge({role}:{role:'admin'|'OWNER'|'STAFF'}){
    <h3>{view?.site?'Website đã đăng ký':'1 · Xác minh nguồn thử'}</h3>
    <p>fashion-fixture · fashion-lab.localhost/ · fashion-v1</p>
    <p>Tenant shop-lab · {view?.tenant}</p>
-   {view?.site?<p>Site ID · {view.site}</p>:<>
+   {view?.site?<><p>Site ID · {view.site}</p>
+    <details><summary>Chi tiết đồng bộ website ngoài</summary>
+     <p>{source.host}{source.prefix} · {labels[view.state]} · Phiên quyền {view.epoch}</p>
+     <p>Đối chiếu lần cuối {time(view.synced)} · Mốc {view.watermark} · Trễ {metrics?.lag} giây</p>
+     {view.deliveries?.filter(d=>d.state!=='ACK').map(d=><p key={d.seq}>Lệnh #{d.seq} · {d.state} · {d.last_error||'Chờ xử lý'}</p>)}
+     <p>{view.state==='PAUSED'?'Chủ shop và nhân viên không thể đọc danh mục qua kết nối đang tạm dừng.':
+       'Đối chiếu các lệnh chưa xác nhận trước khi chuyển quyền.'}</p>
+    </details></>:<>
     <p>Chỉ đọc sản phẩm công khai, ảnh mẫu, SKU, giá và tồn tham khảo. Kiểm tra chữ ký máy chủ và lập bản xem trước trước khi liên kết.</p>
     <button disabled={busy} className="button secondary" onClick={()=>void run('preview',source)}>Kiểm tra và xem trước</button>
    </>}
@@ -66,6 +74,9 @@ export function FashionBridge({role}:{role:'admin'|'OWNER'|'STAFF'}){
   {pending&&<div className={styles.box}>
    <h3>2 · Đối chiếu và phê duyệt</h3>
    <p>Phiên bản 1 · SHA-256 {pending.digest}</p>
+   <p>SPA {pending.capabilities.route} · Đọc {pending.capabilities.read.join(', ')} · Có thể chuyển quyền {pending.capabilities.write.join(', ')}</p>
+   <p>Guest {pending.capabilities.guest} · {pending.capabilities.media} · Lỗi {pending.capabilities.errors.join(', ')}</p>
+   <p>Liên kết mới · Thêm {rows.length} sản phẩm và {rows.flatMap(p=>p.variants).length} biến thể · 0 ghi đè · 0 lỗi chặn</p>
    {pending.reviewer?<><label><input type="checkbox" checked={approved} onChange={e=>confirm(e.target.checked)}/> Tôi xác nhận đúng bản mẫu, chỉ kết nối đọc.</label>
     <button disabled={busy||!approved} className="button" onClick={()=>void run('approve',{id:pending.id,digest:pending.digest})}>Duyệt kết nối đọc</button></>:<p>Cần quản trị viên thứ hai đăng nhập và duyệt trong 15 phút.</p>}
   </div>}
@@ -74,7 +85,18 @@ export function FashionBridge({role}:{role:'admin'|'OWNER'|'STAFF'}){
     e.preventDefault();void run('brand',{brand:new FormData(e.currentTarget).get('brand'),epoch:view.epoch,digest:view.digest});
    }}><label>Tên cửa hàng<input name="brand" required minLength={2} maxLength={40} defaultValue={view.snapshot.brand}/></label>
    <button className="button" disabled={processing||busy}>Xác nhận đổi tên mẫu</button></form>}
-   <p>Quyền hiện tại · {view.state==='ACTIVE'?'Next quản lý nội dung':'Fashion quản lý nội dung'}. Giá, kho và đơn hàng được khóa tại Next đến khi hoàn tất kiểm định.</p>
+   <p>Quyền hiện tại · {view.state==='ACTIVE'?'Next quản lý nội dung':view.state==='TRANSFERRING'?'Đang khóa ghi':'Fashion quản lý nội dung'}. Giá, kho và đơn hàng được khóa tại Next đến khi hoàn tất kiểm định.</p>
+   <details>
+    <summary>Bàn giao kỹ thuật cửa hàng mẫu</summary>
+    <p>Kiểm tra <a href={origin+'/shop'} target="_blank" rel="noreferrer">{origin}/shop</a> và đối chiếu tên, SKU, ảnh, biến thể với danh mục bên dưới.</p>
+    <p>Staff đăng nhập tại /staff để xem. Owner chỉ sửa nội dung khi Next đã nhận quyền. Admin đối chiếu trước khi chuyển quyền.</p>
+    <p>Nếu mất kết nối hoặc còn lệnh chờ, dừng sửa. Kiểm tra sức khỏe lab, tra biên nhận và đối chiếu lại. Không gửi lệnh mới khi chưa rõ kết quả.</p>
+    <p>Để dừng, xử lý hết nháp và đợi xác nhận. Admin trả quyền về Fashion, chờ Chỉ đọc rồi tạm dừng. Chỉ tiếp tục khi nguồn hoạt động và phiên quyền khớp.</p>
+    {role==='OWNER'&&view.state==='READ_ONLY'&&<button className="button secondary" disabled={busy||processing}
+     onClick={()=>void run('handover',{site:view.site,epoch:view.epoch,digest:view.digest,url:origin+'/shop',scope:'READ_ONLY',guide:'stop-resume-v1'})}>
+     Xác nhận URL, quyền, chức năng và cách dừng trên mẫu</button>}
+    {view.receipt&&<p role="status">Biên nhận kỹ thuật · {view.receipt}</p>}
+   </details>
    {role==='OWNER'&&view.state==='ACTIVE'&&view.snapshot.studio&&<FashionStudio key={view.digest}
      data={view.snapshot.studio} items={view.snapshot.items} digest={view.digest} epoch={view.epoch} locked={busy||processing}
      submit={change=>void run('studio',{digest:view.digest,epoch:view.epoch,change})}/>}

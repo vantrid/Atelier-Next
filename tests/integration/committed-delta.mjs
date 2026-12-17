@@ -51,6 +51,15 @@ try {
  await db.connect();
  const shop=await first("INSERT INTO shops(slug,name,industry,ai_limit) VALUES('drill','Drill','fashion',0) RETURNING id");
  await q("INSERT INTO commerce_settings(tenant_id) VALUES($1) ON CONFLICT DO NOTHING",[shop.id]);
+ const staff={email:'packing@example.invalid',password:randomUUID()};
+ if(process.argv.includes('--browser')){
+  const {hashPassword}=await app('auth');
+  await q("INSERT INTO domains(host,tenant_id,verification) VALUES('drill.localhost',$1,'LOCAL')",[shop.id]);
+  await q("INSERT INTO brands(tenant_id,name,logo,eyebrow,headline,description,theme,layout,accent) VALUES($1,'Atelier Fashion','ATELIER','THỬ NGHIỆM','Thời trang','Cửa hàng thử','ink','split','#334239')",[shop.id]);
+  await q("INSERT INTO shop_themes(tenant_id) VALUES($1)",[shop.id]);
+  const person=await first("INSERT INTO shop_users(tenant_id,role,name,email,password_hash,grants) VALUES($1,'STAFF','Nhân viên mẫu',$2,$3,'{ORDERS}') RETURNING id",[shop.id,staff.email,await hashPassword(staff.password)]);
+  staff.id=person.id;
+ }
  for(const role of ['OWNER','CUSTOMER']){
   await q('INSERT INTO shop_users(tenant_id,role,name,email,password_hash) VALUES($1,$2,$2,$3,$4)',[shop.id,role,role.toLowerCase()+'@example.invalid',randomUUID()]);
  }
@@ -93,19 +102,41 @@ try {
  };
  const cancelled=await create();
  assert.equal((await balance()).reserved,1);
- await transition(db,cancelled.id,{action:'CANCEL'},owner);
- assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
+ const release=async()=>{
+  await transition(db,cancelled.id,{action:'CANCEL'},owner);
+  assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
+ };
+ // Use the held order to change actual availability while the second
+ // customer's cart is open. Both price changes commit on this drill DB.
+ if(staff.id)await q('UPDATE variants SET price=price+1000 WHERE id=$1',[variantId]);
+ else await release();
+ const reprice=async()=>{
+  await restart();
+  await release();
+  await q('UPDATE variants SET price=$1 WHERE id=$2',[p.price,variantId]);
+  await q('UPDATE products SET version=version+1 WHERE id=$1',[item.id]);
+  await q('COMMIT');
+ };
  const codReference='LAB-COD-001';
  async function finish(order){
    await restart();
    assert.equal((await balance()).reserved,1);
    let current;
-   for(const action of ['CONFIRM','PREPARE','PACK','DISPATCH','TRANSIT','DELIVER','COMPLETE'])
+   if(staff.id){
+    const events=await q('SELECT event,status FROM order_history WHERE order_id=$1 AND actor_id=$2 ORDER BY created_at',[order.id,staff.id]);
+    assert.deepEqual(events.map(x=>x.event),['order.confirm','order.prepare','order.pack']);
+    mark('orderHistory',{events,actor:'STAFF'});
+   }
+   for(const action of [...(staff.id?[]:['CONFIRM','PREPARE','PACK']),'DISPATCH','TRANSIT','DELIVER','COMPLETE'])
     current=await transition(db,order.id,{action,tracking:'FIXTURE001'},owner);
    assert.equal(Number(current.payment.captured),Number(order.total));
    assert.deepEqual(await balance(),{on_hand:v.stock,reserved:0});
    const reconcile={action:'RECONCILE',reference:codReference,reconcileAmount:Number(order.total)};
+   await assert.rejects(transition(db,order.id,{...reconcile,reconcileAmount:Number(order.total)+1},owner),e=>e.status===409);
    await transition(db,order.id,reconcile,owner);await transition(db,order.id,reconcile,owner);
+   const entries=await first("SELECT count(*)::int n FROM order_history WHERE order_id=$1 AND event='payment.reconciled'",[order.id]);
+   assert.equal(entries.n,1);
+   mark('codCheck',{invalid:409,recorded:entries.n,replayed:0});
    await q('COMMIT');
    await restart();
    mark('checkout',{total:order.total,fee:order.fee,price:p.price,captured:current.payment.captured});
@@ -126,7 +157,7 @@ try {
   await q('COMMIT');
   const {runCheckout}=await import('./checkout-browser.mjs');
   order=await runCheckout({lab,database,source,conn:{...conn,user:'atelier_app',password:cfg.runtime},tenant:shop.id,
-    buyer:buyer.id,variantId,p,v,actions:{saveAddress,updateCart,createQuote,checkout,recoverOrder},mark,finish});
+    buyer:buyer.id,variantId,p,v,actions:{saveAddress,updateCart,createQuote,checkout,recoverOrder},staff,mark,finish,reprice});
  }else{
   order=await create();await q('COMMIT');await finish(order);
  }

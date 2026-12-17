@@ -6,21 +6,27 @@ import {realpathSync,readFileSync,writeFileSync,mkdtempSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 const [legacy,restore]=process.argv.slice(2);
-assert.match(legacy,/^legacy-[a-zA-Z0-9_-]{6}$/);
+const unified=legacy==='--unified';
+if(!unified)assert.match(legacy,/^legacy-[a-zA-Z0-9_-]{6}$/);
 assert.match(restore,/^atelier_restore_[0-9a-f]{12}$/);
 const root=resolve(import.meta.dirname,'../../.atelier/integration-lab');
 const path=p=>{const s=join(root,p);assert.equal(realpathSync(s),s);return s};
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const read=p=>JSON.parse(readFileSync(path(p)));
-const k=read(legacy+'/evidence.json'),c=read('m2/.atelier/integration-lab/'+restore+'.json');
-assert.equal(k.build,c.build);assert.equal(c.reverse.database,restore);
+const c=read('m2/.atelier/integration-lab/'+restore+'.json'),k=unified?null:read(legacy+'/evidence.json');
+if(unified){
+ assert.equal(c.unified.orders,10);
+ assert(c.unified.sameFile&&c.nextDeniedAfterReturn&&c.reverse.writerTransferred);
+ assert.equal(c.unified.legacy.length,8);
+}else assert.equal(k.build,c.build);
+assert.equal(c.reverse.database,restore);
 if(c.reverse.writerTransferred){
  assert(c.reverse.sameSource&&c.nextDeniedAfterReturn&&c.reverse.failedImportStayedFrozen);
  assert.equal(c.nextFence.scope,restore);assert.equal(c.sourceFence.scope,restore);
 }else assert.equal(c.reverse.writerTransferred,false);
-assert.equal(k.writerTransferred,false);
-const inputs=[legacy+'/shop.sqlite','gate47/'+restore+(c.reverse.writerTransferred?'-checkout':'')+'/integration-lab/fashion/work/bridge/shop.sqlite'];
-const result={build:k.build,fixture:digest(JSON.stringify(inputs.map(n=>digest(readFileSync(path(n)))))),reports:[]};
+if(k)assert.equal(k.writerTransferred,false);
+const inputs=[...(k?[legacy+'/shop.sqlite']:[]),'gate47/'+restore+(c.reverse.writerTransferred?'-checkout':'')+'/integration-lab/fashion/work/bridge/shop.sqlite'];
+const result={build:c.build,fixture:digest(JSON.stringify(inputs.map(n=>digest(readFileSync(path(n)))))),reports:[]};
 function reconcile(events,current){
  const lines=new Map(),seen=new Set();
  for(const {product_id,variant_id,idempotency,source,delta,balance} of events){
@@ -58,17 +64,19 @@ for(const [i,input] of inputs.entries()){
   assert.throws(()=>reconcile(events,[{...variants[0],stock:variants[0].stock+1},...variants.slice(1)]),/STOCK/);
   assert.throws(()=>reconcile([...events.slice(0,-1),{...events.at(-1),delta:events.at(-1).delta+1}],variants),/LEDGER/);
   const docs=db.prepare("SELECT id,items,total,coalesce(m.shipping_fee,0) fee,f.cod_received,f.refund_amount,f.cogs,f.expense FROM orders o LEFT JOIN order_metadata m ON o.id=m.order_id LEFT JOIN order_financials f ON o.id=f.order_id").all();
-  assert.equal(docs.length,i?c.reverse.orders:k.initial.length);
-  const owner=i?'NEXT':'FASHION';
+  assert.equal(docs.length,unified?10:i?c.reverse.orders:k.initial.length);
   const totals={codRecorded:0,refunds:0,deliveryFees:0,unknown:0,cogs:null,expenses:null,profit:null,saasIncluded:false};
   const entries=[];
   const keys=new Set(variants.map(x=>x.product+'/'+x.variant));
   for(const d of docs){
+   const local=unified?c.unified.legacy.find(x=>x.id===d.id):null;
+   const fromNext=unified?!local:Boolean(i);
+   const owner=fromNext?'NEXT':'FASHION';
    assert(!owners.has(d.id),'Overlapping sources');
    owners.set(d.id,owner);
-   const original=i?c.staged.rows.find(([kind,key])=>kind==='order'&&key===d.id)?.[2]:k.final.find(o=>o.id===d.id);
+   const original=fromNext?c.staged.rows.find(([kind,key])=>kind==='order'&&key===d.id)?.[2]:local??k.final.find(o=>o.id===d.id);
    assert(original);
-   if(i){
+   if(fromNext){
     assert.equal(Number(original.captured),d.cod_received??0);
     assert.equal(Number(original.refunded),d.refund_amount??0);
    }else{
@@ -89,16 +97,38 @@ for(const [i,input] of inputs.entries()){
    for(const x of items)assert(keys.has(x.productId+'/'+x.variantId));
    assert.equal(items.reduce((sum,x)=>sum+x.price*x.quantity,d.fee),d.total);
    assert((d.refund_amount??0)<=(d.cod_received??0));
-   if(i&&d.id===c.reverse.paid){
+   if(fromNext&&d.id===c.reverse.paid){
     assert.equal(d.cod_received,c.reverse.cod);
     assert.equal(d.refund_amount,c.reverse.refunded);
     assert.equal(d.fee,c.reverse.deliveryFee);
    }
   }
-  assert.equal(totals.codRecorded,i?c.reverse.cod:k.totals.cod);
-  assert.equal(totals.refunds,i?c.reverse.refunded:k.totals.refunds);
-  assert.equal(totals.unknown,i?0:1);
-  result.reports.push({source:i?'REVERSE':'HISTORY',events:events.length,variants:variants.length,documents:docs.length,lines,entries,totals});
+  assert.equal(totals.codRecorded,unified?c.unified.cod:i?c.reverse.cod:k.totals.cod);
+  assert.equal(totals.refunds,unified?c.unified.refunded:i?c.reverse.refunded:k.totals.refunds);
+  assert.equal(totals.unknown,unified||i?0:1);
+  if(unified){
+   const periods=new Map();
+   for(const row of db.prepare('SELECT order_id,cod_received,cod_received_at,refund_amount,refund_recorded_at FROM order_financials').all()){
+    for(const [field,stamp] of [['cod_received','cod_received_at'],['refund_amount','refund_recorded_at']]){
+     if(!row[field])continue;
+     const instant=new Date(row[stamp]);
+     assert(Number.isFinite(instant.getTime()));
+     const period=instant.toISOString().slice(0,7)+'/'+owners.get(row.order_id);
+     const group=periods.get(period)??{cod_received:0,refund_amount:0};
+     group[field]+=row[field];
+     periods.set(period,group);
+    }
+   }
+   for(const [field,expected] of [['cod_received',totals.codRecorded],['refund_amount',totals.refunds]])
+    assert.equal([...periods.values()].reduce((a,r)=>a+r[field],0),expected);
+   assert.equal(entries.filter(x=>x.origin==='NEXT').length,2);
+   assert.equal(totals.deliveryFees,c.reverse.deliveryFee);
+   result.recordedUTC=Object.fromEntries(periods);
+   result.unpriced=['openingCash','bankSettlement','serviceFees','cogs','expenses','recognizedRevenue','profit'];
+   result.prepaidSeparate=c.unified.prepaid;
+   assert.equal(db.prepare('SELECT state FROM lab_transfer').get().state,'RETURNED');
+  }
+  result.reports.push({source:unified?'UNIFIED':i?'REVERSE':'HISTORY',events:events.length,variants:variants.length,documents:docs.length,lines,entries,totals});
  }finally{db.close()}
 }
 const {initial,available}=c.browser;

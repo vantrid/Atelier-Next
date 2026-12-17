@@ -4,10 +4,15 @@ import {z} from 'zod';
 import {Access,must,requestId,sessionDigest} from '../auth.js';
 import {audit,one,type Tx} from '../db.js';
 import {conflict,denied,missing,parse} from '../errors.js';
-import {bindLab,categories,command,hash,labId,readSnapshot,transport} from './driver.js';
+import {authority,bindLab,categories,command,hash,labId,readSnapshot,survey,transport} from './driver.js';
 import {approve,enqueue,link,preview,status,sync} from './service.js';
+import {identify} from './identity.js';
 
 const principal=(req:Request,id:string)=>({id,proof:hash(sessionDigest(req)!)});
+async function lockSession(db:Tx,id:string,req:Request){
+ await db.query('SELECT pg_advisory_xact_lock_shared(48026,hashtext($1::text))',[id]);
+ if(!await one(db,"SELECT 1 FROM shop_sessions WHERE user_id=$1 AND digest=$2 AND host='shop-lab.localhost' AND expires_at>clock_timestamp()",[id,sessionDigest(req)]))throw denied();
+}
 const digest=z.string().regex(/^[a-f0-9]{64}$/);
 const source=z.object({source:z.literal('fashion-fixture'),host:z.literal('fashion-lab.localhost'),prefix:z.literal('/'),driver:z.literal('fashion-v1')}).strict();
 const decision=z.object({id:z.uuid(),digest}).strict();
@@ -16,8 +21,8 @@ const edit=z.object({product:z.uuid(),sku:z.string().trim().min(2).max(40).optio
 
 async function overview(db:Tx,actor:string){
  const current=await status(db);
- const pending=!('site' in current)?await one(db,`SELECT id,digest,preview as data,actor<>$1 as reviewer FROM integration_runs
- WHERE approved_at IS NULL AND created_at>now()-interval '15 minutes' ORDER BY created_at DESC LIMIT 1`,[actor]):null;
+ const pending=!('site' in current)?await one(db,`SELECT id,digest,preview->'data' as data,preview->'capabilities' as capabilities,actor<>$1 as reviewer FROM integration_runs
+ WHERE approved_at IS NULL AND preview ? 'capabilities' AND created_at>now()-interval '15 minutes' ORDER BY created_at DESC LIMIT 1`,[actor]):null;
  return {tenant:labId(),...current,pending};
 }
 @Controller('v1/integration')
@@ -124,6 +129,41 @@ export class IntegrationController {
    return status(db);
   });
  }
+ @Post('identity')
+ identity(@Req() req:Request,@Body() input:unknown){
+  return this.access.shop(req,async(db,scope)=>{
+   if(scope.id!==labId())throw missing();
+   await link(db,true);
+   const actor=await this.access.account(db,req,scope);
+   if(actor)await lockSession(db,actor.id,req);
+   return identify(db,actor,input,requestId(req));
+  });
+ }
+ @Post('handover')
+ handover(@Req() req:Request,@Body() input:unknown){
+  return this.access.shop(req,async(db,scope)=>{
+   if(scope.id!==labId())throw missing();
+   const a=must(await this.access.account(db,req,scope),'OWNER');
+   const dto=parse(z.strictObject({site:z.uuid(),epoch:z.int(),digest,url:z.literal('http://fashion-lab.localhost:3801/shop'),
+    scope:z.literal('READ_ONLY'),guide:z.literal('stop-resume-v1')}),input);
+   const l=await link(db,true);
+   if(!l||dto.site!==l.site||l.digest!==dto.digest||!await authority(db,dto.site,dto.scope,dto.epoch,l.watermark)||
+     await one(db,"SELECT 1 FROM integration_deliveries WHERE state!='ACK'"))throw conflict('Cần đối soát trước khi bàn giao.');
+   const fresh=await survey(db);
+   if(fresh.digest!==l.digest||fresh.data.locked)throw conflict('Dữ liệu nguồn đã thay đổi.');
+   const staff=await one(db,`SELECT u.id FROM shop_users u JOIN shop_sessions s ON s.tenant_id=u.tenant_id AND s.user_id=u.id
+    WHERE u.active AND u.role='STAFF' AND s.host='shop-lab.localhost' AND s.expires_at>clock_timestamp()
+    ORDER BY s.expires_at DESC LIMIT 1 FOR SHARE OF u`);
+   if(!staff)throw conflict('Cần phiên Staff đang hoạt động để kiểm tra bàn giao.');
+   await lockSession(db,a.id,req);
+   await db.query('SELECT pg_advisory_xact_lock_shared(48026,hashtext($1::text))',[staff.id]);
+   if(!await one(db,"SELECT 1 FROM shop_sessions WHERE user_id=$1 AND host='shop-lab.localhost' AND expires_at>clock_timestamp()",[staff.id]))
+    throw conflict('Phiên Staff đã hết hiệu lực.');
+   const receipt=hash(JSON.stringify([l.site,l.epoch,l.watermark,fresh.review,staff.id,dto.url,dto.scope,dto.guide]));
+   await audit(db,a.id,l.site,'integration.handover.'+receipt,requestId(req));
+   return {...await status(db),receipt};
+  });
+ }
  @Post('reconfirm')
  reconfirm(@Req() req:Request,@Body() input:unknown){
   return this.access.shop(req,async(db,scope)=>{
@@ -150,6 +190,8 @@ export class IntegrationController {
    const dto=parse(z.object({epoch:z.int(),digest,data:z.string().max(1050000),mime:z.enum(['image/png','image/jpeg','image/webp'])}).strict(),input);
    const l=await link(db,true);
    if(!l||l.state!=='ACTIVE'||dto.epoch!==l.epoch||l.digest!==dto.digest)throw conflict('Chưa có quyền nội dung.');
+   await lockSession(db,a.id,req);
+   if(!await authority(db,l.site,l.state,dto.epoch,l.watermark))throw conflict('Quyền tải ảnh đã thay đổi.');
    const result=JSON.parse(await transport({action:'upload',epoch:dto.epoch,data:dto.data,mime:dto.mime}));
    if(!result.sha||result.url!=='/api/lab-images/'+result.sha+'.webp')throw conflict('Ảnh không hợp lệ hoặc quá lớn.');
    await audit(db,a.id,l.site,'integration.asset',requestId(req));

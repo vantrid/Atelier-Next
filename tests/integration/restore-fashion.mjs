@@ -18,7 +18,7 @@ export async function restoreCopy(delta){
  assert.equal(realpathSync(root),root);
  assert.equal(realpathSync(lab),resolve(root,'../m2/.atelier/integration-lab'));
  assert.match(database,/^atelier_restore_[a-f0-9]{12}$/);
- const {file,cwd}=delta.source;
+ const {file,cwd,history}=delta.source;
  assert.equal(realpathSync(cwd),join(root,database+'-checkout','integration-lab/fashion'));
  assert.equal(realpathSync(file),join(cwd,'work/bridge/shop.sqlite'));
  const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -49,6 +49,8 @@ export async function restoreCopy(delta){
   if(one("SELECT 1 FROM order_returns WHERE status NOT IN ('received','rejected')"))throw Error('OPEN_RETURN');
  };
  function verify(){
+  history?.verify(db,paid,refund);
+  ensureClosed();
   assert.equal(balance(),stock.on_hand);
   for(const o of orders){
    const row=one('SELECT o.*,m.subtotal,m.shipping_fee FROM orders o JOIN order_metadata m ON o.id=m.order_id WHERE o.id=?',o.id);
@@ -71,7 +73,7 @@ export async function restoreCopy(delta){
   db.exec('BEGIN IMMEDIATE');
   try{
    assert.equal(one('SELECT locked FROM lab_writer').locked,0);
-   ensureClosed();
+   if(!history)ensureClosed();
    db.exec('CREATE TABLE IF NOT EXISTS lab_reverse(id TEXT PRIMARY KEY, digest TEXT NOT NULL, payload TEXT NOT NULL) STRICT');
    const known=one('SELECT * FROM lab_reverse WHERE id=?',database);
    if(known){
@@ -81,6 +83,8 @@ export async function restoreCopy(delta){
    }
    // Other connections see FROZEN until every document and balance verifies.
    assert.equal(run("UPDATE lab_transfer SET state='RETURNED' WHERE scope=? AND state='FROZEN'",database).changes,1);
+   history?.resume(db);
+   ensureClosed();
    assert.equal(balance(),v.stock);
    assert.equal(one('SELECT price FROM products WHERE id=?',p.id).price,p.price);
    const actor=one("SELECT id FROM users WHERE role='owner'").id;
@@ -127,7 +131,7 @@ export async function restoreCopy(delta){
    assert.throws(()=>apply(key),{code:'ERR_ASSERTION'});
   }finally{stock.on_hand=expectedStock}
   assert.equal(one('SELECT state FROM lab_transfer').state,'FROZEN');
-  assert.equal(one('SELECT count(*) n FROM orders').n,0);
+  assert.equal(one('SELECT count(*) n FROM orders').n,history?8:0);
   assert.throws(()=>db.exec('UPDATE products SET price=price'),/Commerce frozen/);
   assert.equal(apply(key),1);
   db.close();db=new DatabaseSync(file);

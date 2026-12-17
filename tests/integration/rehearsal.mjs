@@ -12,6 +12,7 @@ process.env.ATELIER_DOMAIN_DNS='disabled';
 delete process.env.GROQ_API_KEY;
 const lab=resolve('.atelier/integration-lab');
 const storefront=process.argv.includes('--fashion-chat');
+const combined=storefront&&process.argv.includes('--portal');
 if(storefront||process.argv.includes('--portal'))assert.equal(realpathSync(lab),resolve(import.meta.dirname,'../../.atelier/integration-lab/m2/.atelier/integration-lab'));
 const app=path=>import(pathToFileURL(resolve(lab,'next/apps/api/dist',path+'.js')));
 const {catalog,mapSnapshot}=await app('integration/driver');
@@ -75,7 +76,7 @@ try{
  await mapSnapshot(db,l.site_id,snapshot);
  assert.deepEqual(await readIds(),before);
  const schema=await q("SELECT relname,relforcerowsecurity FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r'");
- assert.equal(schema.length,107);assert.equal(schema.filter(x=>x.relforcerowsecurity).length,90);
+ assert.equal(schema.length,108);assert.equal(schema.filter(x=>x.relforcerowsecurity).length,91);
  const columns=await q("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public'");
  const report=readFileSync(new URL('../../ATELIER_FASHION_INTEGRATION_ANALYSIS.md',import.meta.url),'utf8').split('## Chương 15.')[1].split('## Chương 16.')[0];
  const pairs=report.split('Ma trận F → N')[1].split('</details>')[0].split('\n').filter(x=>/^\| [a-z]/.test(x)).map(x=>x.slice(2,-2).split(' | '));
@@ -86,7 +87,7 @@ try{
   if(['A','E','U','X'].includes(kind))continue;
   target.split(' / ').forEach((t,i)=>assert(columns.some(x=>x.table_name===t&&x.column_name===dest.split(' / ')[i]),table+'.'+col));
  }
- mark('mapping',{ids:before.length,tables:schema.length,forced:90,rules});
+ mark('mapping',{ids:before.length,tables:schema.length,forced:91,rules});
  await q('SAVEPOINT foreignkey');
  await assert.rejects(q("INSERT INTO external_ids(tenant_id,site_id,kind,source_id) VALUES(current_tenant(),$1,'product','orphan')",[randomUUID()]),e=>e.code==='23503');
  await q('ROLLBACK TO foreignkey');
@@ -114,6 +115,10 @@ try{
  assert.deepEqual(await balance(),{on_hand:v.stock+1,reserved:0});
  mark('receiptReplay',await balance());
  const address=await saveAddress(db,buyer.id,{recipient:'Mẫu',phone:'0900000000',street:'Địa chỉ thử nghiệm',ward:'Phường Mẫu',city:'Thành phố Mẫu'});
+ if(!storefront&&!process.argv.includes('--portal')){
+  const {rounds}=await import('./return-rounds.mjs');
+  await rounds({app,db,q,first,buyer,actors,owner,address,variantId,balance,mark});
+ }
  const create=async()=>{
   await updateCart(db,buyer.id,{variantId,quantity:1,mode:'set'});
   const quote=await createQuote(db,buyer.id,{addressId:address.id,payment:'COD',delivery:'MANUAL'});
@@ -148,10 +153,13 @@ try{
  mark('refund',{amount:p.price,...await balance()});
  if(storefront||process.argv.includes('--portal')){
   const sandbox={async inShop(tenant,work){assert.equal(tenant,id);return work(db,25000)}};
+  const session=()=>first('SELECT txid_current() AS tx,pg_backend_pid() AS pid,current_tenant() AS tenant');
+  const binding=await session();
   if(storefront){
-   assert(!extended);
+   if(!combined)assert(!extended);
    await (await import('./fashion-chat.mjs')).chatDrill({lab,db,first,buyer,actors,order,snapshot,p,v,item,variantId,id,sandbox,app,mark});
-  }else{
+  }
+  if(process.argv.includes('--portal')){
    const draft=await first("INSERT INTO products(tenant_id,category_id,name,description,sku,price,stock,status) VALUES(current_tenant(),$1,$2,$3,$4,$5,0,'DRAFT') RETURNING id",[cat.id,p.name,p.description,'DRAFT-LAB',p.price]);
    await (await import('./portal.mjs')).portalDrill({lab,db,first,q,owner,actors,item,id,sandbox,app,mark,extended,draft});
   }
@@ -161,6 +169,25 @@ try{
   assert.equal(check.reserved,0);
   assert.equal(check.used,Number((await first('SELECT sum(units) n FROM ai_usage_entries')).n));
   mark('quota',{...usage,used:check.used,reserved:check.reserved});
+  if(combined){
+   assert.deepEqual(await session(),binding);
+   assert.equal(binding.tenant,id);
+   assert.equal(results.inbox.complete,true);
+   assert.equal(results.portal.complete,true);
+   assert.equal(results.fashionChat.followUpWithoutBot,true);
+   assert.equal(results.streamRecovery.sameKeyRuns,1);
+   const agents=new Set([...results.fashionChat.runs.map(x=>x.agent),...results.portal.runs.map(x=>x.kind)]);
+   assert.deepEqual([...agents].sort(),['MARKETING','OPERATIONS','OWNER','PRODUCT','REPORT','SHOPPING','SUPPLIER','SUPPORT']);
+   const marketing=results.portal.runs.find(x=>x.kind==='MARKETING');
+   assert.equal(marketing.state,extended?'WAITING_APPROVAL':'DENIED_PLAN');
+   const handoff=await first("SELECT id FROM ai_conversations WHERE state='HUMAN' AND order_id=$1",[order.id]);
+   assert(handoff);
+   await q("UPDATE ai_conversations SET expires_at=now()-interval '1 second' WHERE id=$1",[handoff.id]);
+   await retentionTick(db);
+   assert.equal((await first("SELECT count(*)::int n FROM ai_messages WHERE conversation_id=$1",[handoff.id])).n,0);
+   assert.equal((await first("SELECT count(*)::int n FROM ai_conversations WHERE id=$1",[handoff.id])).n,0);
+   mark('combined',{sameTransaction:true,tenant:id,order:order.id,agents:[...agents],expiredMessages:0});
+  }
  }else{
  const day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
  for(const [agent,tool,input] of [

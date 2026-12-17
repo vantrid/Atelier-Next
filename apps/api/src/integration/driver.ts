@@ -82,7 +82,34 @@ export async function readSnapshot(){
  if(!parsed.success)throw conflict('Snapshot bị từ chối. Kiểm tra SKU, ảnh và cấu trúc dữ liệu.');
  return {data:parsed.data,digest:hash(raw)};
 }
-export async function mapSnapshot(db:Tx,site:string,snap:Snapshot){
+const capabilities=z.strictObject({
+ source:catalog.shape.source,host:catalog.shape.host,prefix:catalog.shape.prefix,version:catalog.shape.version,
+ driver:z.literal('fashion-v1'),app:z.literal('SPA'),route:z.literal('/shop'),native:z.literal('unverified'),
+ read:z.tuple([z.literal('catalog'),z.literal('sku'),z.literal('price'),z.literal('stock'),z.literal('media')]),
+ write:z.tuple([z.literal('content')]),guest:z.literal('local'),media:z.literal('image/webp'),
+ errors:z.tuple([z.literal('SCOPE'),z.literal('INVALID'),z.literal('STALE'),z.literal('FENCE')]),
+ digest:z.string().regex(/^[a-f0-9]{64}$/)
+});
+export async function survey(db:Tx){
+ const owners=(await db.query("SELECT id FROM shop_users WHERE role='OWNER' AND active FOR SHARE")).rows;
+ if(owners.length!==1)throw conflict('Chưa xác định được chủ shop thử.');
+ const {data,digest}=await readSnapshot();
+ const result=capabilities.safeParse(JSON.parse(await transport({action:'capabilities'})));
+ if(!result.success||result.data.digest!==digest)throw conflict('Nguồn hoặc năng lực không khớp.');
+ const review=hash(JSON.stringify([labId(),owners[0].id,result.data]));
+ return {data,digest,review,capabilities:result.data};
+}
+export async function authority(db:Tx,site:string,state:string,epoch:number,watermark:number){
+ const expected=state==='ACTIVE'?'NEXT':state==='TRANSFERRING'?'FROZEN':
+  ['READ_ONLY','PAUSED'].includes(state)?'FASHION':null;
+ if(!expected)return false;
+ return (await db.query(`SELECT 1 FROM site_links l JOIN integration_scopes s USING(tenant_id,site_id)
+  WHERE l.site_id=$1 AND l.state=$2 AND l.epoch=$3 AND l.watermark=$4 AND s.domain='content'
+  AND s.authority=$5 AND s.epoch=l.epoch FOR SHARE OF l,s`,[site,state,epoch,watermark,expected])).rowCount===1;
+}
+export async function mapSnapshot(db:Tx,site:string,snap:Snapshot,state='READ_ONLY',delivery=false){
+ if(Boolean(snap.locked)!==(state==='ACTIVE')||delivery&&state!=='ACTIVE'||
+    !await authority(db,site,state,snap.epoch,snap.seq-Number(delivery)))throw conflict('Sai phiên quyền nhập danh mục.');
  const ids=snap.items.flatMap(p=>[['product',p.id],...p.variants.map(v=>['variant',v.id]),
   ...p.album.flatMap(a=>[['image',a.file.sha],['thumbnail',a.thumbnail.sha]])]);
  await db.query('INSERT INTO external_ids(tenant_id,site_id,kind,source_id) SELECT current_tenant(),$1,k,x FROM unnest($2::text[],$3::text[]) AS s(k,x) ON CONFLICT DO NOTHING',[site,ids.map(x=>x[0]),ids.map(x=>x[1])]);

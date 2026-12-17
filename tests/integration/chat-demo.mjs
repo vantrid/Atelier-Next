@@ -30,13 +30,17 @@ try{
  const cases={
   state:['state.mjs'],
   controls:['control-race.mjs'],
-  checkout:['committed-delta.mjs','--apply-copy','--browser','--quota'],
+  inventory:['last-unit.mjs'],
+  checkout:['committed-delta.mjs','--apply-copy','--browser','--quota',...(process.argv.includes('--history')?['--history']:[])],
   chat:['rehearsal.mjs','--fashion-chat'],
   business:['rehearsal.mjs','business','--portal'],
   professional:['rehearsal.mjs','professional','--portal'],
+  combined:['rehearsal.mjs','business','--fashion-chat','--portal'],
+  combinedPro:['rehearsal.mjs','professional','--fashion-chat','--portal'],
   retention:['rehearsal.mjs','business']
  };
- const which=process.argv.includes('--state')?'state':process.argv.includes('--controls')?'controls':process.argv.includes('--checkout')?'checkout':process.argv.includes('--portal')?
+ const which=process.argv.includes('--workspace')?(process.argv.includes('--professional')?'combinedPro':'combined'):
+  process.argv.includes('--inventory')?'inventory':process.argv.includes('--state')?'state':process.argv.includes('--controls')?'controls':process.argv.includes('--checkout')?'checkout':process.argv.includes('--portal')?
   (process.argv.includes('--professional')?'professional':'business'):'chat';
  for(const [script,...args] of process.argv.includes('--suite')?Object.values(cases):[cases[which]]){
   const child=spawn(process.execPath,[join(import.meta.dirname,script),...args,...(show?['--show']:[])],{stdio:'inherit',windowsHide:!show,cwd,env:environment()});

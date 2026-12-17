@@ -21,7 +21,8 @@ const mark=(check,detail)=>{evidence.checks.push({check,detail});writeFileSync(j
 console.log(out);
 const mode=process.argv[2]||'read';
 const withdraw=process.argv.includes('withdraw');
-if(withdraw)assert(realpathSync(root).endsWith('integration-lab\\withdraw\\.atelier\\integration-lab'));
+if(withdraw)assert(mode==='onboard'?/\\integration-lab\\onboard-\d{13}\\\.atelier\\integration-lab$/.test(realpathSync(root)):
+ realpathSync(root).endsWith('integration-lab\\withdraw\\.atelier\\integration-lab'));
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',args:['--no-proxy-server']});
 const contexts=[];
@@ -81,7 +82,23 @@ try{
   await admin.api('preview',{...source,driver:'unknown'},400);
   await admin.api('preview',{...source,source:'wrong'},400);
   await admin.api('preview',{...source,host:'other.localhost'},400);
+  if(mode==='onboard'){
+   for(const sql of ["created_at=clock_timestamp()-interval '16 minutes'","preview=jsonb_set(preview,'{capabilities,write}','[]')"]){
+    const stale=(await admin.api('preview',source)).pending;
+    await database.query('BEGIN');
+    await database.query("SELECT set_config('atelier.tenant_id',$1,true)",[v.tenant]);
+    assert.equal((await database.query('UPDATE integration_runs SET '+sql+' WHERE id=$1',[stale.id])).rowCount,1);
+    await database.query('COMMIT');
+    await review.api('approve',{id:stale.id,digest:stale.digest},409);
+    assert.equal((await review.api('admin')).state,'UNREGISTERED');
+   }
+   mark('ON13.expired+modified-preview');
+  }
   const p=(await admin.api('preview',source)).pending;
+  assert.deepEqual(p.capabilities.write,['content']);
+  assert.equal(p.capabilities.route,'/shop');
+  assert.notEqual(p.capabilities.digest,p.digest);
+  mark('ON07.signed',p.capabilities);
   const decision={id:p.id,digest:p.digest};
   await admin.api('approve',decision,409);
   await review.api('approve',{...decision,digest:'0'.repeat(64)},409);
@@ -147,6 +164,50 @@ try{
  await staff.page.goto('/staff');
  await staff.page.getByRole('heading',{name:data[0].name,exact:true}).first().waitFor();
  mark('IT03+IT04+IT05.portal');
+ if(mode==='onboard'){
+  const confirm={site:v.site,digest:v.digest,epoch:v.epoch,url:store+'/shop',scope:'READ_ONLY',guide:'stop-resume-v1'};
+  await staff.api('handover',confirm,403);
+  await customer.api('handover',confirm,403);
+  await owner.api('handover',{...confirm,epoch:1},409);
+  await owner.api('handover',{...confirm,url:store+'/wrong'},400);
+  await owner.page.getByText('Bàn giao kỹ thuật cửa hàng mẫu',{exact:true}).click();
+  await owner.page.getByRole('button',{name:/Xác nhận URL/}).click();
+  const receipt=(await owner.page.getByText(/^Biên nhận kỹ thuật/).innerText()).split(' · ')[1];
+  assert.match(receipt,/^[0-9a-f]{64}$/);
+  assert((await admin.api('admin')).history.some(x=>x.event==='integration.handover.'+receipt));
+  mark('ON18.synthetic.owner+staff+scope+guide',{receipt,site:v.site,epoch:v.epoch,userAcceptance:false});
+ }
+ if(mode==='onboard'||mode==='content'){
+  const page=admin.page;
+  const sourceFilter=page.getByRole('combobox',{name:'Nguồn website',exact:true});
+  assert.equal(await sourceFilter.count(),1,'Expected an accessible website source filter');
+  const box=page.getByRole('region',{name:'Kết nối Atelier-Fashion'});
+  await sourceFilter.selectOption('native');
+  await box.waitFor({state:'hidden'});
+  await page.getByRole('heading',{name:'Website đã cung cấp'}).waitFor();
+  await sourceFilter.selectOption('external');
+  await page.getByRole('heading',{name:'Website đã cung cấp'}).waitFor({state:'hidden'});
+  await box.getByText('Site ID · '+v.site,{exact:true}).waitFor();
+  await box.getByText('Tenant shop-lab · '+v.tenant,{exact:true}).waitFor();
+  await box.getByText('Chi tiết đồng bộ website ngoài',{exact:true}).click();
+  await box.getByText(/fashion-lab\.localhost\/ · Chỉ đọc/).waitFor();
+  for(const [button,state] of [['Tạm dừng','PAUSED'],['Tiếp tục','READ_ONLY']]){
+   await box.getByRole('button',{name:button,exact:true}).click();
+   const changed=page.waitForResponse(r=>r.url().endsWith('/integration/control'));
+   await box.getByRole('group',{name:'Xác nhận thay đổi'}).getByRole('button',{name:'Xác nhận',exact:true}).click();
+   const response=await changed;
+   assert.equal(response.status(),201);
+   v=await admin.api('admin');
+   assert.equal(v.state,state);
+   assert(v.history.some(row=>row.event==='integration.'+(state==='PAUSED'?'pause':'resume')));
+   if(state==='PAUSED'){
+    await box.getByText(/Chủ shop và nhân viên không thể đọc/).waitFor();
+    for(const user of [owner,staff])assert.deepEqual(await user.api('shop'),{state:'PAUSED'});
+    await box.screenshot({path:join(out,'admin-paused.png')});
+   }else await box.getByText(/fashion-lab\.localhost\/ · Chỉ đọc/).waitFor();
+  }
+  mark('IT03.filter+pause+roles+resume+audit',{site:v.site,epoch:v.epoch});
+ }
  const p=data[0];
  const body=()=>({product:p.id,name:p.name,description:p.description,category:p.category,epoch:v.epoch,digest:v.digest});
  await staff.api('content',body(),403);
@@ -155,6 +216,9 @@ try{
   await control('pause');assert.equal((await owner.api('shop')).snapshot,undefined);
   await control('resume');assert.equal(v.state,'READ_ONLY');
   mark('M1.pause+resume+write-denied');
+ }
+ if(mode==='identity'){
+  await (await import('./subject.mjs')).exercise({v,owner,staff,customer,database,login,mark});
  }
  if(mode==='crash'){
   await (await import('./worker-crash.mjs')).exercise({root,owner,control,settled,current:()=>v,catalog,mark});
@@ -176,8 +240,8 @@ try{
    return codes;
   };
   const duplicate=action=>[1,2].map(()=>({action,...token()}));
-  const locks=await compete(admin,'control',duplicate('lock'));
-  await settled('ACTIVE');
+  const locks=await (await import('./epoch-race.mjs')).epochRace({root,load,view:v,
+   lock:()=>compete(admin,'control',duplicate('lock')),settled,mark});
   assert.equal(v.epoch,epoch+1);
   assert.equal(v.watermark,watermark+1);
   const old=token();
@@ -247,6 +311,11 @@ try{
     assert.equal(v.metrics.failed,1);
     assert.equal(v.watermark,event.seq-1);
     assert.equal(v.deliveries[0].last_error,'AUTHORITY');
+    const region=admin.page.getByRole('region',{name:'Kết nối Atelier-Fashion'});
+    await region.getByRole('button',{name:'Làm mới',exact:true}).click();
+    await region.getByText('Lệnh #'+event.seq+' · DEAD · AUTHORITY',{exact:true}).waitFor();
+    await region.screenshot({path:join(out,'admin-dead.png')});
+    mark('T47.epoch+failed-delivery',{seq:event.seq,reason:'AUTHORITY'});
     const decision={id:event.id,digest:v.digest};
     await staff.api('reconfirm',decision,403);
     const fresh=await login('owner');

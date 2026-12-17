@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {audit,one,type Tx,type Database} from '../db.js';
 import {conflict} from '../errors.js';
-import {bindLab,hash,mapSnapshot,readSnapshot,transport,type Snapshot} from './driver.js';
+import {authority,bindLab,hash,mapSnapshot,readSnapshot,survey,transport,type Snapshot} from './driver.js';
 
 type Link={site:string,state:string,epoch:number,watermark:number,snapshot:Snapshot,digest:string,synced:string};
 export async function link(db:Tx,lock:boolean|'share'=false){
@@ -29,14 +29,14 @@ export async function sync(db:Tx,l:Link,checked?:Awaited<ReturnType<typeof readS
   return 0;
  }
  const changed=data.items.filter(p=>!l.snapshot.items.some(q=>p.id===q.id&&p.revision===q.revision));
- await mapSnapshot(db,l.site,data);
+ await mapSnapshot(db,l.site,data,l.state);
  await db.query('UPDATE site_links SET snapshot=$1,digest=$2,synced_at=now()',[data,digest]);
  return changed.length;
 }
 export async function preview(db:Tx,actor:string){
- const {data,digest}=await readSnapshot();
+ const {data,review:digest,capabilities}=await survey(db);
  if(data.locked||data.seq||data.epoch)throw conflict('Nguồn đang có lịch sử liên kết.');
- const {rows:[row]}=await db.query('INSERT INTO integration_runs(tenant_id,actor,digest,preview) VALUES(current_tenant(),$1,$2,$3) RETURNING id',[actor,digest,data]);
+ const {rows:[row]}=await db.query('INSERT INTO integration_runs(tenant_id,actor,digest,preview) VALUES(current_tenant(),$1,$2,$3) RETURNING id',[actor,digest,{data,capabilities}]);
  return {id:row.id,digest,data};
 }
 export async function approve(db:Tx,actor:string,id:string,digest:string){
@@ -45,11 +45,12 @@ export async function approve(db:Tx,actor:string,id:string,digest:string){
  if(!run||run.actor===actor)throw conflict('Cần quản trị viên thứ hai duyệt đúng bản xem trước.');
  if(run.approved_at)return status(db);
  if(await link(db)||Date.now()-run.created_at.getTime()>900000)throw conflict('Đã có kết nối hoặc bản duyệt đã hết hạn.');
- const fresh=await readSnapshot();
- if(fresh.digest!==digest)throw conflict('Nguồn thay đổi. Hãy xem trước lại.');
+ const fresh=await survey(db);
+ if(fresh.review!==digest||!await one(db,"SELECT 1 FROM integration_runs WHERE id=$1 AND created_at>clock_timestamp()-interval '15 minutes' AND preview=$2::jsonb",[id,{data:fresh.data,capabilities:fresh.capabilities}]))
+  throw conflict('Nguồn thay đổi hoặc bản duyệt hết hạn. Hãy xem trước lại.');
  const {rows:[site]}=await db.query(`INSERT INTO external_sites(tenant_id,source_shop,host,prefix,driver,client_ref,config_version)
  VALUES(current_tenant(),'fashion-fixture','fashion-lab.localhost','/','fashion-v1','lab-session',1) RETURNING id`);
- await db.query("INSERT INTO site_links(tenant_id,site_id,state,snapshot,digest) VALUES(current_tenant(),$1,'READ_ONLY',$2,$3)",[site.id,fresh.data,digest]);
+ await db.query("INSERT INTO site_links(tenant_id,site_id,state,snapshot,digest) VALUES(current_tenant(),$1,'READ_ONLY',$2,$3)",[site.id,fresh.data,fresh.digest]);
  await db.query("INSERT INTO integration_scopes(tenant_id,site_id,domain,authority) SELECT current_tenant(),$1,d,'FASHION' FROM unnest('{content,commerce,ai}'::text[]) d",[site.id]);
  await mapSnapshot(db,site.id,fresh.data);
  await db.query('UPDATE integration_runs SET approved_at=now() WHERE id=$1',[id]);
@@ -57,6 +58,9 @@ export async function approve(db:Tx,actor:string,id:string,digest:string){
 }
 export async function enqueue(db:Tx,l:Link,type:'LOCK'|'RELEASE'|'EDIT'|'BRAND'|'STUDIO',body:Record<string,unknown>,actor:{id:string;proof:string}){
  const transfer=type==='LOCK'||type==='RELEASE';
+ const current=await link(db,true);
+ if(!current||current.digest!==l.digest||l.state!==(type==='LOCK'?'READ_ONLY':'ACTIVE')||
+    !await authority(db,l.site,l.state,l.epoch,l.watermark))throw conflict('Quyền ghi đã thay đổi.');
  const seq=l.watermark+1,epoch=l.epoch+Number(transfer),id=randomUUID();
  if(await one(db,"SELECT 1 FROM integration_deliveries WHERE state<>'ACK'"))throw conflict('Đang có lệnh chưa xác nhận.');
  if(transfer){
@@ -79,7 +83,7 @@ export async function tick(pool:Database){
   let checked:Awaited<ReturnType<typeof readSnapshot>>|undefined;
   try{
    const transfer=['LOCK','RELEASE'].includes(p?.type);
-   if(!p||e.site_id!==l.site||e.event_id!==p.id||Number(e.seq)!==p.seq||p.seq!==l.watermark+1||
+   if(!await authority(db,l.site,l.state,l.epoch,l.watermark)||!p||e.site_id!==l.site||e.event_id!==p.id||Number(e.seq)!==p.seq||p.seq!==l.watermark+1||
       Number(e.epoch)!==p.epoch||p.epoch!==l.epoch+Number(transfer)||
       (transfer?l.state!=='TRANSFERRING':l.state!=='ACTIVE'||!['BRAND','EDIT','STUDIO'].includes(p.type))){
     await db.query("UPDATE integration_deliveries SET state='DEAD',last_error='FENCE' WHERE event_id=$1",[e.event_id]);
@@ -131,7 +135,7 @@ export async function tick(pool:Database){
    return;
   }
   const {data,digest}=checked!;
-  if(p.type==='STUDIO')await mapSnapshot(db,l.site,data);
+  if(p.type==='STUDIO')await mapSnapshot(db,l.site,data,l.state,true);
   await db.query('INSERT INTO integration_inbox(tenant_id,site_id,event_id,digest) VALUES(current_tenant(),$1,$2,$3)',[l.site,p.id,hash(JSON.stringify(p))]);
   await db.query("UPDATE integration_deliveries SET state='ACK',session_proof=null,principal=null,acknowledged_at=clock_timestamp(),attempts=attempts+1,last_error=null WHERE event_id=$1",[p.id]);
   await db.query('UPDATE site_links SET epoch=$1,watermark=$2,snapshot=$3,digest=$4,state=$5,synced_at=now()',[p.epoch,p.seq,data,digest,p.type==='RELEASE'?'READ_ONLY':'ACTIVE']);

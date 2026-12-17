@@ -7,10 +7,15 @@ import environment from './integration/environment.mjs';
 
 const root=realpathSync(fileURLToPath(new URL('../',import.meta.url)));
 const base=join(root,'.atelier','integration-lab');
-const lab=process.argv.includes('--rehearse')?join(base,'m2','.atelier','integration-lab'):base;
+const onboarding=process.argv.find(a=>a.startsWith('--onboard'));
+if(onboarding&&(!process.argv.includes('--rehearse')||!/^--onboard=\d{13}$/.test(onboarding)))
+ throw Error('Use --rehearse --onboard=<13 digit fixture id>');
+const lab=process.argv.includes('--rehearse')?join(base,onboarding?'onboard-'+onboarding.slice(10):'m2','.atelier','integration-lab'):base;
 const next=join(lab,'next'),fashion=join(lab,'fashion');
 const mode=process.argv[2];
 const env=environment();
+if(mode==='start'&&process.argv.includes('--rehearse')&&process.env.ATELIER_FIXTURE_ISSUER)
+ env.ATELIER_FIXTURE_ISSUER=process.env.ATELIER_FIXTURE_ISSUER;
 if(!['build','start','stop','health','drill'].includes(mode))throw Error('build | start | stop | health | drill');
 function assertLocal(p){
  if(realpathSync.native(p).toLowerCase()!==p.toLowerCase())throw Error('Đường dẫn chuyển hướng ngoài lab');

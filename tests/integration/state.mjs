@@ -15,14 +15,14 @@ try{
  assert.equal(realpathSync((await rows('SHOW data_directory'))[0].data_directory),join(storage,'pgdata'));
  await rows('BEGIN READ ONLY');
  const migrations=await rows('SELECT name,sha256 FROM atelier_migrations ORDER BY name');
- assert.equal(migrations.length,26);
+ assert.equal(migrations.length,27);
  for(const {name,sha256} of migrations){
   assert.match(name,/^(integration\/)?\d{3}_[a-z0-9_]+\.sql$/);
   const sql=readFileSync(join(lab,'next/db',name.startsWith('integration/')?name:'migrations/'+name),'utf8');
   assert.equal(createHash('sha256').update(sql.replaceAll('\r\n','\n')).digest('hex'),sha256,name);
  }
  const [counts]=await rows("SELECT count(*)::int tables,count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity)::int forced FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r'");
- assert.deepEqual(counts,{tables:107,forced:90});
+ assert.deepEqual(counts,{tables:108,forced:91});
  await rows("SET LOCAL ROLE atelier_app");
  await rows("SELECT set_config('atelier.tenant_id',(SELECT id FROM shops WHERE slug='shop-lab')::text,true)");
  const [site]=await rows('SELECT state,epoch,watermark,digest FROM site_links');

@@ -52,7 +52,7 @@ async function wait(port,path){
 async function setup(db,accounts){
  await db.query('BEGIN');
  try{
-  for(const name of ['integration/022_fashion_fixture.sql','integration/023_staging.sql','integration/024_delivery_authority.sql','integration/025_peer_identity.sql','integration/026_delivery_session.sql']){
+  for(const name of ['integration/022_fashion_fixture.sql','integration/023_staging.sql','integration/024_delivery_authority.sql','integration/025_peer_identity.sql','integration/026_delivery_session.sql','integration/027_subjects.sql']){
   const ddl=readFileSync('db/'+name,'utf8').replaceAll('\r\n','\n');
   const sha=createHash('sha256').update(ddl).digest('hex');
   const applied=(await db.query('SELECT sha256 FROM atelier_migrations WHERE name=$1',[name])).rows[0];
@@ -98,7 +98,8 @@ try{
  const env=environment(),key=secret();
  const base={...env,ATELIER_MODE:'local',ATELIER_PLATFORM_HOST:'admin-lab.localhost',ATELIER_API_PORT:'4380',
  ATELIER_API_URL:'http://127.0.0.1:4380',ATELIER_WEB_PORT:'3800',ATELIER_EDGE_SECRET:cluster.edge,ATELIER_LAB_TENANT:tenant};
- const server={...base,FASHION_LAB_KEY:key,ATELIER_DATABASE_URL:cluster.appUrl};
+ const server={...base,FASHION_LAB_KEY:key,ATELIER_DATABASE_URL:cluster.appUrl,
+  ATELIER_FIXTURE_ISSUER:process.env.ATELIER_FIXTURE_ISSUER};
  launch(next,'apps/api/dist/main.js',[],server);
  await wait(4380,'/health');
  launch(next,'apps/api/dist/worker.js',[],server);

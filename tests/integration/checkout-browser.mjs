@@ -39,18 +39,23 @@ export async function prepareSource({lab,database,p,v,mark}){
  for(const part of ['dist','public'])cpSync(join(lab,'fashion',part),join(cwd,part),{recursive:true});
  const {freezeCommerceCopy}=await import(pathToFileURL(join(lab,'fashion/server/commerce-lab.mjs')));
  const source=new DatabaseSync(file);
+ let history;
  try{
   source.function('lab_applying',()=>0);
-  const tables=freezeCommerceCopy(source,database);
+  if(process.argv.includes('--history')){
+   const {prepareHistory}=await import('./unified-history.mjs');
+   history=await prepareHistory({lab,folder,source,scope:database,excluded:p.id,mark});
+  }
+  const tables=freezeCommerceCopy(source,database,history?.digest,history?.publicKey);
   assert.equal(source.prepare("SELECT count(*) n FROM sqlite_schema WHERE type='trigger' AND name GLOB 'fence_*'").get().n,3*tables);
   assert.throws(()=>source.exec('UPDATE products SET price=price'),/Commerce frozen/);
   assert.throws(()=>source.exec("UPDATE lab_transfer SET state='RETURNED'"),/lab_reverse_scope/);
   mark('sourceFence',{tables,scope:database,opening:v.stock,blocked:true});
  }finally{source.close()}
- return {file,cwd,folder};
+ return {file,cwd,folder,history};
 }
 
-export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,actions,mark,finish,source}){
+export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,actions,staff,mark,finish,source,reprice}){
  assert.equal(conn.user,'atelier_app');assert.equal(conn.host,'127.0.0.1');assert.equal(conn.port,55480);
  const {file,cwd,folder}=source;
  const key=randomBytes(32).toString('hex');
@@ -71,14 +76,14 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   try{
    await q('BEGIN');
    await q("SELECT set_config('atelier.tenant_id',$1,true)",[tenant]);
-   const [row]=await q("SELECT v.price,v.on_hand-v.reserved AS available FROM variants v JOIN products p ON p.tenant_id=v.tenant_id AND p.id=v.product_id WHERE v.id=$1 AND p.status='PUBLISHED'",[variantId]);
+   const [row]=await q("SELECT v.price,p.version,v.on_hand-v.reserved AS available FROM variants v JOIN products p ON p.tenant_id=v.tenant_id AND p.id=v.product_id WHERE v.id=$1 AND p.status='PUBLISHED'",[variantId]);
    assert(row);
    const line={productId:p.id,variantId:v.id,quantity:1,name:p.name,image:p.album[0].file.url,
     thumbnail:p.album[0].thumbnail.url,color:v.color,size:v.size,price:Number(row.price)};
    if(action==='catalog'){
     amounts.push(row.available);
     return {id:p.id,name:p.name,description:p.description,category:p.category,sku:p.sku,price:line.price,
-     image:line.image,active:true,revision:p.revision,variants:[{...v,stock:row.available}],
+     image:line.image,active:true,revision:p.revision+row.version-1,variants:[{...v,stock:row.available}],
      images:p.album.map((a,i)=>({id:a.file.sha,url:a.file.url,thumbnail:a.thumbnail.url,cover:i===0,alt:a.alt,color:a.color}))};
    }
    assert(/^[0-9a-f]{64}$/.test(subject));
@@ -87,7 +92,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
     assert.equal(body.items?.length,1);
     assert.equal(body.items[0].productId,p.id);assert.equal(body.items[0].variantId,v.id);
     assert.equal(body.items[0].quantity,1);
-    assert(!principal);
+    assert(!orderKey&&!charged);
     principal=subject;
     const addr=await actions.saveAddress(db,buyer,{recipient:'Khách thử',phone:'0900000000',street:'Địa chỉ giao thử nghiệm',ward:'Phường Mẫu',city:'Thành phố Mẫu'});
     await actions.updateCart(db,buyer,{variantId,quantity:1,mode:'set'});
@@ -120,8 +125,8 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
    assert.equal(body.name,'Khách thử');assert.equal(body.phone,'0900000000');assert.equal(body.address,'Địa chỉ giao thử nghiệm');
    assert.match(body.idempotencyKey,/^[0-9a-f-]{36}$/);
    if(orderKey)assert.equal(body.idempotencyKey,orderKey);
+   const result=await actions.checkout(db,buyer,{quoteId,key:body.idempotencyKey});
    orderKey=body.idempotencyKey;
-   const result=await actions.checkout(db,buyer,{quoteId,key:orderKey});
    if(beforeCommit){
     beforeCommit=false;
     await q('ROLLBACK');metrics.rolledBackBeforeCommit=true;
@@ -161,7 +166,13 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
     metrics.lostResponse++;
     res.destroy();return;
    }
-  }catch(e){code=e.message==='SUBJECT'?403:e.message==='NO_COMMIT'?404:409;data={error:'Fixture conflict'};if(code===409)console.log('DRILL',msg.action,e.code||e.name,e.stack?.split('\n').find(s=>s.includes('checkout-browser'))?.trim())}
+  }catch(e){
+   code=e.message==='SUBJECT'?403:e.message==='NO_COMMIT'?404:409;
+   if(['QUOTE_CHANGED','OUT_OF_STOCK','QUOTE_EXPIRED'].includes(e.code))
+    data={error:'Giá hoặc số lượng đã đổi. Hãy xem lại báo giá.',code:'REVIEW_REQUIRED'};
+   else data={error:'Fixture conflict'};
+   if(code===409)console.log('DRILL',msg.action,e.code||e.name,e.stack?.split('\n').find(s=>s.includes('checkout-browser'))?.trim());
+  }
   const payload=JSON.stringify(data);
   res.writeHead(code,{'x-proof':mac(msg.nonce+'\n'+code+'\n'+payload),'content-type':'application/json'}).end(payload);
  });
@@ -170,6 +181,7 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
  const port=probe.address().port;await new Promise(done=>probe.close(done));
  const base='http://127.0.0.1:'+port;
  const proc=fork(join(lab,'fashion/server/index.mjs'),[],{cwd,windowsHide:true,silent:true,env:{...environment(),HOST:'127.0.0.1',PORT:String(port),
+  ...(source.history?{ATELIER_DRILL_HISTORY:source.history.digest,ATELIER_DRILL_ISSUER:source.history.publicKey.export({format:'pem',type:'spki'})}:{}),
   NODE_ENV:'test',AI_TEST_PROVIDER:'fixture',DB_PATH:file,ATELIER_DRILL_SCOPE:database,ATELIER_DRILL_PORT:String(gateway.address().port),ATELIER_DRILL_SECRET:key}});
  proc.on('message',m=>{if(m.type==='frozen'&&m.scope===database)frozen=true});
  const closed=once(proc,'exit');
@@ -215,6 +227,27 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   await page.getByRole('button',{name:'Xem trước đơn COD'}).click();
   const submit=page.getByRole('button',{name:/Xác nhận đặt đơn COD/});
   await expect(submit).toBeVisible({timeout:9000});
+  const product=async()=>(await (await page.request.get(base+'/api/products')).json())[0];
+  const old=await product(),firstQuote=quoteId;
+  await reprice();
+  const conflictResponse=page.waitForResponse(r=>r.url()===base+'/api/orders');
+  await submit.click();
+  assert.equal((await conflictResponse).status(),409);
+  assert.equal((await (await conflictResponse).json()).code,'REVIEW_REQUIRED');
+  await expect(submit).toHaveCount(0);
+  const current=await product();
+  assert.equal(current.revision,old.revision+1);
+  assert.equal(current.price,old.price-1000);
+  const opening=current.variants[0].stock;
+  assert.equal(opening,old.variants[0].stock+1);
+  assert.equal(metrics.commits,0);
+  for(const [name,value] of Object.entries({name:'Khách thử',phone:'0900000000',address:'Địa chỉ giao thử nghiệm'}))
+   await page.locator('[name="'+name+'"]').fill(value);
+  await page.getByRole('button',{name:'Xem trước đơn COD'}).click();
+  await expect(submit).toBeVisible();
+  assert.notEqual(quoteId,firstQuote);
+  mark('requote',{price:[old.price,current.price],revision:[old.revision,current.revision],available:[amounts[0],opening],
+   stale:409,staleCommits:metrics.commits,newQuote:true});
   await pause(page,'Xem báo giá COD. Để trình diễn tự gửi và tra cứu khi mất phản hồi.');
   const posted=page.waitForRequest(r=>r.url()===base+'/api/orders');
   const lost=page.waitForResponse(r=>r.url()===base+'/api/orders');
@@ -242,10 +275,13 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   assert.equal(conflict.status(),409);
   metrics.conflictingReplay=409;
   const stock=(await (await page.request.get(base+'/api/products')).json())[0].variants[0].stock;
-  assert.equal(stock,amounts[0]-1);
+  assert.equal(stock,opening-1);
   assert.equal(metrics.commits,1);
   await page.screenshot({path:join(folder,'order.png')});
   await pause(page,'Đơn đã ghi một lần. Tiếp theo là giao, thu COD và nhận trả.');
+  const {pack}=await import('./staff-sale.mjs');
+  const observe=()=>page.evaluate(async()=>await (await fetch('/api/guest/orders')).json());
+  await pack({browser,lab,folder,order:charged,staff,conn,database,observe,mark});
   await finish(charged);
   const observed=await page.evaluate(async()=>await (await fetch('/api/guest/orders')).json());
   assert.equal(observed.length,1);
@@ -255,9 +291,9 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   assert.equal(Number(record.captured),Number(charged.total));
   assert.equal(Number(record.refunded),p.price);
   const returned=(await (await page.request.get(base+'/api/products')).json())[0].variants[0].stock;
-  assert.equal(returned,amounts[0]);
+  assert.equal(returned,opening);
   mark('reflected',{...record,available:returned});
-  mark('browser',{...metrics,order:charged.id,initial:amounts[0],available:stock,otherGuestDenied:true,replayed:2});
+  mark('browser',{...metrics,order:charged.id,initial:opening,available:stock,otherGuestDenied:true,replayed:2});
   return charged;
  }finally{
   await browser?.close();
@@ -265,6 +301,12 @@ export async function runCheckout({lab,database,conn,tenant,buyer,variantId,p,v,
   await closed;
   gateway.closeAllConnections();gateway.close();seen.close();
   const check=new DatabaseSync(file,{readOnly:true});
-  try{assert.equal(check.prepare('SELECT count(*) n FROM orders').get().n,0)}finally{check.close()}
+  try{
+   assert.equal(check.prepare('SELECT count(*) n FROM orders').get().n,source.history?8:0);
+   if(source.history){
+    const {historyHash}=await import(pathToFileURL(join(lab,'fashion/server/lab-settlement.mjs')));
+    assert.equal(historyHash(check,database,source.history.publicKey),source.history.digest);
+   }
+  }finally{check.close()}
  }
 }

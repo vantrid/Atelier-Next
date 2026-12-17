@@ -50,11 +50,59 @@ for(const [prefix,total] of Object.entries({T:71,IT:32,DM:22,SEC:15})){
 }
 for(const base of ['', 'm2/.atelier/integration-lab/']){
  const {files,sum}=verifyBuild(resolve(dir,base),Boolean(base));
- assert.equal(sum,base?manifest.build:manifest.history.at(-1).build);
+ assert.equal(sum,manifest.manifests[base+'build.json'].sum);
+ assert.equal(sum,base?manifest.build:manifest.history.at(-1).manifests['build.json'].sum);
  assert.equal(files,manifest.manifests[base+'build.json'].files);
  assert.equal(JSON.parse(read(base+'session.json')).running,false);
 }
 for(const key of manifest.suite.cases)assert(manifest.currentEvidence[key],key);
+if(manifest.chapter===50){
+ const proof=k=>JSON.parse(read(manifest.currentEvidence[k]));
+ const checks=(k,name)=>proof(k).checks.find(x=>x.check===name)?.detail;
+ assert.equal(proof('M').migrations.length,27);
+ assert.equal(proof('M').site.state,'READ_ONLY');
+ assert.deepEqual(proof('M').queue,[{state:'ACK',n:proof('M').site.watermark}]);
+ assert.equal(proof('O').blocked.length,12);
+ assert(proof('PRE').checks.some(x=>x.check==='ON13.expired+modified-preview'));
+ assert.deepEqual(checks('PRE','ON07.signed').write,['content']);
+ assert.equal(checks('PRE','ON18.synthetic.owner+staff+scope+guide').site,checks('ON','IT03.filter+pause+roles+resume+audit').site);
+ assert.equal(checks('ON','ON18.synthetic.owner+staff+scope+guide').userAcceptance,false);
+ assert.equal(checks('ON','IT22.content.detach'),'DETACHED');
+ assert.equal(checks('Y','T14.import+provision+native-product').linkedWrites,0);
+ assert.equal(checks('V','T47.epoch+failed-delivery').reason,'AUTHORITY');
+ assert.equal(checks('ID','IT08.DM11').disabledLogin,401);
+ const c=proof('C'),j=proof('J');
+ assert(c.nextDeniedAfterReturn&&c.reverse.independentServer&&c.reverse.sameSource&&c.reverse.failedImportStayedFrozen);
+ assert.equal(c.staffSale.order,c.browser.order);
+ assert.deepEqual(c.orderHistory.events.map(r=>r.status),c.staffSale.guestSaw);
+ assert.equal(c.requote.staleCommits,0);
+ assert.equal(c.codCheck.recorded,1);
+ assert.equal(c.settlement.conflictingAfterReopen,'CONFLICT');
+ assert.equal(j.reports.length,1);
+ assert.equal(j.reports[0].source,'UNIFIED');
+ assert.equal(j.reports[0].documents,c.unified.orders);
+ assert.equal(j.reports[0].totals.codRecorded,c.unified.cod);
+ assert.equal(j.reports[0].totals.refunds,c.unified.refunded);
+ assert.equal(j.reports[0].totals.profit,null);
+ assert.equal(proof('Q').returnRounds.cases.length,2);
+ for(const k of ['WB','WP']){
+  const x=proof(k);
+  assert.equal(x.combined.agents.length,8);
+  assert(x.combined.sameTransaction&&x.portal.complete&&x.fashionChat.followUpWithoutBot);
+  assert.equal(Number(x.quota.cost),0);
+ }
+ assert.equal(manifest.reports.SEC.SEC15,'BLOCKED');
+ assert.equal(manifest.gates.D09,'BLOCKED');
+ const pass=rows.filter(r=>r[4]==='PASS FIXTURE');
+ const added=pass.filter(r=>r[3]!==r[4]).map(r=>r[0]);
+ assert.deepEqual(added,manifest.newPass);
+ const master=readFileSync('ATELIER_MASTER_REPORT.md','utf8').split('### Bàn giao tích hợp Fashion').at(-1);
+ for(const s of [chapter,master]){
+  assert(s.includes(pass.length+'/140 PASS FIXTURE'));
+  assert(s.includes(Object.keys(manifest.sha256).length+' SHA-256'));
+  assert(s.includes(added.join(', ')));
+ }
+}
 for(const [path,entry] of Object.entries(manifest.regression)){
  assert(manifest.sha256[path],path);
  assert.equal(entry.failed,0);

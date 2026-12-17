@@ -51,6 +51,12 @@ try{
  result.staleEpoch='DEAD before transport';
  await query('ROLLBACK');
  await start();await add();
+ await query("UPDATE integration_scopes SET epoch=epoch+1 WHERE domain='content'");
+ await run();
+ assert.deepEqual(await status(),{state:'DEAD',last_error:'FENCE',attempts:0});assert.equal(calls,0);
+ result.scopeEpoch='DEAD before transport';
+ await query('ROLLBACK');
+ await start();await add();
  for(let n=1;n<=5;n++){
   await query("UPDATE integration_deliveries SET next_at=now() WHERE event_id=$1",[event]);
   await run();
@@ -76,7 +82,11 @@ try{
   for(const c of [actor,revoke]){
    await c.query('BEGIN');await c.query("SELECT set_config('atelier.tenant_id',$1,true)",[id]);
   }
-  const row=(await actor.query("SELECT s.user_id FROM shop_sessions s JOIN shop_users u ON u.id=s.user_id AND u.tenant_id=s.tenant_id WHERE u.role='OWNER' ORDER BY s.expires_at DESC LIMIT 1")).rows[0];
+  // A preceding identity drill deliberately revokes all sessions. Create
+  // this probe in the transaction that is about to be rolled back.
+  const row=(await actor.query(`INSERT INTO shop_sessions(tenant_id,digest,user_id,host,expires_at)
+   SELECT current_tenant(),$1,id,'shop-lab.localhost',clock_timestamp()+interval '1 minute'
+   FROM shop_users WHERE role='OWNER' AND active RETURNING user_id`,[randomBytes(32).toString('hex')])).rows[0];
   assert(row);
   await actor.query('SELECT pg_advisory_xact_lock_shared(48026,hashtext($1::text))',[row.user_id]);
   await revoke.query("SET LOCAL lock_timeout='4s'");

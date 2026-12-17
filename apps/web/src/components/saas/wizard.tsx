@@ -1,6 +1,6 @@
 'use client';
 
-import {useState,type CSSProperties,type FormEvent} from 'react';
+import {useEffect,useState,type CSSProperties,type FormEvent} from 'react';
 import {ArrowLeft,ArrowRight,Check,ExternalLink,Plus,Store} from 'lucide-react';
 import {INDUSTRIES,WEBSITE_TEMPLATES,type ServicePlan,type WebsiteProvisioning,type WebsiteTemplate,type WebsiteView} from '@atelier/contracts';
 import {call,money,number,time} from '@/lib/browser';
@@ -51,10 +51,19 @@ export function WebsiteCenter({scheme,port,changed}:{scheme:string;port:string;c
   const listing=useResource<WebsiteView[]>(BASE+'websites');
   const offers=useResource<ServicePlan[]>(BASE+'plans');
   const [creating,setCreating]=useState(false);
+  const [lab,setLab]=useState(false);
+  const [source,setSource]=useState('all');
+  useEffect(()=>setLab(location.hostname==='admin-lab.localhost'),[]);
   const [invite,setInvite]=useState<WebsiteProvisioning['activation']>(null);
   const action=useAction();
   return <div className="form-stack">
-    <FashionBridge role="admin"/>
+    {lab&&<label>Nguồn website<select value={source} onChange={event=>setSource(event.target.value)}>
+      <option value="all">Tất cả website</option>
+      <option value="external">Website ngoài đã tiếp nhận</option>
+      <option value="native">Website SaaS</option>
+    </select></label>}
+    {source!=='native'&&<FashionBridge role="admin"/>}
+    <div className="form-stack" hidden={source==='external'} style={source==='external'?{display:'none'}:undefined}>
     <section className="panel saas-section"><div className="panel-heading"><div><h2>Website đã cung cấp</h2>
       <p>Mẫu theo ngành, trạng thái vận hành và tài khoản bàn giao.</p></div>
       <button className="button" type="button" onClick={()=>{setCreating(value=>!value);setInvite(null);}}>
@@ -80,6 +89,7 @@ export function WebsiteCenter({scheme,port,changed}:{scheme:string;port:string;c
     </section>
     {creating&&<Data resource={offers} render={rows=><ProvisionWizard plans={currentPlans(rows)} scheme={scheme} port={port}
       created={()=>{listing.refresh();changed();}}/>}/>}
+    </div>
   </div>;
 }
 
